@@ -2046,6 +2046,7 @@ window.__PUBLICACAO__={"fonte":"Macro DEPLA · extração de 07/12/2026","data":
    BASE DE EVENTOS
    ============================================================ */
 const PUBLICACAO = window.__PUBLICACAO__ || null;
+const SOMENTE_CONSULTA = window.__SOMENTE_CONSULTA__ === true;
 let modeloCompartilhavel;
 const DADOS = window.__DADOS__ || [];
 const DIC = window.__DIC__ || {SIT:[],CAT:[],DES:[],UNI:[],CID:[],TIP:[],DST:[]};
@@ -4978,6 +4979,7 @@ function baixar(blob,nome){
   setTimeout(()=>URL.revokeObjectURL(a.href),4000);
 }
 function salvarPainelAtualizado(){
+  if(SOMENTE_CONSULTA) return;
   if(!DADOS.length){ alert('Atualize os dados antes de salvar o painel.'); return; }
 
   const agora=dataAnalise();
@@ -4993,11 +4995,13 @@ function salvarPainelAtualizado(){
   // Escapa qualquer abertura de tag em textos importados antes de gravar o script.
   const jsonSeguro=valor=>JSON.stringify(valor).replace(/</g,'\\u003c');
   const copia=modeloCompartilhavel.cloneNode(true);
+  copia.querySelectorAll('#btnAtualizar, #btnSalvarPainel, #btnLimpar, [data-cover-action="atualizar"]').forEach(el=>el.remove());
   copia.querySelector('#basePainel').textContent=[
     'window.__DIC__='+jsonSeguro(DIC)+';',
     'window.__DADOS__='+jsonSeguro(DADOS)+';',
     'window.__UFDESTINO__='+jsonSeguro(destinos)+';',
-    'window.__PUBLICACAO__='+jsonSeguro(publicacao)+';'
+    'window.__PUBLICACAO__='+jsonSeguro(publicacao)+';',
+    'window.__SOMENTE_CONSULTA__=true;'
   ].join('\n');
   baixar(new Blob(['<!DOCTYPE html>\n',copia.outerHTML],{type:'text/html;charset=utf-8'}),'Painel_de_Prazo_Resultado_Atual.html');
 }
@@ -5491,7 +5495,7 @@ async function processarArquivos(files, origem){
   }
 }
 window.__proc=processarArquivos;
-function abrirModalAtualizar(){ $('modalAtualizar').classList.add('on'); $('atuMsg').textContent=''; $('atuResumo').textContent=''; }
+function abrirModalAtualizar(){ if(SOMENTE_CONSULTA) return; $('modalAtualizar').classList.add('on'); $('atuMsg').textContent=''; $('atuResumo').textContent=''; }
 let PASTA=null;
 async function lerDaPasta(){
   const msg=$('atuMsg');
@@ -5536,6 +5540,7 @@ function preencherFiltros(){
   if(hint) hint.textContent=uni.size+' unidades com evento na base';
 }
 async function limparTudo(){
+  if(SOMENTE_CONSULTA) return;
   // Limpa a fonte em memoria e todos os resultados derivados. Nao modifica arquivos Excel.
   REG.length=0; OBJ.length=0; VIEW.length=0; VIEWEV.length=0; VIEWPANORAMA.length=0; VIEWDEV.length=0;
   DADOS.length=0;
@@ -5560,7 +5565,7 @@ async function limparTudo(){
 }
 
 async function init(){
-  // O modelo de exportação também é necessário nas versões já publicadas.
+  // A matriz mantém as ferramentas; a cópia salva é somente para consulta.
   modeloCompartilhavel=document.documentElement.cloneNode(true);
   const baseDestinoModelo=modeloCompartilhavel.querySelector('#baseDestino');
   if(baseDestinoModelo) baseDestinoModelo.remove();
@@ -5569,7 +5574,7 @@ async function init(){
   // Preserva o link autenticado do OneDrive no painel salvo.
   if(window.matchMedia && window.matchMedia('(max-width:760px)').matches){ PORPAG=20; if($('dicaMobile')) $('dicaMobile').style.display='block'; }
   if(PUBLICACAO){
-    // Mantém todas as ferramentas disponíveis também na versão publicada/compartilhada.
+    // Preserva a referência da base embutida.
     montarBase(); preencherFiltros(); aplicarInterno(); render();
   }else if(estaBaseLimpa()){
     await limparTudo();
@@ -5695,8 +5700,8 @@ async function init(){
   $('pgNext').addEventListener('click',()=>{ pagina++; renderTabela(); irPara('secTab'); });
 
   // acoes
-  $('btnAtualizar').addEventListener('click',abrirModalAtualizar);
-  $('btnSalvarPainel').addEventListener('click',salvarPainelAtualizado);
+  $('btnAtualizar')?.addEventListener('click',abrirModalAtualizar);
+  $('btnSalvarPainel')?.addEventListener('click',salvarPainelAtualizado);
   $('btnAtuCanc').addEventListener('click',()=>$('modalAtualizar').classList.remove('on'));
   $('btnAtuPasta').addEventListener('click',escolherPasta);
   function selecionarPlanilhas(multiplas){
@@ -5725,7 +5730,7 @@ async function init(){
     document.querySelectorAll('#prazoChips .pchip').forEach(x=>x.classList.toggle('on', x.dataset.prazo===F.prazo));
     aplicar();
   });
-  $('btnLimpar').addEventListener('click',()=>$('modalLimpar').classList.add('on'));
+  $('btnLimpar')?.addEventListener('click',()=>$('modalLimpar').classList.add('on'));
   $('btnCancLimpar').addEventListener('click',()=>$('modalLimpar').classList.remove('on'));
   $('btnConfLimpar').addEventListener('click',limparTudo);
   initUnidade();
