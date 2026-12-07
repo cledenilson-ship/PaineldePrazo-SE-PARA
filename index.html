@@ -3370,10 +3370,17 @@ function atualizarDiag(arr){
 /* ============================================================
    TABELA
    ============================================================ */
+function vincularCards(id, grupos){
+ const el=$(id); if(!el)return;
+ [...el.children].forEach((b,i)=>{if(!grupos[i])return; const lista=grupos[i]; b.tabIndex=0; b.setAttribute('role','button'); b.style.cursor='pointer'; b.title='Ver detalhamento dos objetos'; const abrir=()=>abrirCardObjetos(lista,b.querySelector('small,.l')?.textContent||'Detalhamento'); b.onclick=abrir; b.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();abrir();}};});
+}
+function abrirCardObjetos(lista,titulo){ TABONLY={tipo:'card',lista:[...new Map(lista.map(o=>[o.obj,o])).values()],titulo}; F.expOnly=false; setModo('obj'); irPara('secTab'); }
+
 function renderTabela(){
   let arr = MODO==='obj'? VIEW : VIEWEV;
   if(MODO==='obj' && TABONLY){
-    if(TABONLY.tipo==='exp') arr=arr.filter(o=>COHORT_IDS.has(o.obj));
+    if(TABONLY.tipo==='card') arr=TABONLY.lista;
+    else if(TABONLY.tipo==='exp') arr=arr.filter(o=>COHORT_IDS.has(o.obj));
     else if(TABONLY.tipo==='perda') arr=arr.filter(o=>o.late && o.respConfirmada && uniEq(o.phu,TABONLY.uni));
     else if(TABONLY.tipo==='resp') arr=arr.filter(o=>{const r=respDe(o); return !o.fim && uniEq(r.u,TABONLY.uni) && !r.enc;});
     else if(TABONLY.tipo==='respstatus') arr=arr.filter(o=>{const r=respDe(o); return !o.fim && (TABONLY.status==='transito'?(r.enc&&uniEq(r.para,TABONLY.to)):(!r.enc&&!r.confirmada));});
@@ -3427,7 +3434,7 @@ function renderTabela(){
   $('pagerInfo').textContent = total? ('Mostrando '+(ini+1)+'–'+Math.min(ini+PORPAG,total)+' de '+nf(total)+' '+(MODO==='obj'?'objetos':'eventos')) : '0 registros';
   $('pgPrev').disabled = pagina<=1;
   $('pgNext').disabled = pagina>=paginas;
-  $('tagTotal').textContent = (MODO==='obj'? nf(arr.length)+' objetos' : nf(VIEWEV.length)+' eventos') + (MODO==='obj'&&TABONLY? ' · '+(TABONLY.tipo==='exp'?('expedição do CTCE'+(FOCO?' para '+FOCO:'')):(TABONLY.tipo==='resp'?('sem baixa parado em '+TABONLY.uni):(TABONLY.tipo==='atraso'?('vencido e parado em '+TABONLY.uni):(TABONLY.tipo==='cmp'?('expedido para '+TABONLY.uni):('perdeu o prazo em '+TABONLY.uni))))) : '');
+  $('tagTotal').textContent = (MODO==='obj'? nf(arr.length)+' objetos' : nf(VIEWEV.length)+' eventos') + (MODO==='obj'&&TABONLY? ' · '+(TABONLY.tipo==='card'?TABONLY.titulo:TABONLY.tipo==='exp'?('expedição do CTCE'+(FOCO?' para '+FOCO:'')):(TABONLY.tipo==='resp'?('sem baixa parado em '+TABONLY.uni):(TABONLY.tipo==='atraso'?('vencido e parado em '+TABONLY.uni):(TABONLY.tipo==='cmp'?('expedido para '+TABONLY.uni):('perdeu o prazo em '+TABONLY.uni))))) : '');
   $('objChip').className='objchip'+(OBJF?' on':'');
   if(OBJF) $('objChipTxt').textContent='Objeto '+OBJF;
 }
@@ -3687,6 +3694,8 @@ function renderComparativo(){
     '<div class="ges-kpi ruim"><small>Pioraram</small><b>'+nf(pior)+'</b><span>Só unidades com base confiável</span></div>'+
     '<div class="ges-kpi neutro"><small>Estáveis</small><b>'+nf(conf.length-melhor-pior)+'</b><span>Variação entre -5 e +5 pp</span></div>';
 
+  const cmpObjs=rs=>{const ks=new Set(rs.map(r=>uniKey(r.nome)));return VIEW.filter(o=>(o.exps||[]).some(e=>e.t&&e.to&&ks.has(uniKey(e.to))&&(!rec.periodo||(e.t>=rec.de&&e.t<=rec.ate))));};
+  vincularCards('cmpKpis',[cmpObjs(validas),cmpObjs(conf.filter(r=>r.delta>=5)),cmpObjs(conf.filter(r=>r.delta<=-5)),cmpObjs(conf.filter(r=>r.delta>-5&&r.delta<5))]);
   if(!validas.length){
     body.innerHTML='<tr><td colspan="7"><div class="ges-vazio">Sem volume suficiente nos dois períodos para comparar. Ajuste o divisor ou amplie o recorte.</div></td></tr>';
     $('notaCmp').innerHTML='';
@@ -3743,6 +3752,7 @@ function renderRespOp(){
     '<div class="ges-kpi ruim"><small>Vencidos e parados</small><b>'+nf(vencidos)+'</b><span>'+gNum(gPct(vencidos,abertos),1)+'% do estoque aberto</span></div>'+
     '<div class="ges-kpi"><small>Venceu em outra unidade</small><b>'+nf(cruzado)+'</b><span>Perdeu antes de chegar onde está</span></div>';
 
+  vincularCards('respKpis',[VIEW.filter(o=>o.late),VIEW.filter(o=>!o.fim),VIEW.filter(o=>!o.fim&&o.late),VIEW.filter(o=>{const r=respDe(o);return !o.fim&&o.late&&r.confirmada&&o.respConfirmada&&o.phu&&!uniEq(o.phu,r.enc?'EM TRÂNSITO':(r.u||'SEM UNIDADE'));})]);
   const rows=[...mapa.values()].sort((a,b)=>b.venc-a.venc || b.n-a.n);
   if(!rows.length){
     body.innerHTML='<tr><td colspan="6"><div class="ges-vazio">Nenhum objeto sem baixa no recorte atual.</div></td></tr>';
@@ -3788,6 +3798,8 @@ function renderAlertas(){
     '<div class="ges-kpi"><small>Objetos nas unidades em alerta</small><b>'+nf(totalVenc)+'</b><span>Vencidos e sem baixa</span></div>'+
     '<div class="ges-kpi neutro"><small>Sem recebimento / em trânsito</small><b>'+nf(semRecebimento+emTransito)+'</b><span>'+nf(semRecebimento)+' sem CMT · '+nf(emTransito)+' em trânsito</span></div>';
 
+  const alertas=VIEW.filter(o=>{const r=respDe(o);return !o.fim&&o.late&&!r.enc&&r.confirmada&&rows.some(d=>d.u===(r.u||'SEM UNIDADE'));});
+  vincularCards('alertaKpis',[alertas,alertas,VIEW.filter(o=>{const r=respDe(o);return !o.fim&&(r.enc||!r.confirmada);})]);
   if(!rows.length){
     box.innerHTML='<div class="ges-vazio">Nenhuma unidade atinge os dois critérios ao mesmo tempo. Reduza o mínimo de vencidos ou o percentual para ver situações de atenção.</div>';
   } else {
@@ -3891,6 +3903,8 @@ function renderTimeline(){
     '<div class="int-kpi neutro"><small>Pico do estoque</small><b>'+nf(Math.max(...pts.map(p=>p.ab)))+'</b><span>em '+intDM(pts.find(p=>p.ab===Math.max(...pts.map(q=>q.ab))).E)+'</span></div>'+
     '<div class="int-kpi bom"><small>Baixas nos 30 dias</small><b>'+nf(baixas30)+'</b><span>'+gNum(baixas30/30,1)+' por dia em média</span></div>';
 
+  const estoque=E=>VIEW.filter(o=>{const p=o.post||o.first;return p&&p<=E+86399999&&!(o.fim&&o.fimT<=Math.min(E+86399999,intAgora()));});
+  vincularCards('tlKpis',[estoque(fim),estoque(fim).filter(o=>o.dmeE&&o.dmeE<=Math.min(fim+86399999,intAgora())),estoque(pts.find(p=>p.ab===Math.max(...pts.map(q=>q.ab))).E),VIEW.filter(o=>o.fim&&o.fimT>=ini&&o.fimT<=fim+86399999)]);
   const W=720,H=268,L=42,R=10,T=46,B=30;
   const max=Math.max(1,...pts.map(p=>p.ab));
   const X=i=>L+(W-L-R)*(i/(pts.length-1));
@@ -3950,6 +3964,7 @@ function renderRisk(){
     '<div class="int-kpi"><small>Vence no último dia</small><b>'+nf(ab.filter(o=>o.dmeE&&intD0(o.dmeE)===hoje).length)+'</b><span>ainda dá para baixar</span></div>'+
     '<div class="int-kpi"><small>Até 48h</small><b>'+nf(h48.length)+'</b><span>hoje + amanhã</span></div>'+
     '<div class="int-kpi"><small>Até 72h</small><b>'+nf(h72.length)+'</b><span>janela curta</span></div>';
+  vincularCards('riskKpis',[venc,ab.filter(o=>o.dmeE&&intD0(o.dmeE)===hoje),h48,h72]);
   const g=new Map();
   ab.forEach(o=>{ const r=respDe(o); const k=r.enc?'EM TRÂNSITO':(r.u||'SEM UNIDADE'); let d=g.get(k); if(!d){d={n:0,v:0,s:0,b:0};g.set(k,d);} d.n++; if(o.late)d.v++; if(o.dmeE&&o.dmeE>=hoje&&o.dmeE<hoje+3*INT_DIA)d.s++; });
   const lim=intD0(REF||zeroHoje())-6*INT_DIA;
@@ -3977,6 +3992,8 @@ function renderFlow(){
     '<div class="int-kpi bom"><small>Baixas 14d</small><b>'+nf(bai)+'</b><span>entregas</span></div>'+
     '<div class="int-kpi '+(ent>bai?'ruim':'neutro')+'"><small>Saldo</small><b>'+(ent-bai>0?'+':'')+nf(ent-bai)+'</b><span>'+(ent>bai?'acumulando':'drenando')+'</span></div>'+
     '<div class="int-kpi"><small>Estoque em dias</small><b>'+(diasEst==null?'—':gNum(diasEst,0))+'</b><span>no ritmo atual</span></div>';
+  const entradas=VIEW.filter(o=>o.post&&intD0(o.post)>=ini&&intD0(o.post)<=fim), baixas=VIEW.filter(o=>o.fim&&o.ent&&intD0(o.fimT)>=ini&&intD0(o.fimT)<=fim);
+  vincularCards('flowKpis',[entradas,baixas,entradas.concat(baixas),VIEW.filter(o=>!o.fim)]);
   const vals=dias.map(d=>Math.max(d.ent,d.bai)).slice().sort((a,b)=>a-b);
   const corte=vals[Math.max(0,Math.floor(vals.length*0.9))]||1;
   const max=Math.max(1,corte);
@@ -4005,6 +4022,7 @@ function renderAddr(){
     '<div class="int-kpi ruim"><small>Viraram devolução</small><b>'+nf(devol)+'</b><span>'+pc(devol,objs.length||1)+' dos casos</span></div>'+
     '<div class="int-kpi neutro"><small>Cidades afetadas</small><b>'+nf(cid.size)+'</b><span>onde a tentativa falhou</span></div>'+
     '<div class="int-kpi"><small>Vencidos entre eles</small><b>'+nf(objs.filter(o=>o.late).length)+'</b><span>atraso com causa de endereço</span></div>';
+  vincularCards('addrKpis',[objs,objs.filter(o=>o.devRem||/DISTRIBUIDO AO REMETENTE/.test(semAcento(o.fimSit||'').toUpperCase())),objs,objs.filter(o=>o.late)]);
   $('addrBars').innerHTML='<div class="ges-fluxo-title" style="margin-top:2px">Motivos registrados</div>'+intBars(sits,objs.length||1,6,'#c0392b')+
     '<div class="mini" style="margin:2px 0 0">Um mesmo objeto pode ter mais de um motivo; por isso a soma passa de 100%.</div>'+
     '<div class="ges-fluxo-title" style="margin-top:12px">Cidades com mais falhas</div>'+intBars(cid,objs.length||1,6,'#d98a00');
@@ -4025,6 +4043,7 @@ function renderLoop(){
     '<div class="int-kpi"><small>Passagens extras</small><b>'+nf(extra)+'</b><span>retrabalho acumulado</span></div>'+
     '<div class="int-kpi neutro"><small>Tempo total mediano</small><b>'+(med==null?'—':gNum(med,0))+'</b><span>dias do 1º ao último evento</span></div>'+
     '<div class="int-kpi bom"><small>Vencidos no grupo</small><b>'+nf(loops.filter(o=>o.late).length)+'</b><span>'+pc(loops.filter(o=>o.late).length,loops.length||1)+' dos reincidentes</span></div>';
+  vincularCards('loopKpis',[loops,loops,loops.filter(o=>o.first&&o.last),loops.filter(o=>o.late)]);
   const nome=k=>{ for(const o of VIEW){ for(const e of (o.evs||[])){ if(uniKey(e.uni)===k) return e.uni; } } return k; };
   const m=new Map(); porUni.forEach((v,k)=>m.set(nome(k),v));
   $('loopBars').innerHTML='<div class="ges-fluxo-title" style="margin-top:2px">Unidades que recebem o mesmo objeto mais de uma vez</div>'+intBars(m,loops.length||1,6,'#8a4fb5');
@@ -4062,6 +4081,8 @@ function renderRotas(){
     '<div class="int-kpi neutro"><small>Trânsito mediano</small><b>'+(medGeral==null?'—':gNum(medGeral,1))+'</b><span>dias por trecho</span></div>'+
     '<div class="int-kpi '+(fora>tot*0.3?'ruim':'')+'"><small>Chegaram fora do prazo</small><b>'+pc(fora,tot||1)+'</b><span>'+nf(fora)+' de '+nf(tot)+' viagens</span></div>'+
     '<div class="int-kpi ruim"><small>Rota mais lenta</small><b>'+(top.length?gNum(top[0].med,1)+' d':'—')+'</b><span title="'+(top.length?esc(top[0].k):'')+'">'+(top.length?esc(top[0].k):'sem dados')+'</span></div>';
+  const viagens=o=>(o.exps||[]).filter(e=>e.arr&&e.t&&e.to&&(e.arr-e.t)/INT_DIA>=0&&(e.arr-e.t)/INT_DIA<=120); const chave=e=>(e.f||'?')+' → '+e.to; const keys=new Set(val.map(r=>r.k));
+  vincularCards('rotaKpis',[VIEW.filter(o=>viagens(o).some(e=>keys.has(chave(e)))),VIEW.filter(o=>viagens(o).length),VIEW.filter(o=>viagens(o).some(e=>o.dmeE&&e.arr>o.dmeE)),VIEW.filter(o=>top.length&&viagens(o).some(e=>chave(e)===top[0].k))]);
   if(!top.length){ $('rotaBars').innerHTML='<div class="mini">Sem expedições com chegada registrada no recorte.</div>'; $('notaRota').innerHTML=''; return; }
   const max=Math.max(1,...top.map(r=>r.med));
   $('rotaBars').innerHTML='<div class="ges-fluxo-title" style="margin-top:2px">Trecho (expedição → primeira leitura no destino)</div>'+top.map(r=>
@@ -4547,8 +4568,7 @@ function preencherFoco(){
   if(assin!==FOCO_OPCOES_ASSINATURA){
     FOCO_OPCOES_ASSINATURA=assin;
     const rot={'CTCE':'Centros de tratamento (CTCE / TECA)','CDD':'CDD','AC':'Agências (AC)','CEE':'CEE','CEL':'CEL','AGF':'AGF','PCL':'PCL','PRÉ-POSTAGEM':'Pré-postagem','OUTROS':'Outros'};
-    sel.innerHTML='<option value="">Todas as unidades</option>'+grupos.map(([t,l])=>
-      '<optgroup label="'+esc(rot[t]||t)+'">'+l.map(x=>'<option value="'+esc(x[0])+'">'+esc(x[0])+' ('+nf(x[1])+')</option>').join('')+'</optgroup>').join('');
+    sel.innerHTML='<option value="">Todas as unidades</option>'+grupos.flatMap(([t,l])=>l).sort((a,b)=>a[0].localeCompare(b[0],'pt-BR',{sensitivity:'base'})).map(x=>'<option value="'+esc(x[0])+'">'+esc(x[0])+' ('+nf(x[1])+')</option>').join('');
   }
   if(atual && Array.from(sel.options).some(o=>o.value===atual)) sel.value=atual;
   else if(!atual) sel.value='';
@@ -4669,6 +4689,7 @@ function renderUnidade(arr){
     {c:'warn',l:'Sem chegada registrada',v:nf(nSem),s:'sem leitura na unidade depois da expedição'}
   ].map(k=>'<div class="uni-kpi '+k.c+'"><div class="l">'+k.l+'</div><div class="v">'+k.v+'</div><div class="s">'+esc(k.s)+'</div></div>').join('');
 
+  vincularCards('uniKpis',[c,A,chegou.filter(x=>!A.includes(x)),c.filter(x=>!x.e.arr)].map(l=>l.map(x=>x.o)));
   const barra=(itens,titulo)=>{
     const s=itens.reduce((a,b)=>a+b.v,0)||1;
     return '<h4>'+titulo+'</h4><div class="uni-flow-bar">'+
@@ -4945,6 +4966,9 @@ function soUm(id,valor){
 }
 
 function clicarCard(id){
+  const pred={c_obj:o=>true,c_med:o=>true,c_fora:o=>o.late,c_ent:o=>o.ent,c_dev:o=>o.devRem,c_dist:o=>o.fim,c_ok:o=>o.ent&&o.dmeE&&!o.late,c_pend:o=>!o.fim,c_ret:o=>o.ret,c_tot:o=>o.fim&&o.total>0,c_atr:o=>o.late,c_fase:o=>o.late&&o.proc===( [...new Set(VIEW.filter(x=>x.late).map(x=>x.proc||'SEM UNIDADE'))].sort((a,b)=>VIEW.filter(x=>x.late&&(x.proc||'SEM UNIDADE')===b).length-VIEW.filter(x=>x.late&&(x.proc||'SEM UNIDADE')===a).length||a.localeCompare(b))[0]),c_uni:o=>o.late&&!o.fim&&o.respConfirmada&&o.phu===porUnidade(VIEW)[0]?.nome};
+  if(/^c_[abcd]$/.test(id)){const p=id.slice(-1).toUpperCase();pred[id]=o=>o.seg[p]&&!o.seg[p].ab&&dur(o,p)!=null;}
+  if(pred[id]){abrirCardObjetos(VIEW.filter(pred[id]),document.getElementById(id)?.innerText.split('\n')[0]||'Detalhamento do cartão');return;}
   const m={
     c_obj:()=>{}, c_ev:()=>{ setModo('evt'); irPara('secTab'); },
     c_fora:()=>{ soUm('fStatus','fora'); irPara('secTab'); },
