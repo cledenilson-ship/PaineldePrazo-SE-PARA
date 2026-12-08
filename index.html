@@ -1547,9 +1547,10 @@ body.recorte-on #secIntel{scroll-margin-top:172px}
   <section id="secUnidade">
     <p class="mini" style="line-height:1.5;margin-bottom:12px">Referência: último evento da extração para perdas, gestão e inteligência operacional. “Vencendo agora” e “risco atual” usam o relógio do computador. Atualize a base para confirmar a situação dos objetos.</p>
     <h2>Painel da unidade <span class="tag" id="tagUnidade">expedição do CTCE e resultado na ponta</span></h2>
-    <p class="lead">Escolha a unidade do gestor e o período de expedição. <b>Os dois campos valem para o painel inteiro</b>: todos os cartões, o funil, os quadros de perda, os rankings, as tabelas e o relatório são recalculados com o mesmo recorte. O bloco abaixo detalha o que o CTCE expediu, o que chegou dentro e fora do prazo e o que aconteceu depois da chegada.</p>
+    <p class="lead">Escolha a unidade do gestor e o período de expedição. <b>Os filtros valem para o painel inteiro</b>: todos os cartões, o funil, os quadros de perda, os rankings, as tabelas e o relatório são recalculados com o mesmo recorte. O bloco abaixo detalha o que o CTCE expediu, o que chegou dentro e fora do prazo e o que aconteceu depois da chegada.</p>
 
     <div class="uni-foco">
+      <label>Tipo de unidade <details id="tipoFocoBox"><summary id="tipoFocoResumo">Todos os tipos</summary><div id="tipoFocoOpcoes"></div></details></label>
       <label for="focoUnidade">Unidade em foco
         <select id="focoUnidade"><option value="">Todas as unidades</option></select>
       </label>
@@ -1594,6 +1595,7 @@ body.recorte-on #secIntel{scroll-margin-top:172px}
     <h2>Gestão por unidade <span class="tag" id="tagGestao">comparativo · responsabilidade · alertas</span></h2>
     <p class="lead">Três leituras para reunião de gestão, sempre dentro do recorte aplicado ao painel: quem melhorou e quem piorou entre dois períodos, onde o prazo se perdeu e onde o objeto continua parado, e quais unidades exigem alerta imediato.</p>
 
+    <div class="ges-bloco" id="execTipos"><div class="ges-head"><div><h3>Visão executiva · tipos de unidade</h3><div class="ges-sub">Objetos distintos por tipo. Clique nas quantidades para detalhar. Um objeto pode aparecer em mais de um tipo de destino.</div></div><div class="ges-ctrl"><label>Perspectiva<select id="execPerspectiva"><option value="destino">Destino da expedição</option><option value="perda">Local confirmado no vencimento</option><option value="atual">Última posição registrada</option></select></label></div></div><div class="ges-kpis" id="execKpis"></div><div class="tw ges-tab"><table class="tab-fase"><thead><tr><th>Tipo</th><th>Total de objetos</th><th>Fora do prazo</th><th>Sem baixa</th><th>Vencidos sem baixa</th><th>% fora do prazo</th></tr></thead><tbody id="execBody"></tbody></table></div><div class="nota">Local no vencimento não comprova responsabilidade causal. A posição atual refere-se à extração.</div></div>
     <div class="ges-bloco">
       <div class="ges-head">
         <div><h3>1. Comparativo entre unidades</h3><div class="ges-sub">Divide o recorte em dois períodos e compara a taxa de chegada no prazo de cada unidade de destino. Ordenado de quem mais piorou para quem mais melhorou.</div></div>
@@ -1963,7 +1965,7 @@ window.__UFDESTINO__={"AB894416956BR":"PA","AB894417466BR":"PA","AD637086108BR":
 </script>
 <style>
 /* ---------- painel da unidade ---------- */
-.uni-foco{display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap;background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:12px 0}
+.exec-num{background:none;border:0;color:inherit;font:inherit;font-weight:700;cursor:pointer;text-decoration:underline;text-underline-offset:3px} #tipoFocoBox{position:relative;min-width:145px} #tipoFocoBox summary{cursor:pointer;padding:8px;border:1px solid var(--line);border-radius:8px;background:#fff} #tipoFocoOpcoes{padding:8px;display:grid;gap:5px} #tipoFocoOpcoes label{display:flex;flex-direction:row;align-items:center;gap:6px} #tipoFocoOpcoes input{width:auto} .uni-foco{display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap;background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:12px 0}
 .uni-foco label{display:flex;flex-direction:column;gap:5px;font-size:11px;font-weight:700;letter-spacing:.3px;text-transform:uppercase;color:#5a7086}
 .uni-foco select,.uni-foco input{font-family:inherit;font-size:14px;font-weight:600;color:var(--txt);padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:#fff;min-width:210px}
 .uni-foco .btn{min-height:38px}
@@ -2216,6 +2218,9 @@ function estaBaseLimpa(){
 
 const F={status:'',etapa:'',cat:'',uni:'',busca:'',de:'',ate:'',sit:'',uniPerda:'',uniAgora:'',prazo:'',dev:'',abrang:'',expOnly:false};
 let FOCO='';
+let TIPOS_FOCO=new Set();
+function tipoFoco(u){const x=uniKey(u); return !x?"SEM UNIDADE":(/^CLI\b/.test(x)?"CLI":tipoUni(u)||"OUTROS");}
+function aceitaTipo(u){return !TIPOS_FOCO.size||TIPOS_FOCO.has(tipoFoco(u));}
 let PER_PADRAO;   /* cache do primeiro/ultimo dia de expedicao da base */
 let TABONLY=null; /* filtro so da tabela: nao mexe nos quadros */
 const DEV_LABEL={unidade:'NA UNIDADE',ctce:'NO CTCE',remetente:'REMETENTE'};
@@ -2659,7 +2664,7 @@ function filtroAtivo(){
   if(F.dev) p.push('devolução: '+(DEV_NOME[F.dev]||F.dev));
   if(F.abrang) p.push('abrangência: '+F.abrang);
   const rec=recorteExpedicao();
-  if(rec.uni) p.push('unidade em foco: '+rec.uni);
+  if(rec.uni) p.push('unidade em foco: '+rec.uni); if(TIPOS_FOCO.size) p.push('tipo de destino: '+[...TIPOS_FOCO].join(', '));
   if(rec.periodo) p.push('expedição de '+dbr(rec.de)+' a '+dbr(rec.ate));
   if(F.expOnly) p.push('expedição do CTCE'+(FOCO?(' para '+FOCO):''));
   if(OBJF) p.push('objeto '+OBJF);
@@ -3601,6 +3606,7 @@ function renderRecorte(){
   if(!ativo){ if(chip) chip.hidden=true; return; }
   const R=resumo(VIEW);
   const chips=[];
+  if(TIPOS_FOCO.size) chips.push('<button type="button" class="rs-chip rs-uni" data-rs="tipos">Tipo de destino: <b>'+esc([...TIPOS_FOCO].join(', '))+'</b><i>×</i></button>');
   if(rec.uni) chips.push('<button type="button" class="rs-chip rs-uni" data-rs="uni" title="Remover a unidade em foco">Unidade em foco: <b>'+esc(rec.uni)+'</b><i>×</i></button>');
   if(rec.periodo) chips.push('<button type="button" class="rs-chip rs-dt" data-rs="periodo" title="Voltar ao período completo da base">Expedição: <b>'+dbr(rec.de)+' a '+dbr(rec.ate)+'</b><i>×</i></button>');
   if(laterais.length) chips.push('<button type="button" class="rs-chip rs-fl" data-rs="filtros" title="'+esc(laterais.join(' · '))+'"'+'>Filtros laterais: <b>'+laterais.length+'</b><i>×</i></button>');
@@ -3608,7 +3614,7 @@ function renderRecorte(){
   $('recorteNum').innerHTML='<b>'+nf(R.obj)+'</b> de '+nf(OBJ.length)+' objetos<br><span>'+nf(R.ev)+' de '+nf(AUD.eventos)+' eventos</span>';
   document.body.classList.toggle('recorte-on',true);
   if(chip){
-    const nome=rec.uni||(rec.periodo?('expedição '+dbr2(rec.de)+'–'+dbr2(rec.ate)):'filtros laterais');
+    const nome=rec.uni||([...TIPOS_FOCO].join(', '))||(rec.periodo?('expedição '+dbr2(rec.de)+'–'+dbr2(rec.ate)):'filtros laterais');
     chip.hidden=false; chip.innerHTML='Recorte: <b>'+esc(nome)+'</b>';
   }
 }
@@ -3623,7 +3629,7 @@ function initRecorte(){
   strip.addEventListener('click',e=>{
     const b=e.target.closest('[data-rs]'); if(!b) return;
     const tipo=b.getAttribute('data-rs');
-    if(tipo==='uni'){
+    if(tipo==='tipos'){ TIPOS_FOCO.clear(); preencherFoco(); aplicar(); animarRecorte(); } else if(tipo==='uni'){
       FOCO=''; const s=$('focoUnidade'); if(s) s.value=''; aplicar(); animarRecorte();
     } else if(tipo==='periodo'){
       const d=$('expDe'), a=$('expAte'); if(d) d.value=''; if(a) a.value=''; preencherPeriodo(); aplicar(); animarRecorte();
@@ -3633,6 +3639,7 @@ function initRecorte(){
   });
   const cl=$('btnLimparRecorte');
   if(cl) cl.addEventListener('click',()=>{
+    TIPOS_FOCO.clear(); preencherFoco();
     FOCO=''; const s=$('focoUnidade'); if(s) s.value='';
     const d=$('expDe'), a=$('expAte'); if(d) d.value=''; if(a) a.value=''; preencherPeriodo();
     limparFiltrosLaterais(); aplicar(); animarRecorte();
@@ -3662,7 +3669,7 @@ function renderComparativo(){
   for(const o of VIEW){
     const vistos=new Set();
     for(const e of (o.exps||[])){
-      if(!e.t || !e.to) continue;
+      if(!e.t || !e.to || !aceitaTipo(e.to) || (rec.uni&&!uniEq(e.to,rec.uni))) continue;
       if(rec.periodo && (e.t<rec.de || e.t>rec.ate)) continue;
       const g = e.t<=w.div? 'A':'B';
       const k = uniKey(e.to);
@@ -3817,6 +3824,17 @@ function renderAlertas(){
     +'A contagem por unidade só inclui objetos com leitura CMT de desembarque comprovada e sem embarque/expedição posterior. Foram separados '+nf(semRecebimento)+' objetos sem recebimento comprovado e '+nf(emTransito)+' em trânsito; eles não são atribuídos artificialmente a uma unidade.';
 }
 
+let EXEC_LISTAS=[];
+function renderExecutivoTipos(){
+ const body=$('execBody'); if(!body)return; const modo=$('execPerspectiva').value, rec=recorteExpedicao(), mapa=new Map(); EXEC_LISTAS=[];
+ const add=(t,o)=>{if(!mapa.has(t))mapa.set(t,new Map());mapa.get(t).set(o.obj,o);};
+ for(const o of VIEW){if(modo==='destino'){const es=(o.exps||[]).filter(e=>aceitaTipo(e.to)&&(!rec.uni||uniEq(e.to,rec.uni))&&(!rec.de||e.t>=rec.de)&&(!rec.ate||e.t<=rec.ate));for(const e of es)add(tipoFoco(e.to),o);if(!es.length)add('SEM DESTINO NO RECORTE',o);}else if(modo==='perda'){if(o.late)add(o.respConfirmada&&o.phu?tipoFoco(o.phu):'SEM LOCAL CONFIRMADO',o);}else add(tipoFoco(o.uni),o);}
+ const universo=[...new Map([...mapa.values()].flatMap(m=>[...m])).values()];
+ const btn=(a,t)=>{const i=EXEC_LISTAS.push({a,t})-1;return '<button type="button" class="exec-num" data-exec="'+i+'">'+nf(a.length)+'</button>';};
+ const cols=(a,t)=>[btn(a,t),btn(a.filter(o=>o.late),t+' · fora do prazo'),btn(a.filter(o=>!o.fim),t+' · sem baixa'),btn(a.filter(o=>o.late&&!o.fim),t+' · vencidos sem baixa'),pc(a.filter(o=>o.late).length,a.length)];
+ $('execKpis').innerHTML='<div class="uni-kpi"><div class="l">Objetos distintos na perspectiva</div><div class="v">'+btn(universo,'Visão executiva · total')+'</div></div><div class="uni-kpi bad"><div class="l">Vencidos sem baixa</div><div class="v">'+btn(universo.filter(o=>o.late&&!o.fim),'Visão executiva · vencidos sem baixa')+'</div></div>';
+ body.innerHTML=[...mapa].sort((a,b)=>a[0].localeCompare(b[0],'pt-BR')).map(([t,m])=>'<tr><td>'+esc(t)+'</td>'+cols([...m.values()],t).map(v=>'<td>'+v+'</td>').join('')+'</tr>').join('')+'<tr><th>Total distinto</th>'+cols(universo,'Total distinto').map(v=>'<td>'+v+'</td>').join('')+'</tr>';
+}
 function renderGestao(){
   if(!document.getElementById('secGestao')) return;
   try{
@@ -3836,6 +3854,8 @@ function renderGestao(){
 }
 
 function initGestao(){
+ $('execPerspectiva').addEventListener('change',renderExecutivoTipos);
+ $('execTipos').addEventListener('click',e=>{const b=e.target.closest('[data-exec]');if(b){const x=EXEC_LISTAS[Number(b.dataset.exec)];if(x)abrirCardObjetos(x.a,x.t);}});
   const sec=$('secGestao'); if(!sec) return;
   sec.addEventListener('click', function(ev){
     const cmp=ev.target.closest('[data-cmp]');
@@ -4384,7 +4404,9 @@ function renderSintese(arr){
 function render(){
   const refAviso=$('avisoReferencia');
   if(refAviso) refAviso.textContent=REF ? ('Dados até '+dh(REF)+'. Perdas e inteligência operacional usam esta referência. '+'“Vencendo agora” usa a data do computador ('+brDia(hojeISO())+'). Sem nova importação, pendência na extração '+'não comprova a posição atual do objeto.') : 'Nenhuma base carregada. Importe a planilha atualizada.';
+  preencherFoco();
   renderGestao();
+  renderExecutivoTipos();
   renderIntel();
   contarPrazos();
   if(!VIEW.length){ renderVazio(!!OBJ.length); return; }
@@ -4519,12 +4541,12 @@ function unidadesFoco(){
 function unidadesFocoAgrupadas(){
   const grupos=new Map();
   for(const [nome,n] of unidadesFoco()){
-    const t=tipoUni(nome)||'OUTROS';
+    const t=tipoFoco(nome);
     if(!grupos.has(t)) grupos.set(t,[]);
     grupos.get(t).push([nome,n]);
   }
   const ordem=['CTCE','CDD','AC','CEE','CEL','AGF','PCL','PRÉ-POSTAGEM','OUTROS'];
-  return ordem.filter(t=>grupos.has(t)).map(t=>[t,grupos.get(t)]);
+  return [...grupos.keys()].sort((a,b)=>a.localeCompare(b,'pt-BR')).map(t=>[t,grupos.get(t)]);
 }
 /* Quem responde por um objeto sem baixa:
    - se o ultimo evento e expedicao para outra unidade, ja saiu daqui (responsavel = destino)
@@ -4562,7 +4584,10 @@ function preencherPeriodo(){
 let FOCO_OPCOES_ASSINATURA='';
 function preencherFoco(){
   const sel=$('focoUnidade'); if(!sel) return;
-  const grupos=unidadesFocoAgrupadas();
+  const todos=unidadesFocoAgrupadas();
+  const box=$('tipoFocoOpcoes');
+  if(box){const html='<button type="button" class="btn btn-report-alt" data-tipo-todos>Todos os tipos</button>'+todos.map(([t])=>'<label><input type="checkbox" data-tipo-foco="'+esc(t)+'" '+(TIPOS_FOCO.has(t)?'checked':'')+'> '+esc(t)+'</label>').join(''); if(box.dataset.assin!==html){box.innerHTML=html;box.dataset.assin=html;} $('tipoFocoResumo').textContent=TIPOS_FOCO.size?[...TIPOS_FOCO].sort().join(', '):'Todos os tipos';}
+  const grupos=todos.filter(([t])=>!TIPOS_FOCO.size||TIPOS_FOCO.has(t));
   const assin=grupos.map(([t,l])=>t+':'+l.map(x=>x[0]+'='+x[1]).join('|')).join(';');
   const atual=sel.value||FOCO;
   if(assin!==FOCO_OPCOES_ASSINATURA){
@@ -4572,7 +4597,7 @@ function preencherFoco(){
   }
   if(atual && Array.from(sel.options).some(o=>o.value===atual)) sel.value=atual;
   else if(!atual) sel.value='';
-  else { const o=document.createElement('option'); o.value=atual; o.textContent=atual; sel.appendChild(o); sel.value=atual; }
+  else { sel.value=''; FOCO=''; }
 }
 function periodoExpedicao(){
   const deEl=$('expDe'), ateEl=$('expAte');
@@ -4596,14 +4621,14 @@ function recorteExpedicao(){
   const periodo=!!(deEl&&ateEl) && ((!!deEl.value&&deEl.value!==minD)||(!!ateEl.value&&ateEl.value!==maxD));
   const de=periodo?((deEl&&deEl.value===minD)?pd.mn:(deVal||pd.mn||0)):0;
   const ate=periodo?((ateEl&&ateEl.value===maxD)?pd.mx:(ateVal||pd.mx||0)):0;
-  return {uni:FOCO||'', de:de, ate:ate, periodo:periodo, ativo:periodo||!!FOCO};
+  return {uni:FOCO||'', de:de, ate:ate, periodo:periodo, tipos:[...TIPOS_FOCO], ativo:periodo||!!FOCO||TIPOS_FOCO.size>0};
 }
 function objNoRecorte(o,rec){
   const L=(o&&o.exps)||[];
-  const janela=e=>(!rec.de||e.t>=rec.de)&&(!rec.ate||e.t<=rec.ate);
+  const janela=e=>aceitaTipo(e.to)&&(!rec.de||e.t>=rec.de)&&(!rec.ate||e.t<=rec.ate);
   if(rec.uni){
     if(L.some(e=>uniEq(e.to,rec.uni)&&janela(e))) return true;
-    if(rec.periodo) return false;
+    if(rec.periodo||TIPOS_FOCO.size) return false;
     return (o.evs||[]).some(e=>uniEq(e.uni,rec.uni));
   }
   return L.some(janela);
@@ -4612,7 +4637,7 @@ function coorteAtual(){
   const p=recorteExpedicao(), dst=FOCO||'';
   const out=[];
   for(const o of VIEW){
-    const list=o.exps||[];
+    const list=(o.exps||[]).filter(e=>aceitaTipo(e.to));
     if(!list.length) continue;
     const e=dst?(list.find(x=>uniEq(x.to,dst) && (!p.de||x.t>=p.de) && (!p.ate||x.t<=p.ate))||list.find(x=>uniEq(x.to,dst))):((p.de||p.ate)?(list.find(x=>(!p.de||x.t>=p.de)&&(!p.ate||x.t<=p.ate))||list[0]):list[0]);
     if(!e) continue;
@@ -4779,6 +4804,8 @@ function initUnidade(){
   if(!$('focoUnidade')) return;
   preencherPeriodo();
   preencherFoco();
+  $('tipoFocoOpcoes').addEventListener('change',e=>{const t=e.target.dataset.tipoFoco;if(!t)return; if(e.target.checked)TIPOS_FOCO.add(t);else TIPOS_FOCO.delete(t); if(FOCO&&!aceitaTipo(FOCO)){FOCO='';$('focoUnidade').value='';} preencherFoco(); aplicar(); animarRecorte();});
+  $('tipoFocoOpcoes').addEventListener('click',e=>{if(!e.target.closest('[data-tipo-todos]'))return;TIPOS_FOCO.clear();preencherFoco();aplicar();animarRecorte();});
   $('focoUnidade').addEventListener('change',e=>{
     FOCO=e.target.value||'';
     EVO_MODO='auto';
@@ -4944,6 +4971,7 @@ function marcarNav(id){
 }
 function fecharRail(){ $('rail').classList.remove('open'); $('railVeil').classList.remove('on'); }
 function zerarFiltrosUI(){
+  TIPOS_FOCO.clear(); preencherFoco();
   limparFiltrosLaterais();
   FOCO=''; const fs=$('focoUnidade'); if(fs) fs.value='';
   const d=$('expDe'), a=$('expAte'); if(d) d.value=''; if(a) a.value=''; preencherPeriodo();
