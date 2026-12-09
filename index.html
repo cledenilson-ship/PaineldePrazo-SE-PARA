@@ -1832,10 +1832,10 @@ body.recorte-on #secIntel{scroll-margin-top:172px}
     <h2>Transferência e responsabilidade <span class="tag" id="tagTransf">histórico confirmado</span></h2>
     <p class="lead">Mostra as transferências com saída registrada e chegada posterior comprovada na unidade de destino, o tempo observado entre essas duas leituras e o tempo acumulado entre leituras consecutivas na mesma unidade. Clique nas linhas para abrir os objetos correspondentes.</p>
     <div class="perda-card" style="margin-bottom:14px">
-      <h4>Fluxo dos objetos entre etapas e unidades</h4>
-      <div class="perda-sub">Diagrama Sankey · espessura das faixas proporcional à quantidade de objetos com expedição e chegada confirmadas</div>
+      <h4>Fluxo dos objetos entre etapas e unidades <span class="tag" id="tagSankeyPostagem">POSTAGEM → CTCE: —</span></h4>
+      <div class="perda-sub">Diagrama Sankey · fluxo físico confirmado e primeira chegada ao CTCE após registro de postagem</div>
       <div class="sankey-wrap"><div id="grafSankey"><div class="mini">Carregue uma planilha para visualizar o fluxo.</div></div></div>
-      <div class="sankey-legend"><span><i style="background:#0b5aa5"></i>Tratamento</span><span><i style="background:#159b91"></i>Distribuição</span><span><i style="background:#d18a19"></i>Atendimento/retirada</span><span><i style="background:#8798a8"></i>Outras unidades</span></div>
+      <div class="sankey-legend"><span><i style="background:#0b5aa5"></i>Tratamento</span><span><i style="background:#159b91"></i>Distribuição</span><span><i style="background:#d18a19"></i>Atendimento/retirada</span><span><i style="background:#8798a8"></i>Outras unidades</span><span><i style="background:#7b8794"></i>Postagem → CTCE (tracejado: postagem + chegada CMT)</span></div>
     </div>
     <div class="transf-grid">
       <div class="perda-card"><h4>Transferências confirmadas</h4><div class="perda-sub">Origem → destino · quantidade e mediana do trânsito observado</div><div id="grafTransferencias"></div></div>
@@ -2130,42 +2130,42 @@ async function apagarBaseSalva(){
   await excluirRegistroBanco();
 }
 async function salvarBaseImportada(parsed,nome){
-  const bruto=JSON.stringify({v:3,nome:nome||'planilha carregada',dic:parsed.dic,linhas:parsed.linhas});
-  // O armazenamento ampliado e a primeira opcao, mesmo com poucos eventos.
+  // Serializa a base em pequenos blocos e comprime em fluxo; evita criar um JSON gigante na memoria.
   try{
-    let blob=new Blob([bruto],{type:'application/json'});
-    let zipado=false;
-    if(typeof CompressionStream!=='undefined'){
-      blob=await new Response(blob.stream().pipeThrough(new CompressionStream('gzip'))).blob();
-      zipado=true;
+    if(typeof CompressionStream!=='undefined' && typeof ReadableStream!=='undefined'){
+      const encoder=new TextEncoder(), linhas=parsed.linhas, dic=parsed.dic;
+      let indice=0, inicio=true, finalizado=false;
+      const fonte=new ReadableStream({
+        pull(controller){
+          if(finalizado){ controller.close(); return; }
+          if(inicio){
+            inicio=false;
+            controller.enqueue(encoder.encode('{"v":3,"nome":'+JSON.stringify(nome||'planilha carregada')+',"dic":'+JSON.stringify(dic)+',"linhas":['));
+            return;
+          }
+          if(indice<linhas.length){
+            const fim=Math.min(indice+1500,linhas.length), partes=[];
+            for(;indice<fim;indice++) partes.push((indice?',':'')+JSON.stringify(linhas[indice]));
+            controller.enqueue(encoder.encode(partes.join('')));
+            return;
+          }
+          if(!finalizado){ finalizado=true; controller.enqueue(encoder.encode(']}')); controller.close(); }
+        }
+      });
+      const blob=await new Response(fonte.pipeThrough(new CompressionStream('gzip'))).blob();
+      await escreverRegistroBanco({v:3,zipado:true,blob,nome:nome||'planilha carregada',salvoEm:Date.now()});
+      apagarBaseLegada();
+      return true;
     }
-    await escreverRegistroBanco({v:3,zipado,blob,nome:nome||'planilha carregada',salvoEm:Date.now()});
+  }catch(err){ console.warn('Falha ao salvar base em fluxo:',err); }
+  // Compatibilidade: em navegadores sem streams de compressao, tenta o armazenamento legado.
+  try{
+    const bruto=JSON.stringify({v:3,nome:nome||'planilha carregada',dic:parsed.dic,linhas:parsed.linhas});
+    const blob=new Blob([bruto],{type:'application/json'});
+    await escreverRegistroBanco({v:3,zipado:false,blob,nome:nome||'planilha carregada',salvoEm:Date.now()});
     apagarBaseLegada();
     return true;
-  }catch(err){ console.warn('Armazenamento ampliado indisponivel; tentando armazenamento anterior:',err); }
-  // Plano B: caso IndexedDB esteja bloqueado, guardar uma copia compactada no
-  // armazenamento comum. Isso permite bases maiores mesmo em alguns arquivos locais.
-  let conteudo=JSON.stringify({v:2,nome:nome||'planilha carregada',dic:parsed.dic,linhas:parsed.linhas});
-  try{
-    if(typeof CompressionStream!=='undefined'){
-      const comprimido=await new Response(new Blob([bruto]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer();
-      const bytes=new Uint8Array(comprimido), blocos=[];
-      for(let i=0;i<bytes.length;i+=32766){
-        const parte=bytes.subarray(i,i+32766);
-        blocos.push(btoa(String.fromCharCode.apply(null,parte)));
-      }
-      conteudo=JSON.stringify({v:4,nome:nome||'planilha carregada',gzip:blocos.join('')});
-    }
-  }catch(err){ console.warn('Compactacao alternativa indisponivel:',err); }
-  // Apaga eventual copia anterior do banco ampliado para nao restaurar dados antigos.
-  await excluirRegistroBanco();
-  for(const tipo of ['localStorage','sessionStorage']){
-    try{
-      window[tipo].setItem(CHAVE_BASE_IMPORTADA,conteudo);
-      for(const outro of ['localStorage','sessionStorage']) if(outro!==tipo){ try{ window[outro].removeItem(CHAVE_BASE_IMPORTADA); }catch(e){} }
-      return true;
-    }catch(e){}
-  }
+  }catch(err){ console.warn('Armazenamento da base indisponivel:',err); }
   apagarBaseLegada();
   return false;
 }
@@ -3133,6 +3133,8 @@ function dadosTransferencias(arr){
   return {fluxos:Array.from(fluxos.values()).sort((a,b)=>b.n-a.n),permanencias:Array.from(permanencias.values()).sort((a,b)=>mediana(b.horas)-mediana(a.horas)),expedidas:expIds.size,confirmadas:confIds.size,semChegada:Array.from(expIds).filter(k=>!confIds.has(k)&&!ambIds.has(k)).length,ambiguas:ambIds.size};
 }
 function grupoSankey(u){
+  // POSTAGEM e um no sintetico de etapa, nao uma unidade fisica.
+  if(String(u||'').trim().toUpperCase()==='POSTAGEM') return 'POSTAGEM';
   const t=tipoUni(u);
   if(t==='CTCE') return 'CTCE';
   if(t==='CDD') return 'CDD';
@@ -3144,8 +3146,14 @@ function grupoSankey(u){
 }
 function dadosSankey(arr){
   const pares=new Map();
+  const incluir=(from,to,obj,tipo='transferencia')=>{
+    const key=tipo+'\u0000'+from+'\u0000'+to;
+    let p=pares.get(key); if(!p){p={from,to,tipo,fromType:grupoSankey(from),toType:grupoSankey(to),ids:new Set()};pares.set(key,p);}
+    p.ids.add(obj);
+  };
   for(const o of arr){
     const evs=o.evs||[];
+    // 1) Transferencias fisicas: exigem expedicao com destino e CMT posterior na unidade indicada.
     for(let i=0;i<evs.length;i++){
       const e=evs[i], sit=semAcento(e.sit||'').toUpperCase().trim();
       if(!/^OBJETO\/UNITIZADOR EXPEDIDO/.test(sit)||!e.dst||e.dst===e.uni) continue;
@@ -3153,14 +3161,27 @@ function dadosSankey(arr){
       if(!confirmacao || confirmacao.ambigua || !confirmacao.evento) continue;
       const from=String(e.uni||'').trim(), to=String(e.dst||'').trim();
       if(!from||!to) continue;
-      const key=from+'\u0000'+to;
-      let p=pares.get(key); if(!p){p={from,to,fromType:grupoSankey(from),toType:grupoSankey(to),ids:new Set()};pares.set(key,p);}
-      p.ids.add(o.obj);
+      incluir(from,to,o.obj,'transferencia');
+    }
+    // 2) Primeira etapa: postagem registrada seguida da primeira chegada comprovada em CTCE.
+    // Nao presume uma expedicao que nao esteja no historico: a ligacao e rotulada como
+    // POSTAGEM (registro) -> CTCE (desembarque CMT), nao como transferencia fisica comprovada.
+    let postagem=null, primeiraChegadaCTCE=null;
+    for(let i=0;i<evs.length;i++){
+      const e=evs[i], sit=semAcento(e.sit||'').toUpperCase().trim(), cod=String(e.cod||'').toUpperCase().trim();
+      const ehPostagem=(cod==='PO' || /^(POSTADO|ETIQUETA EMITIDA)/.test(sit));
+      if(ehPostagem && (!postagem || e.t<postagem.t)) postagem=e;
+      const ehChegada=cod==='CMT' && /OBJETO\/UNITIZADOR DESEMBARCADO/.test(sit) && tipoUni(e.uni)==='CTCE';
+      if(ehChegada && (!primeiraChegadaCTCE || e.t<primeiraChegadaCTCE.t)) primeiraChegadaCTCE=e;
+    }
+    if(postagem && primeiraChegadaCTCE && primeiraChegadaCTCE.t>postagem.t){
+      incluir('POSTAGEM',String(primeiraChegadaCTCE.uni||'').trim(),o.obj,'postagem');
     }
   }
   const links=Array.from(pares.values()).map(x=>({...x,n:x.ids.size})).filter(x=>x.n>0).sort((a,b)=>b.n-a.n);
   // Limita a visualizacao aos principais destinos/origens por categoria para manter legibilidade;
   // o detalhamento e a tabela continuam contendo todos os fluxos.
+  const postagemTotal=links.filter(x=>x.tipo==='postagem').reduce((s,x)=>s+x.n,0);
   const rank=new Map();
   links.forEach(x=>{rank.set(x.from,(rank.get(x.from)||0)+x.n);rank.set(x.to,(rank.get(x.to)||0)+x.n);});
   const keepByType={CTCE:12,CDD:18,CEE:12,AC:18,POSTAGEM:8,OUTROS:8};
@@ -3171,11 +3192,12 @@ function dadosSankey(arr){
   const visible=links.filter(x=>keep.has(x.from)&&keep.has(x.to));
   const types=['POSTAGEM','CTCE','CDD','CEE','AC','OUTROS'];
   const nodes=Array.from(new Set(visible.flatMap(x=>[x.from,x.to])));
-  return {links:visible,types,nodes,totals:rank};
+  return {links:visible,types,nodes,totals:rank,postagemTotal};
 }
 function renderSankey(arr){
   const el=$('grafSankey'); if(!el)return;
   const D=dadosSankey(arr), links=D.links;
+  if($('tagSankeyPostagem')) $('tagSankeyPostagem').textContent='POSTAGEM → CTCE: '+nf(D.postagemTotal)+' objetos';
   if(!links.length){el.innerHTML='<div class="mini">Não há transferências com chegada confirmada entre as unidades nesta seleção.</div>';return;}
   const W=1400, colX={'POSTAGEM':20,'CTCE':250,'CDD':490,'CEE':730,'AC':970,'OUTROS':1200};
   const groups=new Map(D.types.map(t=>[t,[]]));
@@ -3192,7 +3214,8 @@ function renderSankey(arr){
   links.forEach(x=>{
     const x1=xOf(x.from)+nodeW,x2=xOf(x.to),y1=nodeY.get(x.from)+nodeH/2,y2=nodeY.get(x.to)+nodeH/2;
     const bend=Math.max(22,(x2-x1)*.45),sw=Math.max(1.5,Math.sqrt(x.n/max)*12);
-    paths+='<path class="sankey-link" data-sankey-from="'+esc(x.from)+'" data-sankey-to="'+esc(x.to)+'" fill="none" stroke="'+(colors[x.fromType]||'#8798a8')+'" stroke-opacity=".48" stroke-width="'+sw.toFixed(1)+'" d="M '+x1+' '+y1+' C '+(x1+bend)+' '+y1+', '+(x2-bend)+' '+y2+', '+x2+' '+y2+'"><title>'+esc(x.from)+' → '+esc(x.to)+': '+nf(x.n)+' objetos únicos</title></path>';
+    const postagem=x.tipo==='postagem';
+    paths+='<path class="sankey-link" data-sankey-kind="'+(postagem?'postagem':'transferencia')+'" data-sankey-from="'+esc(x.from)+'" data-sankey-to="'+esc(x.to)+'" fill="none" stroke="'+(postagem?'#7b8794':(colors[x.fromType]||'#8798a8'))+'" stroke-opacity="'+(postagem?'.58':'.48')+'" '+(postagem?'stroke-dasharray="5 3"':'')+' stroke-width="'+sw.toFixed(1)+'" d="M '+x1+' '+y1+' C '+(x1+bend)+' '+y1+', '+(x2-bend)+' '+y2+', '+x2+' '+y2+'"><title>'+esc(x.from)+' → '+esc(x.to)+': '+nf(x.n)+' objetos únicos'+(postagem?' · postagem registrada e chegada CMT no CTCE (sem presumir evento de expedição)':' · expedição e chegada confirmadas')+'</title></path>';
   });
   let nodes='';
   groups.forEach((a,t)=>a.forEach(n=>{
@@ -3200,7 +3223,7 @@ function renderSankey(arr){
     nodes+='<g class="sankey-node"><rect x="'+x+'" y="'+y+'" width="'+nodeW+'" height="'+nodeH+'" rx="4" fill="'+color+'"/><text x="'+(x+nodeW+5)+'" y="'+(y+13)+'" font-size="11">'+esc(n)+'</text><text class="sub" x="'+(x+nodeW+5)+'" y="'+(y+25)+'" font-size="9">'+nf(D.totals.get(n)||0)+' passagens</text></g>';
   }));
   const heads=D.types.map(t=>'<text x="'+colX[t]+'" y="30" font-size="13" font-weight="700" fill="'+(colors[t]||'#555')+'">'+t+'</text>').join('');
-  el.innerHTML='<div style="overflow-x:auto"><svg class="sankey-svg" style="min-width:1000px" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Fluxo Sankey entre unidades individuais CDD, CEE, CTCE e AC">'+heads+paths+nodes+'</svg></div><div class="mini" style="margin:4px 2px 0">Cada nó representa uma unidade individual. Clique em uma faixa para abrir os objetos daquela transferência confirmada. Para legibilidade, o desenho mostra as unidades com maior volume; todos os objetos e transferências continuam disponíveis nos detalhamentos. Um mesmo objeto pode aparecer em mais de uma ligação.</div>';
+  el.innerHTML='<div style="overflow-x:auto"><svg class="sankey-svg" style="min-width:1000px" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Fluxo Sankey entre unidades individuais CDD, CEE, CTCE e AC">'+heads+paths+nodes+'</svg></div><div class="mini" style="margin:4px 2px 0">Os nós CTCE, CDD, CEE, AC e OUTROS representam unidades individuais. A faixa tracejada POSTAGEM → CTCE exige registro de postagem (PO ou Postado/etiqueta emitida) e posterior desembarque CMT em CTCE; ela comprova a chegada após a postagem, mas não afirma uma expedição física que não esteja registrada. As demais faixas exigem expedição com destino e chegada CMT correspondente. Clique em uma faixa para abrir os objetos. Para legibilidade, o desenho mostra as unidades de maior volume; um mesmo objeto pode aparecer em mais de uma ligação.</div>';
 }
 
 function renderTransferencias(arr){
@@ -3397,6 +3420,7 @@ function renderTabela(){
     else if(TABONLY.tipo==='transf') arr=arr.filter(o=>(o.evs||[]).some((e,i,a)=>e.uni===TABONLY.from&&e.dst===TABONLY.to&&!!(chegadaConfirmada(a,i)?.evento)));
     else if(TABONLY.tipo==='permuni') arr=arr.filter(o=>(o.evs||[]).some((e,i,a)=>i>0 && e.uni===TABONLY.uni && a[i-1].uni===e.uni && e.t>a[i-1].t));
     else if(TABONLY.tipo==='sankey') arr=arr.filter(o=>(o.evs||[]).some((e,i,a)=>e.uni===TABONLY.from&&e.dst===TABONLY.to&&!!(chegadaConfirmada(a,i)?.evento)));
+    else if(TABONLY.tipo==='sankeyPost') arr=arr.filter(o=>{const a=o.evs||[];const p=a.filter(e=>String(e.cod||'').toUpperCase().trim()==='PO'||/^(POSTADO|ETIQUETA EMITIDA)/.test(semAcento(e.sit||'').toUpperCase().trim())).sort((x,y)=>x.t-y.t)[0];const c=a.filter(e=>String(e.cod||'').toUpperCase().trim()==='CMT'&&/OBJETO\/UNITIZADOR DESEMBARCADO/.test(semAcento(e.sit||'').toUpperCase().trim())&&tipoUni(e.uni)==='CTCE'&&(!p||e.t>p.t)).sort((x,y)=>x.t-y.t)[0];return !!(p&&c&&uniEq(c.uni,TABONLY.to));});
   }
   const total=arr.length;
   const paginas=Math.max(1,Math.ceil(total/PORPAG));
@@ -4252,6 +4276,7 @@ function renderVazio(porFiltro){
   if($('grafPermanencia')) $('grafPermanencia').innerHTML='<div class="mini">'+msg+'</div>';
   if($('notaTransferencias')) $('notaTransferencias').textContent=msg;
   if($('tagTransf')) $('tagTransf').textContent='sem dados';
+  if($('tagSankeyPostagem')) $('tagSankeyPostagem').textContent='POSTAGEM → CTCE: —';
   ['tabTempo','tabResp'].forEach(id=>{
     const t=$(id); if(t) t.querySelector('tbody').innerHTML='<tr><td colspan="6" style="text-align:center;padding:22px;color:#6b7d94">'+msg+'</td></tr>';
   });
@@ -5296,39 +5321,46 @@ function copiarRelatorio(){
    LEITURA DE XLSX (atualizacao)
    ============================================================ */
 function colLetra(n){ let s=''; while(n>0){ const m=(n-1)%26; s=String.fromCharCode(65+m)+s; n=Math.floor((n-1)/26); } return s; }
-async function inflateRaw(u8){
-  if(typeof DecompressionStream==='undefined') return null;
-  const ds=new DecompressionStream('deflate-raw');
-  const stream=new Blob([u8]).stream().pipeThrough(ds);
-  return new Uint8Array(await new Response(stream).arrayBuffer());
-}
-async function lerZip(buf){
-  const dv=new DataView(buf); let eocd=-1;
-  for(let i=buf.byteLength-22;i>=Math.max(0,buf.byteLength-66000);i--){ if(dv.getUint32(i,true)===0x06054b50){ eocd=i; break; } }
+async function lerZip(file){
+  // Le somente o final do ZIP e o diretorio central: evita copiar o XLSX inteiro para a memoria.
+  const fim=await file.slice(Math.max(0,file.size-66000),file.size).arrayBuffer();
+  const dvFim=new DataView(fim); let eocd=-1;
+  for(let i=fim.byteLength-22;i>=Math.max(0,fim.byteLength-66000);i--){
+    if(dvFim.getUint32(i,true)===0x06054b50){ eocd=i; break; }
+  }
   if(eocd<0) throw new Error('Arquivo nao parece ser um .xlsx valido.');
-  const n=dv.getUint16(eocd+10,true); let off=dv.getUint32(eocd+16,true);
-  const arquivos={};
+  const n=dvFim.getUint16(eocd+10,true), cdSize=dvFim.getUint32(eocd+12,true), cdOff=dvFim.getUint32(eocd+16,true);
+  if(n===0xffff || cdOff===0xffffffff || cdSize===0xffffffff) throw new Error('Este XLSX usa ZIP64, formato ainda nao suportado pelo leitor.');
+  const cd=await file.slice(cdOff,cdOff+cdSize).arrayBuffer(), dv=new DataView(cd);
+  let off=0; const arquivos={};
   for(let i=0;i<n;i++){
-    if(dv.getUint32(off,true)!==0x02014b50) break;
+    if(off+46>cd.byteLength || dv.getUint32(off,true)!==0x02014b50) break;
     const metodo=dv.getUint16(off+10,true), csize=dv.getUint32(off+20,true);
     const nl=dv.getUint16(off+28,true), el=dv.getUint16(off+30,true), cl=dv.getUint16(off+32,true);
     const lho=dv.getUint32(off+42,true);
-    const nome=new TextDecoder('utf-8').decode(new Uint8Array(buf,off+46,nl));
+    const nome=new TextDecoder('utf-8').decode(new Uint8Array(cd,off+46,nl));
     arquivos[nome]={metodo,csize,lho}; off+=46+nl+el+cl;
   }
-  async function ler(nome){
+  async function stream(nome){
     const a=arquivos[nome]; if(!a) return null;
-    const nl=dv.getUint16(a.lho+26,true), el=dv.getUint16(a.lho+28,true);
-    const ini=a.lho+30+nl+el, comp=new Uint8Array(buf,ini,a.csize);
-    if(a.metodo===0) return new TextDecoder('utf-8').decode(comp);
-    const inf=await inflateRaw(comp);
-    if(!inf) throw new Error('Este navegador nao consegue descompactar .xlsx. Use Chrome ou Edge atualizado.');
-    return new TextDecoder('utf-8').decode(inf);
+    const lh=await file.slice(a.lho,a.lho+30).arrayBuffer(), dl=new DataView(lh);
+    if(dl.getUint32(0,true)!==0x04034b50) throw new Error('Cabecalho ZIP invalido em '+nome+'.');
+    const ini=a.lho+30+dl.getUint16(26,true)+dl.getUint16(28,true);
+    let s=file.slice(ini,ini+a.csize).stream();
+    if(a.metodo===8){
+      if(typeof DecompressionStream==='undefined') throw new Error('Este navegador nao oferece descompactacao progressiva. Atualize o Edge ou Chrome.');
+      s=s.pipeThrough(new DecompressionStream('deflate-raw'));
+    }else if(a.metodo!==0) throw new Error('Metodo de compactacao nao suportado no arquivo: '+a.metodo+'.');
+    return s;
   }
-  return {ler,nomes:Object.keys(arquivos)};
+  async function lerPequeno(nome){
+    const s=await stream(nome); if(!s) return null;
+    return await new Response(s).text();
+  }
+  return {stream,lerPequeno,nomes:Object.keys(arquivos)};
 }
 function xmlText(x){
-  return x.replace(/<[^>]+>/g,'').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&apos;/g,"'").replace(/&#(\d+);/g,(m,d)=>String.fromCharCode(+d)).replace(/&amp;/g,'&');
+  return x.replace(/<[^>]+>/g,'').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&apos;/g,"'").replace(/&#x([0-9a-f]+);/gi,(m,d)=>String.fromCodePoint(parseInt(d,16))).replace(/&#(\d+);/g,(m,d)=>String.fromCodePoint(+d)).replace(/&amp;/g,'&');
 }
 // Datas podem vir do Excel como serial, texto BR, ISO ou com segundos fracionarios.
 // A conversao preserva a hora e valida o calendario; texto nao reconhecido gera erro explicito.
@@ -5364,39 +5396,161 @@ function normalizarDataImportada(valor,excel1904=false){
 }
 // Compatibilidade com outras rotinas internas de leitura.
 function numParaTexto(v,excel1904=false){ return normalizarDataImportada(v,excel1904); }
+// Le elementos XML em fluxo, mantendo na memoria somente o elemento incompleto.
+async function percorrerElementos(stream,tag,callback,onProgress){
+  const reader=stream.getReader(), decoder=new TextDecoder('utf-8');
+  const abre=new RegExp('<'+tag+'(?:\\s|>)','i'), fecha='</'+tag+'>';
+  let buffer='', total=0, encontrados=0;
+  try{
+    while(true){
+      const {value,done}=await reader.read();
+      if(done) break;
+      buffer+=decoder.decode(value,{stream:true});
+      total+=value.byteLength;
+      while(true){
+        const ini=buffer.search(abre);
+        if(ini<0){ buffer=buffer.slice(-32); break; }
+        if(ini>0) buffer=buffer.slice(ini);
+        const fim=buffer.indexOf(fecha);
+        if(fim<0) break;
+        const tamanho=fim+fecha.length;
+        await callback(buffer.slice(0,tamanho));
+        buffer=buffer.slice(tamanho); encontrados++;
+        if(onProgress && encontrados%20000===0) onProgress(encontrados,total);
+      }
+    }
+    buffer+=decoder.decode();
+    while(true){
+      const ini=buffer.search(abre); if(ini<0) break;
+      if(ini>0) buffer=buffer.slice(ini);
+      const fim=buffer.indexOf(fecha); if(fim<0) break;
+      const tamanho=fim+fecha.length;
+      await callback(buffer.slice(0,tamanho)); buffer=buffer.slice(tamanho); encontrados++;
+    }
+  }finally{ reader.releaseLock(); }
+  return encontrados;
+}
+function celulasDaLinha(rowXml,shared,keepMap=null){
+  const cells=[]; const cellRe=/<c\s+([^>]*?)(?:\/>|>([\s\S]*?)<\/c>)/g; let cc;
+  while((cc=cellRe.exec(rowXml))){
+    const attrs=cc[1], inner=cc[2]||'';
+    const ref=(attrs.match(/r="([A-Z]+)\d+"/)||[,''])[1];
+    const tipo=(attrs.match(/t="([^"]+)"/)||[,''])[1];
+    let idx=0; for(let k=0;k<ref.length;k++) idx=idx*26+(ref.charCodeAt(k)-64);
+    if(!idx) continue;
+    const destino=keepMap ? keepMap.get(idx-1) : idx-1;
+    if(destino===undefined) continue;
+    let val='';
+    if(tipo==='inlineStr'){ val=xmlText(inner.replace(/<[^>]+>/g,'')); }
+    else { const v=inner.match(/<v>([\s\S]*?)<\/v>/); if(v){ val=v[1]; if(tipo==='s') val=shared[+val]!==undefined?shared[+val]:''; else val=xmlText(val); } }
+    cells[destino]=val;
+  }
+  return cells;
+}
+function mapaColunasImportacao(header){
+  const h=header.map(x=>semAcento(String(x||'')).toLowerCase().trim());
+  const alvos=Object.keys(COLS);
+  const indices=[];
+  for(const k of alvos){
+    let p=h.indexOf(semAcento(COLS[k]).toLowerCase());
+    if(p<0 && k==='des') p=h.indexOf('descricao evento');
+    if(p<0 && k==='ufDest') p=['uf destinatario','uf do destinatario','uf destino','uf de destino'].map(x=>h.indexOf(x)).find(x=>x>=0)??-1;
+    if(p>=0 && !indices.includes(p)) indices.push(p);
+  }
+  indices.sort((a,b)=>a-b);
+  const map=new Map(indices.map((v,i)=>[v,i]));
+  return {map,header:indices.map(i=>header[i])};
+}
 async function lerXlsx(file){
-  const buf=await file.arrayBuffer();
-  const zip=await lerZip(buf);
-  const ssXml=await zip.ler('xl/sharedStrings.xml');
-  const shared=[];
-  if(ssXml){
-    const blocos=ssXml.match(/<si[\s\S]*?<\/si>/g)||[];
-    blocos.forEach(b=>{ const ts=b.match(/<t[^>]*>([\s\S]*?)<\/t>/g)||[]; shared.push(xmlText(ts.map(x=>x.replace(/<[^>]+>/g,'')).join(''))); });
+  const zip=await lerZip(file);
+  const shared=[], ssStream=await zip.stream('xl/sharedStrings.xml');
+  if(ssStream){
+    await percorrerElementos(ssStream,'si',b=>{
+      const ts=b.match(/<t(?:\s[^>]*)?>([\s\S]*?)<\/t>/g)||[];
+      shared.push(xmlText(ts.map(x=>x.replace(/<[^>]+>/g,'')).join('')));
+    });
   }
   const sheetName=zip.nomes.filter(n=>/^xl\/worksheets\/sheet\d+\.xml$/.test(n)).sort()[0];
   if(!sheetName) throw new Error('Planilha nao encontrada dentro do arquivo.');
-  const sh=await zip.ler(sheetName);
-  const linhas=[]; const rowRe=/<row[^>]*>([\s\S]*?)<\/row>/g; let m;
-  while((m=rowRe.exec(sh))){
-    const cells=[]; const cellRe=/<c\s+([^>]*?)(?:\/>|>([\s\S]*?)<\/c>)/g; let cc;
-    while((cc=cellRe.exec(m[1]))){
-      const attrs=cc[1], inner=cc[2]||'';
-      const ref=(attrs.match(/r="([A-Z]+)\d+"/)||[,''])[1];
-      const tipo=(attrs.match(/t="([^"]+)"/)||[,''])[1];
-      let idx=0; for(let k=0;k<ref.length;k++) idx=idx*26+(ref.charCodeAt(k)-64);
-      let val='';
-      if(tipo==='inlineStr'){ val=xmlText(inner.replace(/<[^>]+>/g,'')); }
-      else { const v=inner.match(/<v>([\s\S]*?)<\/v>/); if(v){ val=v[1]; if(tipo==='s') val=shared[+val]!==undefined?shared[+val]:''; else val=xmlText(val); } }
-      cells[idx-1]=val;
+  const workbookXml=await zip.lerPequeno('xl/workbook.xml');
+  const excel1904=/<workbookPr\b[^>]*\bdate1904="(?:1|true)"/i.test(workbookXml||'');
+  let keepMap=null, converter=null, totalRows=0, eventos=0;
+  const sheetStream=await zip.stream(sheetName);
+  if(!sheetStream) throw new Error('Nao foi possivel abrir a aba de eventos.');
+  await percorrerElementos(sheetStream,'row',row=>{
+    totalRows++;
+    if(!converter){
+      const completa=celulasDaLinha(row,shared);
+      const h=completa.map(x=>semAcento(String(x||'')).toLowerCase().trim());
+      if(h.includes('objeto') && h.includes('data do evento')){
+        const compacto=mapaColunasImportacao(completa);
+        keepMap=compacto.map;
+        converter=criarConversorXlsx(compacto.header,excel1904);
+      }else if(totalRows>=30){
+        throw new Error('Nao encontrei o cabecalho (Objeto / Data do Evento) nas primeiras 30 linhas.');
+      }
+    }else{
+      const compacta=celulasDaLinha(row,shared,keepMap);
+      if(converter.adicionar(compacta,totalRows+1)) eventos++;
     }
-    linhas.push(cells);
-  }
-  const workbookXml=await zip.ler('xl/workbook.xml');
-  linhas.excel1904=/<workbookPr\b[^>]*\bdate1904="(?:1|true)"/i.test(workbookXml||'');
-  return linhas;
+    if(totalRows%10000===0){
+      const msg=$('atuMsg');
+      if(msg) msg.textContent='Leitura progressiva do Excel: '+nf(totalRows)+' linhas examinadas · '+nf(eventos)+' eventos válidos. Os eventos são mantidos para calcular os indicadores; aguarde…';
+    }
+  });
+  if(!converter) throw new Error('Nao encontrei o cabecalho (Objeto / Data do Evento) na planilha.');
+  return converter.finalizar();
 }
 const COLS={obj:'Objeto',sit:'Situação',cat:'Categoria',des:'Descrição Evento',evt:'Data do Evento',
   dmax:'Data Máxima Entrega',prazo:'Prazo por Etapa',uni:'Unidade',cid:'Cidade',uf:'UF',tip:'Tipo Evento',cod:'Cód Evento',dst:'Em trânsito para',ufDest:'UF Destinatário'};
+function criarConversorXlsx(header,excel1904){
+  const head=header.map(x=>semAcento(String(x||'')).toLowerCase().trim());
+  const pos={};
+  Object.keys(COLS).forEach(k=>{
+    const alvo=semAcento(COLS[k]).toLowerCase();
+    let p=head.indexOf(alvo);
+    if(p<0 && k==='des') p=head.indexOf('descricao evento');
+    if(p<0 && k==='ufDest') p=['uf destinatario','uf do destinatario','uf destino','uf de destino'].map(x=>head.indexOf(x)).find(x=>x>=0)??-1;
+    pos[k]=p;
+  });
+  const obrigatorios=['obj','sit','cat','des','evt','dmax','uni','uf','cod'];
+  const faltantes=obrigatorios.filter(k=>pos[k]<0);
+  if(faltantes.length) throw new Error('Cabecalhos obrigatorios ausentes: '+faltantes.map(k=>COLS[k]).join(', ')+'. Corrija a macro antes de importar.');
+  const cel=(r,k)=>pos[k]<0?'':(r[pos[k]]==null?'':r[pos[k]]);
+  const SIT=[],CAT=[],DES=[],UNI=[],CID=[],TIP=[],DST=[];
+  const ix=(lst,v)=>{ v=String(v==null?'':v).replace(/\s+/g,' ').trim(); let i=lst.indexOf(v); if(i<0){lst.push(v);i=lst.length-1;} return i; };
+  const out=[];
+  let invalidos=0,prazosAusentes=0;
+  const amostras=[];
+  function adicionar(r,linhaPlanilha){
+    const obj=String(cel(r,'obj')||'').trim(); if(!obj) return false;
+    const brutoEvt=cel(r,'evt'), brutoPrazo=cel(r,'dmax');
+    const evt=normalizarDataImportada(brutoEvt,excel1904);
+    const dmax=normalizarDataImportada(brutoPrazo,excel1904);
+    const erroEvt=!ts(evt), erroPrazo=!!dmax&&!ts(dmax);
+    if(erroEvt || erroPrazo){
+      invalidos++;
+      if(amostras.length<4){
+        const campo=erroEvt?'Data do Evento':'Data Máxima Entrega';
+        const valor=String(erroEvt?brutoEvt:brutoPrazo).replace(/\s+/g,' ').slice(0,65);
+        amostras.push('linha '+linhaPlanilha+' ('+obj+'), '+campo+'="'+(valor||'[vazio]')+'"');
+      }
+      return false;
+    }
+    if(!dmax) prazosAusentes++;
+    const pra=String(cel(r,'prazo')||'').trim();
+    const flag=/(passou|fora)/i.test(pra)?'F':(/(dentro|no prazo)/i.test(pra)?'D':'');
+    out.push([obj,ix(SIT,cel(r,'sit')),ix(CAT,cel(r,'cat')),ix(DES,cel(r,'des')),evt,dmax,flag,
+      ix(UNI,cel(r,'uni')),ix(CID,cel(r,'cid')),String(cel(r,'uf')||''),ix(TIP,cel(r,'tip')),String(cel(r,'cod')||''),ix(DST,cel(r,'dst')),ufValida(cel(r,'ufDest'))]);
+    return true;
+  }
+  function finalizar(){
+    if(invalidos) throw new Error(invalidos+' linha(s) com datas nao reconhecidas. Exemplos: '+amostras.join('; ')+'. Confira essas celulas; a base anterior foi preservada.');
+    return {linhas:out,dic:{SIT,CAT,DES,UNI,CID,TIP,DST},prazosAusentes};
+  }
+  return {adicionar,finalizar};
+}
+
 function matrizParaDados(linhas){
   let hi=-1;
   for(let i=0;i<Math.min(linhas.length,30);i++){
@@ -5466,35 +5620,61 @@ async function aplicarNovosDados(parsed, nome, restaurando=false){
   return salvo;
 }
 function mesclarParsed(lista){
+  // Caminho otimizado para um único XLSX: conserva o dicionário e as linhas
+  // originais, removendo duplicidades no próprio array para evitar uma segunda
+  // cópia de centenas de milhares de referências/linhas.
+  if(lista.length===1){
+    const p=lista[0], linhas=p.linhas, vistos=new Map();
+    const total=linhas.length;
+    let gravados=0;
+    for(let i=0;i<total;i++){
+      const row=linhas[i];
+      const chave=[row[0],row[4],row[7],row[11],row[1],row[3]].join('\u0001');
+      const anterior=vistos.get(chave);
+      if(anterior===undefined){
+        vistos.set(chave,gravados);
+        if(gravados!==i) linhas[gravados]=row;
+        gravados++;
+      }else{
+        const existente=linhas[anterior];
+        if([2,5,6,8,9,10,12].some(pos=>existente[pos]!==row[pos]) || (existente[13] && row[13] && existente[13]!==row[13])){
+          throw new Error('Evento divergente dentro do arquivo para '+row[0]+' em '+row[4]+'. Confira data máxima, prazo por etapa e UF antes de substituir a base.');
+        }
+        if(!existente[13] && row[13]) existente[13]=row[13];
+      }
+      if(i>0 && i%50000===0){
+        const msg=$('atuMsg');
+        if(msg) msg.textContent='Conferindo duplicidades: '+nf(i)+' de '+nf(total)+' eventos verificados…';
+      }
+    }
+    linhas.length=gravados;
+    return {linhas,dic:p.dic,total,repetidos:total-gravados};
+  }
+  // Vários arquivos: mantém a consolidação cruzada e a validação de conflitos.
   const D={SIT:[],CAT:[],DES:[],UNI:[],CID:[],TIP:[],DST:[]};
   const KEYS=['SIT','CAT','DES','UNI','CID','TIP','DST'];
   const POS=[1,2,3,7,8,10,12];
   const add=(k,v)=>{ let i=D[k].indexOf(v); if(i<0){ D[k].push(v); i=D[k].length-1; } return i; };
-  const ordem=[]; const info=Object.create(null);   // chave -> {row, porArquivo:[contagens]}
+  const vistos=new Map(), linhas=[];
   let total=0;
-  lista.forEach((p,ia)=>{
-    const map={};
+  for(let ia=0;ia<lista.length;ia++){
+    const p=lista[ia], map={};
     KEYS.forEach(k=>{ map[k]=p.dic[k].map(v=>add(k,v)); });
     for(const r of p.linhas){
       total++;
       const row=r.slice();
-      for(let n=0;n<KEYS.length;n++){ row[POS[n]]=map[KEYS[n]][r[POS[n]]]; }
+      for(let n=0;n<KEYS.length;n++) row[POS[n]]=map[KEYS[n]][r[POS[n]]];
       const chave=[row[0],row[4],row[7],row[11],row[1],row[3]].join('\u0001');
-      let it=info[chave];
-      if(!it){ it=info[chave]={row,c:{}}; ordem.push(chave); }
-      else if([2,5,6,8,9,10,12].some(p=>it.row[p]!==row[p]) || (it.row[13] && row[13] && it.row[13]!==row[13])){
-        throw new Error('Evento divergente entre arquivos para '+row[0]+' em '+row[4]+'. Confira data maxima, prazo por etapa e UF antes de substituir a base.');
+      const anterior=vistos.get(chave);
+      if(anterior===undefined){ vistos.set(chave,linhas.length); linhas.push(row); }
+      else{
+        const existente=linhas[anterior];
+        if([2,5,6,8,9,10,12].some(pos=>existente[pos]!==row[pos]) || (existente[13] && row[13] && existente[13]!==row[13])){
+          throw new Error('Evento divergente entre arquivos para '+row[0]+' em '+row[4]+'. Confira data maxima, prazo por etapa e UF antes de substituir a base.');
+        }
+        if(!existente[13] && row[13]) existente[13]=row[13];
       }
-      if(!it.row[13] && row[13]) it.row[13]=row[13];
-      it.c[ia]=(it.c[ia]||0)+1;
     }
-  });
-  const linhas=[];
-  for(const ch of ordem){
-    const it=info[ch];
-    const vals=Object.keys(it.c).map(k=>it.c[k]);
-    const n=1; // um evento idêntico conta uma vez, inclusive no mesmo arquivo
-    for(let k=0;k<n;k++) linhas.push(it.row.slice());
   }
   return {linhas,dic:D,total,repetidos:total-linhas.length};
 }
@@ -5514,8 +5694,7 @@ async function processarArquivos(files, origem){
       const f=alvos[i];
       if(msg) msg.textContent='Lendo '+(i+1)+' de '+alvos.length+': '+f.name+'…';
       try{
-        const linhas=await lerXlsx(f);
-        const parsed=matrizParaDados(linhas);
+        const parsed=await lerXlsx(f);
         if(!parsed.linhas.length){ falhas.push(f.name+' (sem eventos validos)'); continue; }
         partes.push(parsed); lidos.push({nome:f.name,eventos:parsed.linhas.length,prazosAusentes:parsed.prazosAusentes||0});
       }catch(err){ falhas.push(f.name+' ('+err.message+')'); }
@@ -5699,7 +5878,7 @@ async function init(){
   $('listaEtapasOperacionais').addEventListener('click',e=>{const r=e.target.closest('[data-opstage]');if(!r)return;TABONLY={tipo:'opstage',stage:r.dataset.opstage};setModo('obj');renderTabela();irPara('secTab');});
   $('tabResp').addEventListener('click',e=>{const r=e.target.closest('tr[data-univenc]');if(!r)return;TABONLY={tipo:'univenc',uni:r.dataset.univenc};setModo('obj');renderTabela();irPara('secTab');});
   $('grafTransferencias').addEventListener('click',e=>{const r=e.target.closest('[data-transf-from]');if(!r)return;TABONLY={tipo:'transf',from:r.dataset.transfFrom,to:r.dataset.transfTo};setModo('obj');renderTabela();irPara('secTab');});
-  $('grafSankey').addEventListener('click',e=>{const r=e.target.closest('[data-sankey-from]');if(!r)return;TABONLY={tipo:'sankey',from:r.dataset.sankeyFrom,to:r.dataset.sankeyTo};setModo('obj');renderTabela();irPara('secTab');});
+  $('grafSankey').addEventListener('click',e=>{const r=e.target.closest('[data-sankey-from]');if(!r)return;TABONLY={tipo:r.dataset.sankeyKind==='postagem'?'sankeyPost':'sankey',from:r.dataset.sankeyFrom,to:r.dataset.sankeyTo};setModo('obj');renderTabela();irPara('secTab');});
   $('grafPermanencia').addEventListener('click',e=>{const r=e.target.closest('[data-permuni]');if(!r)return;TABONLY={tipo:'permuni',uni:r.dataset.permuni};setModo('obj');renderTabela();irPara('secTab');});
 
   // funil clicavel
