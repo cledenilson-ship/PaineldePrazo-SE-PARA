@@ -1400,6 +1400,45 @@ body.recorte-on #secIntel{scroll-margin-top:172px}
 .int-tag{display:inline-block;font-size:9.5px;font-weight:800;letter-spacing:.3px;text-transform:uppercase;border-radius:999px;padding:2px 7px;background:#eef3f7;color:#5a7086;margin-left:5px}
 @media (max-width:1000px){ .int-grid2{grid-template-columns:1fr} .int-kpis{grid-template-columns:1fr 1fr} }
 </style>
+
+<style>
+/* ---------- módulo rastreamento ---------- */
+#secRastreamento .rs-grade{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:14px}
+#secRastreamento .rs-card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;box-shadow:var(--shadow)}
+#secRastreamento .rs-card h3{margin:0 0 8px;font-size:15px;color:var(--navy)}
+#secRastreamento .rs-card p{margin:0 0 10px;color:var(--mut);font-size:12.5px;line-height:1.5}
+.rs-opcao{display:flex;gap:9px;align-items:flex-start;padding:9px 10px;border:1px solid var(--line);border-radius:11px;margin-bottom:8px;cursor:pointer;background:#fbfdff}
+.rs-opcao:hover{border-color:#b9cfe4}
+.rs-opcao input{margin-top:2px;accent-color:var(--azul)}
+.rs-opcao b{display:block;font-size:13px;color:var(--txt)}
+.rs-opcao span{display:block;font-size:11.5px;color:var(--mut);margin-top:2px;line-height:1.4}
+#rsLista{width:100%;min-height:96px;border:1px solid var(--line);border-radius:11px;padding:10px;font:12px/1.5 Consolas,monospace;resize:vertical;background:#fff;color:var(--txt)}
+.rs-linha-acao{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}
+.rs-servico{font-size:12px;padding:8px 11px;border-radius:10px;background:#f1f6fb;border:1px solid var(--line);color:var(--mut);line-height:1.4}
+.rs-servico.rs-ok{background:#eefaf3;border-color:#bfe8d3;color:#1c6b47}
+.rs-servico.rs-erro{background:#fdf0ef;border-color:#f4c7c3;color:#8f2a22}
+.rs-trilho{height:10px;background:#e7eef6;border-radius:99px;overflow:hidden;margin:10px 0 8px}
+#rsBarra{height:100%;width:0;background:linear-gradient(90deg,var(--azul),var(--verde));transition:width .35s ease}
+.rs-contagem{display:flex;justify-content:space-between;font-size:12px;color:var(--mut)}
+#rsLog{max-height:210px;overflow:auto;font:12px/1.55 Consolas,monospace;background:#0d2233;color:#d7e6f2;border-radius:11px;padding:10px;margin-top:10px}
+.rs-log-linha{padding:1px 0;border-bottom:1px dashed rgba(255,255,255,.07)}
+.rs-log-linha.rs-erro{color:#ffb4ab}
+.rs-log-linha.rs-ok{color:#9ff0c4}
+.rs-log-linha.rs-aviso{color:#ffe08a}
+#rsNotaFonte{font-size:12px;color:var(--mut);margin-top:4px}
+.rs-mini{font-size:11.5px;color:var(--mut);line-height:1.5}
+#secRastreamento input[type=text]{border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-size:12.5px;color:var(--txt);min-width:230px}
+#secRastreamento .rs-resumo{font-size:12.5px;color:#1c6b47;font-weight:700;margin-top:6px}
+#secRastreamento .rs-horarios{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 2px}
+#secRastreamento .rs-horarios label{display:flex;flex-direction:column;gap:3px;font-size:10.5px;font-weight:800;color:var(--mut);text-transform:uppercase;letter-spacing:.3px}
+#secRastreamento input[type=time]{border:1px solid var(--line);border-radius:10px;padding:7px 8px;font-size:13px;color:var(--txt);font-family:inherit;background:#fff;width:104px}
+#secRastreamento .rs-chip-estado{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;font-weight:700;padding:6px 10px;border-radius:999px;background:#eef3f7;color:#4a5f78;margin-top:2px}
+#secRastreamento .rs-chip-estado.on{background:#eefaf3;color:#1c6b47}
+#secRastreamento .rs-chip-estado.off{background:#fdf0ef;color:#8f2a22}
+#chipAuto{cursor:pointer}
+#chipAuto.auto-ok{background:#ffffff2b;box-shadow:inset 0 0 0 1px #ffffff55}
+@media(max-width:640px){#secRastreamento .rs-grade{grid-template-columns:1fr}}
+</style>
 </head>
 <body>
 <header class="topbar">
@@ -1416,6 +1455,7 @@ body.recorte-on #secIntel{scroll-margin-top:172px}
 <div class="tb-chip" id="chipBase">Base: —</div>
 <div class="tb-chip" id="chipObj">Objetos: —</div>
 <div class="tb-chip" id="chipPrazo">Fora do prazo: —</div>
+<div class="tb-chip" id="chipAuto" hidden="" title="Horário da última atualização automática do rastreamento">Atualização automática: —</div>
 </div>
 </header>
 <div class="app">
@@ -1425,7 +1465,8 @@ body.recorte-on #secIntel{scroll-margin-top:172px}
 <div class="separa-name">Painel SE/Pará</div>
 <div class="separa-caption">Superintendência Estadual do Pará</div>
 </div>
-<nav aria-label="Ir para a seção" class="rail-nav" id="railNav"><button class="active" data-go="prazoCover" type="button"><span>Página inicial</span></button><button class="nav-main" data-go="secUnidade" type="button"><span>Painel da unidade</span></button><button class="nav-sub" data-go="navSub2" type="button"><span>Ranking de perdas na unidade onde o prazo venceu</span></button><button class="nav-sub" data-go="navSub3" type="button"><span>Objetos da expedição</span></button><button class="nav-main" data-go="secGestao" type="button"><span>Gestão por unidade</span></button><button class="nav-sub" data-go="navSub5" type="button"><span>Visão executiva · tipos de unidade</span></button><button class="nav-sub" data-go="navSub6" type="button"><span>1. Comparativo entre unidades</span></button><button class="nav-sub" data-go="navSub7" type="button"><span>2. Responsabilidade operacional</span></button><button class="nav-sub" data-go="navSub8" type="button"><span>3. Alertas gerenciais</span></button><button class="nav-main" data-go="secIntel" type="button"><span>Inteligência operacional</span></button><button class="nav-sub" data-go="navSub10" type="button"><span>1. Linha do tempo do estoque</span></button><button class="nav-sub" data-go="navSub11" type="button"><span>2. Fila de risco</span></button><button class="nav-sub" data-go="navSub12" type="button"><span>3. Fluxo e capacidade</span></button><button class="nav-sub" data-go="navSub13" type="button"><span>4. Tentativas e endereço</span></button><button class="nav-sub" data-go="navSub14" type="button"><span>5. Reincidência e retrabalho</span></button><button class="nav-sub" data-go="navSub15" type="button"><span>6. Onde o estoque vencido está</span></button><button class="nav-sub" data-go="navSub16" type="button"><span>7. Rotas mais lentas</span></button><button class="nav-sub" data-go="navSub17" type="button"><span>8. Qualidade do dado</span></button><button class="nav-sub" data-go="navSub18" type="button"><span>9. Benchmark interno</span></button><button class="nav-main" data-go="secSintese" type="button"><span>Síntese executiva para a reunião</span></button><button class="nav-sub" data-go="navSub20" type="button"><span>Panorama gerencial</span></button><button class="nav-sub" data-go="navSub21" type="button"><span>Unidades mais prejudicadas · prazo vencido em aberto</span></button><button class="nav-sub" data-go="navSub22" type="button"><span>Concentração das perdas por etapa</span></button><button class="nav-sub" data-go="navSub23" type="button"><span>Unidades com objetos sem baixa final · risco atual</span></button><button class="nav-main" data-go="secEtapasOperacionais" type="button"><span>Etapas operacionais no vencimento</span></button><button class="nav-main" data-go="secFases" type="button"><span>Tempos dos quatro trechos do percurso</span><span class="nav-num" id="navFora">–</span></button><button class="nav-sub" data-go="navSub26" type="button"><span>Perda por etapa</span></button><button class="nav-sub" data-go="navSub27" type="button"><span>Devolução: unidade de destino x remetente</span></button><button class="nav-main" data-go="secVenc" type="button"><span>Vencendo agora</span></button><button class="nav-sub" data-go="navSub29" type="button"><span>Top 12 unidades com objetos sem baixa</span></button><button class="nav-main" data-go="secTempo" type="button"><span>Tempo por etapa</span></button><button class="nav-main" data-go="secResp" type="button"><span>Unidades que seguram o prazo</span></button><button class="nav-main" data-go="secTransf" type="button"><span>Transferência e responsabilidade</span></button><button class="nav-main" data-go="secEvo" type="button"><span>Entregas por dia</span></button><button class="nav-main" data-go="secPerfil" type="button"><span>Perfil da base</span></button><button class="nav-sub" data-go="navSub35" type="button"><span>Categoria serviço contratado</span></button><button class="nav-sub" data-go="navSub36" type="button"><span>Situação atual</span></button><button class="nav-sub" data-go="navSub37" type="button"><span>Prazo da base</span></button><button class="nav-sub" data-go="navSub38" type="button"><span>Há quanto tempo está parado objetos sem baixa</span></button><button class="nav-sub" data-go="navSub39" type="button"><span>Tamanho do atraso objetos vencidos</span></button><button class="nav-sub" data-go="navSub40" type="button"><span>Por que seguem vencidos situação dos vencidos sem baixa</span></button><button class="nav-main" data-go="secRelatorio" type="button"><span>Relatório para a reunião</span></button><button class="nav-sub" data-go="navSub42" type="button"><span>Relatório da unidade escolha a unidade em foco</span></button><button class="nav-main" data-go="secTab" type="button"><span>Detalhamento</span></button></nav>
+<nav aria-label="Ir para a seção" class="rail-nav" id="railNav"><button class="active" data-go="prazoCover" type="button"><span>Página inicial</span></button><button class="nav-main" data-go="secUnidade" type="button"><span>Painel da unidade</span></button><button class="nav-sub" data-go="navSub2" type="button"><span>Ranking de perdas na unidade onde o prazo venceu</span></button><button class="nav-sub" data-go="navSub3" type="button"><span>Objetos da expedição</span></button><button class="nav-main" data-go="secGestao" type="button"><span>Gestão por unidade</span></button><button class="nav-sub" data-go="navSub5" type="button"><span>Visão executiva · tipos de unidade</span></button><button class="nav-sub" data-go="navSub6" type="button"><span>1. Comparativo entre unidades</span></button><button class="nav-sub" data-go="navSub7" type="button"><span>2. Responsabilidade operacional</span></button><button class="nav-sub" data-go="navSub8" type="button"><span>3. Alertas gerenciais</span></button><button class="nav-main" data-go="secIntel" type="button"><span>Inteligência operacional</span></button><button class="nav-sub" data-go="navSub10" type="button"><span>1. Linha do tempo do estoque</span></button><button class="nav-sub" data-go="navSub11" type="button"><span>2. Fila de risco</span></button><button class="nav-sub" data-go="navSub12" type="button"><span>3. Fluxo e capacidade</span></button><button class="nav-sub" data-go="navSub13" type="button"><span>4. Tentativas e endereço</span></button><button class="nav-sub" data-go="navSub14" type="button"><span>5. Reincidência e retrabalho</span></button><button class="nav-sub" data-go="navSub15" type="button"><span>6. Onde o estoque vencido está</span></button><button class="nav-sub" data-go="navSub16" type="button"><span>7. Rotas mais lentas</span></button><button class="nav-sub" data-go="navSub17" type="button"><span>8. Qualidade do dado</span></button><button class="nav-sub" data-go="navSub18" type="button"><span>9. Benchmark interno</span></button><button class="nav-main" data-go="secSintese" type="button"><span>Síntese executiva para a reunião</span></button><button class="nav-sub" data-go="navSub20" type="button"><span>Panorama gerencial</span></button><button class="nav-sub" data-go="navSub21" type="button"><span>Unidades mais prejudicadas · prazo vencido em aberto</span></button><button class="nav-sub" data-go="navSub22" type="button"><span>Concentração das perdas por etapa</span></button><button class="nav-sub" data-go="navSub23" type="button"><span>Unidades com objetos sem baixa final · risco atual</span></button><button class="nav-main" data-go="secEtapasOperacionais" type="button"><span>Etapas operacionais no vencimento</span></button><button class="nav-main" data-go="secFases" type="button"><span>Tempos dos quatro trechos do percurso</span><span class="nav-num" id="navFora">–</span></button><button class="nav-sub" data-go="navSub26" type="button"><span>Perda por etapa</span></button><button class="nav-sub" data-go="navSub27" type="button"><span>Devolução: unidade de destino x remetente</span></button><button class="nav-main" data-go="secVenc" type="button"><span>Vencendo agora</span></button><button class="nav-sub" data-go="navSub29" type="button"><span>Top 12 unidades com objetos sem baixa</span></button><button class="nav-main" data-go="secTempo" type="button"><span>Tempo por etapa</span></button><button class="nav-main" data-go="secResp" type="button"><span>Unidades que seguram o prazo</span></button><button class="nav-main" data-go="secTransf" type="button"><span>Transferência e responsabilidade</span></button><button class="nav-main" data-go="secEvo" type="button"><span>Entregas por dia</span></button><button class="nav-main" data-go="secPerfil" type="button"><span>Perfil da base</span></button><button class="nav-sub" data-go="navSub35" type="button"><span>Categoria serviço contratado</span></button><button class="nav-sub" data-go="navSub36" type="button"><span>Situação atual</span></button><button class="nav-sub" data-go="navSub37" type="button"><span>Prazo da base</span></button><button class="nav-sub" data-go="navSub38" type="button"><span>Há quanto tempo está parado objetos sem baixa</span></button><button class="nav-sub" data-go="navSub39" type="button"><span>Tamanho do atraso objetos vencidos</span></button><button class="nav-sub" data-go="navSub40" type="button"><span>Por que seguem vencidos situação dos vencidos sem baixa</span></button><button class="nav-main" data-go="secRelatorio" type="button"><span>Relatório para a reunião</span></button><button class="nav-sub" data-go="navSub42" type="button"><span>Relatório da unidade escolha a unidade em foco</span></button><button class="nav-main" data-go="secTab" type="button"><span>Detalhamento</span></button>
+<button class="nav-main" data-go="secRastreamento" type="button"><span>Rastreamento</span></button></nav>
 <div class="rail-body">
 <aside class="side">
 <div class="side-title"><h3>Filtros</h3><span class="tag" title="Os cartões e as barras também filtram">atalhos</span></div>
@@ -1482,6 +1523,7 @@ body.recorte-on #secIntel{scroll-margin-top:172px}
 <div aria-label="Ações do Painel de Prazo" class="rail-actions" role="group">
 <div class="rail-actions-title">FERRAMENTAS</div>
 <button class="rail-action rail-action-primary" id="btnAtualizar" title="Relê a planilha de eventos e recalcula as etapas" type="button"><i aria-hidden="true">↻</i><span>Atualizar dados</span></button>
+<button class="rail-action" id="btnRastrear" title="Atualiza a base atual consultando o rastreamento dos objetos" type="button"><i aria-hidden="true">⌕</i><span>Rastrear objetos</span></button>
 <button class="rail-action" id="btnSalvarPainel" type="button"><i aria-hidden="true">↓</i><span>Salvar painel atualizado</span></button>
 <button class="rail-action rail-action-export" id="btnExportar" title="Exportar objetos, histórico e resumo para Excel" type="button"><i aria-hidden="true">↓</i><span>Exportar Excel</span></button>
 <button class="rail-action rail-action-clear" id="btnLimpar" title="Limpa os resultados após confirmação" type="button"><i aria-hidden="true">×</i><span>Limpar dados</span></button>
@@ -1903,6 +1945,70 @@ body.recorte-on #secIntel{scroll-margin-top:172px}
 <footer>Painel de Prazo · Base de eventos do SDX · Uso interno · Superintendência Estadual do Pará</footer>
 </div>
 </div>
+
+<section id="secRastreamento">
+<h2>Rastreamento <span class="tag" id="rsTagBase">atualização da base</span></h2>
+<p class="lead">Aqui a base do painel é atualizada sem macro e sem copiar e colar em outro lugar. O painel envia os códigos dos objetos para o serviço de rastreamento, acompanha o andamento e incorpora <b>somente os eventos novos</b> — o que já está na base não é duplicado. Depois de aplicar, todas as abas, lentes e regras de responsabilidade são recalculadas como sempre.</p>
+
+<div class="rs-grade">
+<div class="rs-card" id="rsCardInicio">
+  <h3>1. O que rastrear</h3>
+  <label class="rs-opcao"><input type="radio" name="rsFonte" value="base" checked><span><b>Objetos da base atual</b><span>Pega todos os objetos que já estão carregados no painel. É o uso do dia a dia.</span></span></label>
+  <label class="rs-opcao"><input type="radio" name="rsFonte" value="recorte"><span><b>Somente o recorte da tela</b><span>Respeita os filtros aplicados agora (status, etapa, unidade, categoria, período).</span></span></label>
+  <label class="rs-opcao"><input type="radio" name="rsFonte" value="lista"><span><b>Lista nova de códigos</b><span>Para incluir objetos que ainda não estão na base: cole a lista ou escolha um arquivo.</span></span></label>
+  <div id="rsBlocoLista" hidden>
+    <textarea id="rsLista" placeholder="Cole os códigos (um por linha ou separados por vírgula, ponto e vírgula, tabulação). Ex.: AA123456789BR"></textarea>
+    <div class="rs-linha-acao"><input type="file" id="rsArquivo" accept=".txt,.csv,.xlsx"><span class="rs-mini">TXT/CSV: códigos no arquivo. XLSX: códigos na primeira coluna da primeira aba. Excel antigo (.xls) não é aceito.</span></div>
+  </div>
+  <div id="rsNotaFonte"></div>
+  <div class="rs-linha-acao">
+    <button class="btn-apl" id="rsIniciar" type="button">Rastrear</button>
+    <button class="btn-out sec" id="rsTestar" type="button">Salvar e testar</button>
+  </div>
+  <div class="rs-linha-acao" style="margin-top:12px;border-top:1px dashed var(--line);padding-top:10px">
+    <button class="btn-out sec" id="rsCorrigirCat" type="button">Corrigir categorias da base</button>
+    <span class="rs-mini" id="rsNotaCategoria">Troca sigla por categoria (AP → ENCOMENDA PAC) na base que já está carregada.</span>
+  </div>
+</div>
+
+<div class="rs-card">
+  <h3>2. Andamento</h3>
+  <div class="rs-servico" id="rsServico">Verificando o serviço local…</div>
+  <div class="rs-trilho"><div id="rsBarra"></div></div>
+  <div class="rs-contagem"><span id="rsEtapa">Aguardando</span><span id="rsPct">0%</span></div>
+  <div class="rs-contagem" style="margin-top:4px"><span id="rsContagem"></span><span id="rsResumo"></span></div>
+  <div id="rsLog"></div>
+  <div class="rs-linha-acao">
+    <button class="btn-apl" id="rsAplicar" type="button" disabled>Aplicar ao painel</button>
+    <span class="rs-mini">Só entra na base quando você clicar. Nada é salvo por conta própria.</span>
+  </div>
+</div>
+
+<div class="rs-card" id="rsCardAuto">
+  <h3>Atualização automática</h3>
+  <p>O Windows consulta o rastreamento sozinho nos horários marcados e deixa o resultado pronto. Quando o painel abre, ele pega o que ainda não está na base.</p>
+  <label class="rs-opcao"><input type="checkbox" id="rsAutoAtivo"><span><b>Incorporar sozinho ao abrir o painel</b><span>Sem clique: ao abrir, e de tempos em tempos, o painel puxa a última atualização publicada pelo motor.</span></span></label>
+  <div class="rs-horarios">
+    <label>1º horário<input type="time" id="rsHora1" value="05:30"></label>
+    <label>2º horário<input type="time" id="rsHora2" value="14:30"></label>
+    <label>3º horário<input type="time" id="rsHora3" value="18:00"></label>
+  </div>
+  <div class="rs-linha-acao">
+    <button class="btn-apl" id="rsAutoSalvar" type="button">Salvar preferências</button>
+    <button class="btn-out sec" id="rsAutoVerificar" type="button">Verificar agora</button>
+  </div>
+  <div class="rs-chip-estado" id="rsAutoEstado">Verificando o serviço…</div>
+  <div class="rs-mini" style="margin-top:8px">Os horários acima valem para o painel. Quem dispara o motor é a tarefa do Windows, criada uma única vez com <b>AGENDAR_ATUALIZACAO.bat</b>. Se o computador estiver na tela de login (sessão encerrada), a tarefa não roda; com a tela bloqueada, roda normal.</div>
+</div>
+
+<div class="rs-card">
+  <h3>Serviço de rastreamento</h3>
+  <p>Endereço do serviço que roda nesta máquina (ou no servidor interno). O endereço fica guardado neste navegador.</p>
+  <div class="rs-linha-acao"><input type="text" id="rsUrl" spellcheck="false"></div>
+  <p class="rs-mini" style="margin-top:8px">Se o serviço estiver fora do ar, o painel continua funcionando normalmente pela aba <b>Atualizar dados</b>, com a planilha de eventos.</p>
+</div>
+</div>
+</section>
 </main>
 </div>
 <div class="modal" id="modalAtualizar">
@@ -1921,7 +2027,7 @@ body.recorte-on #secIntel{scroll-margin-top:172px}
 <div class="drop" id="atuDrop">ou arraste aqui um ou mais arquivos <b>.xlsx</b><br/><span class="mini">Colunas: Objeto, Situação, Cód Evento, Descrição Evento, Data do Evento, Data Máxima Entrega, Unidade, Cidade, UF</span></div>
 <div id="atuMsg" style="margin-top:14px;font-size:12.5px;color:#4a5f78"></div>
 <div id="atuResumo" style="margin-bottom:6px"></div>
-<div class="row"><button class="btn-out" id="btnAtuCanc">Cancelar</button></div>
+<div class="row"><button class="btn-out" id="btnAtuRastrear" type="button">⌕ Rastrear objetos</button><button class="btn-out" id="btnAtuCanc">Cancelar</button></div>
 </div>
 </div>
 <div class="modal" id="modalLimpar">
@@ -6110,7 +6216,573 @@ async function init(){
   const cabecalho=document.querySelector('.topbar');if(cabecalho&&typeof ResizeObserver!=='undefined'){new ResizeObserver(()=>document.documentElement.style.setProperty('--topbar-h',Math.round(cabecalho.getBoundingClientRect().height)+'px')).observe(cabecalho);}
   setTimeout(()=>{ const h=document.querySelector('.topbar'); if(h) document.documentElement.style.setProperty('--topbar-h',Math.round(h.getBoundingClientRect().height)+'px'); },60);
 }
-if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',()=>{ init().catch(e=>console.error('Falha na inicializacao do painel:',e)); }); else init().catch(e=>console.error('Falha na inicializacao do painel:',e));
+/* ===== MÓDULO RASTREAMENTO ===== */
+/* Módulo Rastreamento — vive dentro do escopo do painel para usar as rotinas
+   internas (DADOS, DIC, montarBase, aplicar, salvarBaseImportada) sem duplicar
+   lógica. Exposto como window.__moduloRastreio e iniciado depois do init(). */
+(function(){
+  'use strict';
+  var CHAVE_URL = 'PAINEL_PRAZO_SERVICO_RASTREIO';
+  var PADRAO_URL = 'http://127.0.0.1:8765';
+  var estado = { url: PADRAO_URL, execucao: null, linhas: [], timer: null, nome: '' };
+  try { var salvo = localStorage.getItem(CHAVE_URL); if (salvo) estado.url = salvo; } catch (e) {}
+
+  var CHAVE_AUTO = 'PAINEL_PRAZO_ATUALIZACAO_AUTOMATICA';
+  var INTERVALO_AUTO_MS = 5 * 60 * 1000;
+  var HORARIOS_PADRAO = ['05:30', '14:30', '18:00'];
+  /* Tabela oficial de siglas do serviço (Siglas.xlsx): sigla do código -> categoria do painel. */
+  var SIGLAS_SERVICO = {"AA":"SEDEX","AB":"SEDEX","AC":"SEDEX","AD":"SEDEX","AE":"SEDEX","AF":"SEDEX","AG":"SEDEX","AH":"SEDEX","AI":"SEDEX","AJ":"SEDEX","AK":"ENCOMENDA PAC","AL":"ENCOMENDA PAC","AM":"ENCOMENDA PAC","AN":"ENCOMENDA PAC","AO":"OBJETO MENSAGERIA","AP":"ENCOMENDA PAC","AQ":"ENCOMENDA PAC","AR":"AR DIGITAL","AS":"ENCOMENDA PAC SERVIÇO","AT":"SEDEX HOJE","AU":"ENCOMENDA PAC MINI","AV":"ENCOMENDA PAC MINI","AW":"ENCOMENDA PAC MINI","AX":"SEDEX 10","AY":"SEDEX 12","AZ":"SEDEX HOJE","BC":"REMESSA EXPRESSA TALÃO/CARTÃO","BD":"REMESSA ECONÔMICA TALÃO/CARTÃO","BE":"REMESSA ECONÔMICA TALÃO/CARTÃO","BF":"REMESSA EXPRESSA TALÃO/CARTÃO","BG":"REMESSA ECONÔMICA TALÃO/CARTÃO","BH":"REGISTRADO CONVENCIONAL","BI":"REGISTRADO LÓGICO","BJ":"REMESSA EXPRESSA TALÃO/CARTÃO","BK":"REMESSA ECONÔMICA TALÃO/CARTÃO","BL":"REMESSA ECONÔMICA TALÃO/CARTÃO","BN":"REGISTRADO CONVENCIONAL","BO":"REGISTRADO LÓGICO","BP":"REGISTRADO SERVIÇO","BR":"REGISTRADO CONVENCIONAL","BS":"MALA D BÁSICA/IMPRESS NÃO URG","BT":"REMESSA ECONÔMICA TALÃO/CARTÃO","BU":"REMESSA ECONÔMICA TALÃO/CARTÃO","BV":"REGISTRADO LÓGICO","BW":"REMESSA EXPRESSA TALÃO/CARTÃO","BY":"REGISTRADO CONVENCIONAL","BZ":"REGISTRADO CONVENCIONAL","CA":"COLIS IMPORTAÇÃO","CB":"COLIS IMPORTAÇÃO","CC":"COLIS IMPORTAÇÃO","CD":"COLIS IMPORTAÇÃO","CE":"COLIS IMPORTAÇÃO","CF":"COLIS IMPORTAÇÃO","CG":"COLIS IMPORTAÇÃO","CH":"COLIS IMPORTAÇÃO","CI":"COLIS IMPORTAÇÃO","CJ":"COLIS IMPORTAÇÃO","CK":"COLIS IMPORTAÇÃO","CL":"COLIS IMPORTAÇÃO","CM":"COLIS IMPORTAÇÃO","CN":"COLIS IMPORTAÇÃO","CO":"COLIS IMPORTAÇÃO","CP":"COLIS EXPORTAÇÃO","CQ":"COLIS IMPORTAÇÃO","CR":"COLIS IMPORTAÇÃO","CS":"COLIS IMPORTAÇÃO","CT":"COLIS IMPORTAÇÃO","CU":"COLIS IMPORTAÇÃO","CV":"COLIS IMPORTAÇÃO","CW":"COLIS IMPORTAÇÃO","CX":"COLIS IMPORTAÇÃO","CY":"COLIS IMPORTAÇÃO","CZ":"COLIS IMPORTAÇÃO","DA":"SEDEX","DB":"REMESSA EXPRESSA TALÃO/CARTÃO","DC":"REMESSA EXPRESSA TALÃO/CARTÃO","DD":"SEDEX 12","DE":"REMESSA EXPRESSA TALÃO/CARTÃO","DF":"SEDEX","DG":"SEDEX","DH":"SEDEX","DI":"REMESSA EXPRESSA TALÃO/CARTÃO","DJ":"SEDEX","DK":"SEDEX","DL":"SEDEX","DM":"SEDEX","DN":"SEDEX","DO":"SEDEX","DP":"SEDEX","DQ":"SEDEX","DR":"REMESSA EXPRESSA TALÃO/CARTÃO","DS":"REMESSA EXPRESSA TALÃO/CARTÃO","DT":"REMESSA ECONÔMICA TALÃO/CARTÃO","DU":"SEDEX","DV":"SEDEX","DW":"SEDEX","DX":"SEDEX 10","DY":"SEDEX","DZ":"SEDEX","EA":"EMS IMPORTAÇÃO","EB":"EMS EXPORTAÇÃO","EC":"EMS IMPORTAÇÃO","ED":"EMS IMPORTAÇÃO","EE":"EMS EXPORTAÇÃO","EF":"EMS IMPORTAÇÃO","EG":"EMS IMPORTAÇÃO","EH":"EMS IMPORTAÇÃO","EI":"EMS IMPORTAÇÃO","EJ":"EMS IMPORTAÇÃO","EK":"EMS IMPORTAÇÃO","EL":"EMS IMPORTAÇÃO","EM":"EMS IMPORTAÇÃO","EN":"EMS IMPORTAÇÃO","EO":"EMS IMPORTAÇÃO","EP":"EMS IMPORTAÇÃO","EQ":"EMS IMPORTAÇÃO","ER":"EMS IMPORTAÇÃO","ES":"EMS IMPORTAÇÃO","ET":"EMS IMPORTAÇÃO","EU":"EMS IMPORTAÇÃO","EV":"EMS IMPORTAÇÃO","EW":"EMS IMPORTAÇÃO","EX":"EMS IMPORTAÇÃO","EY":"EMS IMPORTAÇÃO","EZ":"EMS IMPORTAÇÃO","FA":"REGISTRADO CONVENCIONAL","FB":"REGISTRADO CONVENCIONAL","FC":"REGISTRADO CONVENCIONAL","FD":"REGISTRADO CONVENCIONAL","FE":"INTEGRADA ESPECIAL NÃO URGENTE","FF":"REGISTRADO ESPECIAL","FH":"REGISTRADO CONVENCIONAL","FJ":"REMESSA ECONÔMICA TALÃO/CARTÃO","FM":"REGISTRADO ESPECIAL","FR":"REGISTRADO CONVENCIONAL","FT":"INTEGRADA ESPECIAL NÃO URGENTE","IA":"INTEGRADA AVULSA","IB":"CORREIOS CARGO","IC":"INTEGRADA A COBRAR","ID":"INTEGRADA DEVOLUCAO DE DOCUMEN","IE":"INTEGRADA ESPECIAL","IF":"OBJETOS DE VAREJO","IG":"OBJETO INTERNACIONAL","IH":"CORREIOS CARGO","II":"INTEGRADA CONSOLIDADO","IK":"INTEGRADA COM COLETA SIMULTANE","IL":"INTEGRADA AVULSA","IM":"INTEGRADA MEDICAMENTO URGENTE","IN":"OBJETO INTERNACIONAL","IP":"INTEGRADA PROGRAMADA","IR":"INTEGRADA RECEBEDOR","IS":"INTEGRADA MEDICAMENTOS","IT":"INTEGRADA MEDICAMENTOS","IU":"INTEGRADA URGENTE","IX":"PACKET EXPRESS IMPORTAÇÃO","JA":"REMESSA ECONÔMICA TALÃO/CARTÃO","JB":"REMESSA ECONÔMICA TALÃO/CARTÃO","JC":"REGISTRADO CONVENCIONAL","JD":"REMESSA ECONÔMICA TALÃO/CARTÃO","JE":"REMESSA ECONÔMICA TALÃO/CARTÃO","JF":"REMESSA ECONÔMICA TALÃO/CARTÃO","JG":"REGISTRADO ESPECIAL","JH":"REGISTRADO ESPECIAL","JI":"REMESSA ECONÔMICA TALÃO/CARTÃO","JJ":"REGISTRADO LÓGICO","JK":"REMESSA ECONÔMICA TALÃO/CARTÃO","JL":"REGISTRADO LÓGICO","JM":"MALA DIRETA POSTAL ESPECIAL","JN":"MALA D BÁSICA/IMPRESS NÃO URG","JO":"REGISTRADO ESPECIAL","JP":"REGISTRADO ESPECIAL","JQ":"REMESSA ECONÔMICA TALÃO/CARTÃO","JR":"REGISTRADO ESPECIAL","JS":"REGISTRADO LÓGICO","JT":"REGISTRADO ESPECIAL","JU":"REGISTRADO ESPECIAL","JV":"REMESSA ECONÔMICA TALÃO/CARTÃO","JW":"REGISTRADO CONVENCIONAL","JX":"REGISTRADO CONVENCIONAL","JY":"REMESSA ECONÔMICA TALÃO/CARTÃO","JZ":"REMESSA ECONÔMICA TALÃO/CARTÃO","KL":"PACKET EXPRESS IMPORTAÇÃO","LA":"PRIME EXPRÈS","LB":"PRIME EXPRÈS","LC":"PRIME EXPRÈS","LD":"PRIME EXPRÈS","LE":"PRIME EXPRÈS","LF":"PRIME EXPRÈS","LG":"PRIME EXPRÈS","LH":"PRIME EXPRÈS","LI":"PRIME EXPRÈS","LJ":"PRIME EXPRÈS","LK":"PRIME EXPRÈS","LL":"PRIME EXPRÈS","LM":"PRIME EXPRÈS","LN":"PRIME EXPRÈS","LO":"PRIME EXPRÈS","LP":"PRIME EXPRÈS","LQ":"PRIME EXPRÈS","LR":"PRIME EXPRÈS","LS":"PRIME EXPRÈS","LT":"PRIME EXPRÈS","LU":"PRIME EXPRÈS","LV":"PRIME EXPRÈS","LW":"PRIME EXPRÈS","LX":"PRIME EXPRÈS","LY":"PRIME EXPRÈS","LZ":"PRIME EXPRÈS","MA":"TELEGRAMA","MB":"TELEGRAMA","MC":"TELEGRAMA","MD":"REGISTRADO LÓGICO","ME":"TELEGRAMA","MF":"TELEGRAMA","MG":"TELEGRAMA","MH":"CARTA INTERNET/INTERNACIONAL","MI":"REGISTRADO LÓGICO","MJ":"TELEGRAMA","MK":"TELEGRAMA","MM":"TELEGRAMA","MN":"TELEGRAMA","MO":"TELEGRAMA","MP":"TELEGRAMA","MQ":"TELEGRAMA","MS":"OBJETO INTERNACIONAL","MT":"TELEGRAMA","MV":"TELEGRAMA","MW":"TELEGRAMA","MY":"TELEGRAMA INTERNACIONAL","MZ":"TELEGRAMA","NA":"PACKET STANDARD IMPORTAÇÃO","NB":"PACKET STANDARD IMPORTAÇÃO","NC":"PACKET STANDARD IMPORTAÇÃO","ND":"PACKET STANDARD IMPORTAÇÃO","NE":"OBJETO INTERNACIONAL","NF":"PACKET STANDARD IMPORTAÇÃO","NG":"PACKET STANDARD IMPORTAÇÃO","NH":"PACKET STANDARD IMPORTAÇÃO","NL":"PACKET STANDARD IMPORTAÇÃO","NM":"PACKET STANDARD IMPORTAÇÃO","NN":"PACKET STANDARD IMPORTAÇÃO","NO":"PACKET STANDARD IMPORTAÇÃO","NX":"PACKET STANDARD IMPORTAÇÃO","OA":"SEDEX","OB":"SEDEX","OC":"SEDEX","OD":"SEDEX","OE":"SEDEX 12","OF":"SEDEX","OG":"SEDEX","OH":"SEDEX","OI":"SEDEX","OJ":"SEDEX","OK":"SEDEX","OL":"ENCOMENDA PAC","OM":"SEDEX","ON":"SEDEX","OO":"SEDEX","OP":"SEDEX","OQ":"SEDEX","OR":"SEDEX 10","OS":"SEDEX","OT":"SEDEX","OU":"SEDEX","OV":"SEDEX","OW":"SEDEX HOJE","OX":"SEDEX","OY":"SEDEX","OZ":"SEDEX","PA":"ENCOMENDA PAC SERVIÇO","PB":"ENCOMENDA PAC","PC":"ENCOMENDA PAC","PD":"ENCOMENDA PAC","PE":"ENCOMENDA PAC","PF":"ENCOMENDA PAC","PG":"ENCOMENDA PAC","PH":"ENCOMENDA PAC","PI":"ENCOMENDA PAC","PJ":"ENCOMENDA PAC","PK":"ENCOMENDA PAC","PL":"ENCOMENDA PAC","PM":"ENCOMENDA PAC","PN":"ENCOMENDA PAC","PO":"ENCOMENDA PAC","PP":"ENCOMENDA PAC","PQ":"ENCOMENDA PAC MINI","PR":"ENCOMENDA PAC MINI","PS":"ENCOMENDA PAC","PT":"ENCOMENDA PAC","PU":"ENCOMENDA PAC","PV":"ENCOMENDA PAC SERVIÇO","PW":"ENCOMENDA PAC","PX":"ENCOMENDA PAC","PY":"ENCOMENDA PAC","PZ":"ENCOMENDA PAC","QA":"ENCOMENDA PAC","QB":"SEDEX","QC":"ENCOMENDA PAC","QD":"ENCOMENDA PAC","QE":"ENCOMENDA PAC","QF":"ENCOMENDA PAC","QG":"ENCOMENDA PAC","QH":"ENCOMENDA PAC","QI":"ENCOMENDA PAC","QJ":"ENCOMENDA PAC","QK":"ENCOMENDA PAC","QL":"ENCOMENDA PAC","QM":"ENCOMENDA PAC","QN":"ENCOMENDA PAC","QO":"ENCOMENDA PAC MINI","QP":"ENCOMENDA PAC","QQ":"ENCOMENDA PAC","QR":"ENCOMENDA PAC","QS":"ENCOMENDA PAC","QT":"ENCOMENDA PAC","QU":"ENCOMENDA PAC","QV":"ENCOMENDA PAC","QW":"ENCOMENDA PAC","QX":"ENCOMENDA PAC","QY":"ENCOMENDA PAC","QZ":"ENCOMENDA PAC","RA":"REGISTRADO ESPECIAL","RB":"REGISTRADO CONVENCIONAL","RC":"REGISTRADO CONVENCIONAL","RD":"PPR IMPORTAÇÃO","RE":"REGISTRADO ESPECIAL","RF":"PPR IMPORTAÇÃO","RG":"PPR IMPORTAÇÃO","RH":"PPR IMPORTAÇÃO","RI":"REGISTRADO EXPORTAÇÃO","RJ":"REGISTRADO CONVENCIONAL","RK":"REGISTRADO CONVENCIONAL","RL":"PPR IMPORTAÇÃO","RM":"REGISTRADO CONVENCIONAL","RN":"REGISTRADO EXPORTAÇÃO","RO":"REGISTRADO CONVENCIONAL","RP":"PPR IMPORTAÇÃO","RQ":"REGISTRADO CONVENCIONAL","RR":"REGISTRADO EXPORTAÇÃO","RS":"PPR IMPORTAÇÃO","RT":"PPR IMPORTAÇÃO","RU":"PPR IMPORTAÇÃO","RV":"PPR IMPORTAÇÃO","RW":"PPR IMPORTAÇÃO","RX":"PPR IMPORTAÇÃO","RY":"PPR IMPORTAÇÃO","RZ":"PPR IMPORTAÇÃO","SA":"SEDEX","SB":"SEDEX 10","SC":"SEDEX","SD":"REMESSA EXPRESSA TALÃO/CARTÃO","SE":"SEDEX","SF":"SEDEX","SG":"SEDEX","SH":"SEDEX CONTRATO","SI":"SEDEX","SJ":"SEDEX HOJE","SK":"SEDEX","SL":"SEDEX CONTRATO","SM":"SEDEX 12","SN":"SEDEX","SO":"SEDEX","SP":"SEDEX HOJE","SQ":"SEDEX SERVIÇO","SR":"SEDEX","SS":"SEDEX","ST":"REMESSA EXPRESSA TALÃO/CARTÃO","SU":"SEDEX SERVIÇO","SV":"SEDEX","SW":"SEDEX","SX":"SEDEX 10","SY":"SEDEX","SZ":"SEDEX","TA":"SEDEX","TB":"SEDEX HOJE","TC":"SEDEX 10","TD":"SEDEX 12","TE":"SEDEX","TF":"SEDEX","TG":"SEDEX","TH":"SEDEX","TI":"SEDEX","TJ":"SEDEX","TK":"SEDEX","TL":"SEDEX","TM":"SEDEX 10","TN":"SEDEX","TO":"SEDEX","TP":"SEDEX","TQ":"SEDEX","TR":"SEDEX","TS":"SEDEX","TT":"SEDEX 10","TU":"SEDEX HOJE","TV":"SEDEX 12","TW":"SEDEX","TX":"SEDEX","TY":"OBJETO MENSAGERIA","TZ":"SEDEX","UA":"PPS IMPORTAÇÃO","UB":"PPS IMPORTAÇÃO","UC":"PPS IMPORTAÇÃO","UD":"PPS IMPORTAÇÃO","UE":"PPS IMPORTAÇÃO","UF":"PPS IMPORTAÇÃO","UG":"PPS IMPORTAÇÃO","UH":"PPS IMPORTAÇÃO","UI":"PPS IMPORTAÇÃO","UJ":"PPS IMPORTAÇÃO","UK":"PPS IMPORTAÇÃO","UL":"PPS IMPORTAÇÃO","UM":"PPS IMPORTAÇÃO","UN":"PPS IMPORTAÇÃO","UO":"PPS IMPORTAÇÃO","UP":"PPS IMPORTAÇÃO","UQ":"PPS IMPORTAÇÃO","UR":"PPS IMPORTAÇÃO","US":"PPS IMPORTAÇÃO","UT":"PPS IMPORTAÇÃO","UU":"PPS IMPORTAÇÃO","UV":"PPS IMPORTAÇÃO","UW":"PPS IMPORTAÇÃO","UX":"PPS IMPORTAÇÃO","UY":"PPS IMPORTAÇÃO","UZ":"PPS IMPORTAÇÃO","VA":"PPR IMPORTAÇÃO","VB":"PPR IMPORTAÇÃO","VC":"PPR IMPORTAÇÃO","VD":"PPR IMPORTAÇÃO","VE":"PPR IMPORTAÇÃO","VF":"PPR IMPORTAÇÃO","VG":"PPR IMPORTAÇÃO","VH":"PPR IMPORTAÇÃO","VI":"PPR IMPORTAÇÃO","VJ":"PPR IMPORTAÇÃO","VK":"PPR IMPORTAÇÃO","VL":"PPR IMPORTAÇÃO","VM":"PPR IMPORTAÇÃO","VN":"PPR IMPORTAÇÃO","VO":"PPR IMPORTAÇÃO","VP":"PPR IMPORTAÇÃO","VQ":"PPR IMPORTAÇÃO","VR":"PPR IMPORTAÇÃO","VS":"PPR IMPORTAÇÃO","VT":"PPR IMPORTAÇÃO","VU":"PPR IMPORTAÇÃO","VV":"PPR IMPORTAÇÃO","VW":"PPR IMPORTAÇÃO","VX":"PPR IMPORTAÇÃO","VY":"PPR IMPORTAÇÃO","VZ":"PPR IMPORTAÇÃO","XA":"OBJETO INTERNACIONAL","XL":"PACKET STANDARD IMPORTAÇÃO","XM":"SEDEX MUNDI EXPORTAÇÃO","XP":"PACKET MINI IMPORTAÇÃO","XR":"SIMPLES TRIBUTADO","XX":"SIMPLES TRIBUTADO","YA":"REGISTRADO CONVENCIONAL","YB":"REMESSA ECONÔMICA TALÃO/CARTÃO","YC":"REMESSA ECONÔMICA TALÃO/CARTÃO","YD":"MALA D BÁSICA/IMPRESS NÃO URG","YF":"REMESSA EXPRESSA TALÃO/CARTÃO","YG":"REGISTRADO LÓGICO","YI":"REGISTRADO LÓGICO","YJ":"REGISTRADO LÓGICO","YK":"MALA D BÁSICA/IMPRESS NÃO URG","YL":"PACKET EXPRESS IMPORTAÇÃO","YM":"REGISTRADO LÓGICO","YN":"REGISTRADO LÓGICO","YO":"REGISTRADO LÓGICO","YP":"REGISTRADO LÓGICO","YQ":"REGISTRADO LÓGICO","YR":"REGISTRADO LÓGICO","YS":"REGISTRADO LÓGICO"};
+  var estadoAuto = { ativo: true, horarios: HORARIOS_PADRAO.slice(), ultimo: '' };
+  try {
+    var guardadoAuto = JSON.parse(localStorage.getItem(CHAVE_AUTO) || 'null');
+    if (guardadoAuto && typeof guardadoAuto === 'object') {
+      estadoAuto.ativo = guardadoAuto.ativo !== false;
+      if (guardadoAuto.horarios && guardadoAuto.horarios.length) estadoAuto.horarios = guardadoAuto.horarios.slice(0, 3);
+      estadoAuto.ultimo = guardadoAuto.ultimo || '';
+    }
+  } catch (e) {}
+
+  function el(id){ return document.getElementById(id); }
+  function txt(id, v){ var n = el(id); if (n) n.textContent = v; }
+
+  function isoParaBr(v){
+    if (!v) return '';
+    var s = String(v).trim();
+    var m = s.match(/^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2}))?/);
+    if (!m) return s;
+    var hora = m[4] ? (' ' + m[4] + ':' + m[5]) : '';
+    return m[3] + '/' + m[2] + '/' + m[1] + hora;
+  }
+
+  function indiceNaLista(lista, valor){
+    var v = String(valor == null ? '' : valor).trim();
+    if (!v) return -1;
+    var i = lista.indexOf(v);
+    if (i < 0) { lista.push(v); i = lista.length - 1; }
+    return i;
+  }
+
+  function nomeArquivoBase(){
+    var d = new Date();
+    var p = function(n){ return (n < 10 ? '0' : '') + n; };
+    return 'Base + rastreamento ' + p(d.getDate()) + '/' + p(d.getMonth() + 1) + '/' + d.getFullYear();
+  }
+
+  function codigosDaBase(recorte){
+    var vistos = {}, saida = [];
+    if (recorte) {
+      var fonte = VIEW || [];
+      for (var i = 0; i < fonte.length; i++) {
+        var o = String((fonte[i] && fonte[i].obj) || '').trim().toUpperCase();
+        if (o && !vistos[o]) { vistos[o] = 1; saida.push(o); }
+      }
+      return saida;
+    }
+    for (var j = 0; j < DADOS.length; j++) {
+      var c = String(DADOS[j][I.obj] || '').trim().toUpperCase();
+      if (c && !vistos[c]) { vistos[c] = 1; saida.push(c); }
+    }
+    return saida;
+  }
+
+  function codigosDoTexto(texto){
+    var achados = String(texto || '').toUpperCase().match(/[A-Z]{2}\d{9}[A-Z]{2}/g) || [];
+    var vistos = {}, saida = [];
+    for (var i = 0; i < achados.length; i++) { if (!vistos[achados[i]]) { vistos[achados[i]] = 1; saida.push(achados[i]); } }
+    return saida;
+  }
+
+  function log(mensagem, tipo){
+    var area = el('rsLog');
+    if (!area) return;
+    var linha = document.createElement('div');
+    linha.className = 'rs-log-linha' + (tipo ? ' rs-' + tipo : '');
+    linha.textContent = mensagem;
+    area.appendChild(linha);
+    area.scrollTop = area.scrollHeight;
+  }
+
+  function progresso(pct, rotulo){
+    var barra = el('rsBarra');
+    if (barra) barra.style.width = Math.max(0, Math.min(100, pct)) + '%';
+    txt('rsPct', Math.round(pct) + '%');
+    if (rotulo) txt('rsEtapa', rotulo);
+  }
+
+  function bloquear(ativo){
+    ['rsIniciar', 'rsTestar'].forEach(function(id){ var b = el(id); if (b) b.disabled = ativo; });
+    var a = el('rsAplicar'); if (a) a.disabled = ativo || !estado.linhas.length;
+  }
+
+  function mensagemServico(texto, tipo){
+    var n = el('rsServico');
+    if (!n) return;
+    n.textContent = texto;
+    n.className = 'rs-servico' + (tipo ? ' rs-' + tipo : '');
+  }
+
+  async function chamar(caminho, corpo){
+    var opcoes = { method: corpo ? 'POST' : 'GET', headers: { 'Content-Type': 'application/json' } };
+    if (corpo) opcoes.body = JSON.stringify(corpo);
+    var resp;
+    try {
+      resp = await fetch(estado.url.replace(/\/$/, '') + caminho, opcoes);
+    } catch (e) {
+      throw new Error('sem resposta em ' + estado.url);
+    }
+    var dados = await resp.json().catch(function(){ return {}; });
+    if (!resp.ok) throw new Error(dados.erro || ('serviço respondeu ' + resp.status));
+    return dados;
+  }
+
+  async function testarConexao(silencioso){
+    try {
+      var s = await chamar('/api/saude');
+      mensagemServico('Serviço conectado · lotes de ' + (s.lote || 50) + ' objetos · modo ' + (s.conector || 'proxy'), 'ok');
+      return true;
+    } catch (e) {
+      mensagemServico('Sem resposta do serviço em ' + estado.url + '. Abra o motor nesta máquina ou use a planilha de eventos em “Atualizar dados”.', 'erro');
+      if (!silencioso) log('Não consegui falar com o serviço local: ' + e.message, 'erro');
+      return false;
+    }
+  }
+
+  function abrirRastreamento(){
+    var modal = el('modalAtualizar'); if (modal) modal.classList.remove('on');
+    if (typeof irPara === 'function') irPara('secRastreamento');
+    ligarFonte();
+  }
+
+  async function iniciar(){
+    if (estado.timer) { clearInterval(estado.timer); estado.timer = null; }
+    estado.linhas = []; estado.execucao = null;
+    var area = el('rsLog'); if (area) area.innerHTML = '';
+    var ba = el('rsAplicar'); if (ba) { ba.disabled = true; ba.textContent = 'Aplicar ao painel'; }
+    bloquear(true);
+
+    var modo = (document.querySelector('input[name="rsFonte"]:checked') || {}).value || 'base';
+    var codigos = [];
+    if (modo === 'base') codigos = codigosDaBase(false);
+    else if (modo === 'recorte') codigos = codigosDaBase(true);
+    else codigos = codigosDoTexto((el('rsLista') || {}).value || '');
+
+    if (!codigos.length) {
+      var avisoVazio = modo === 'lista' ? 'Nenhum código válido encontrado na lista ou no arquivo.' :
+        (modo === 'recorte' ? 'O recorte atual não contém objetos para rastrear.' : 'A base atual não contém objetos — carregue uma planilha ou escolha “Lista nova”.');
+      log(avisoVazio, 'erro');
+      bloquear(false); return;
+    }
+
+    if (modo !== 'recorte') enviarLista(codigos);   // o ciclo automático passa a usar esta lista
+    log('Enviando ' + codigos.length + ' objeto(s) para rastreamento…');
+    progresso(2, 'Preparando');
+
+    try {
+      var imp = await chamar('/api/importar', { codigos: codigos });
+      estado.execucao = imp.execucao;
+      log('Execução ' + imp.execucao + ': ' + imp.unicos + ' único(s)' + (imp.duplicados ? ', ' + imp.duplicados + ' repetido(s) ignorado(s)' : '') + (imp.invalidos ? ', ' + imp.invalidos + ' inválido(s)' : '') + '.');
+      await chamar('/api/processar', { execucao: imp.execucao });
+      log('Consulta iniciada no serviço. Acompanhando o andamento…');
+      acompanhar();
+    } catch (e) {
+      log('Falha ao iniciar: ' + e.message, 'erro');
+      mensagemServico('Não foi possível iniciar o rastreamento. Verifique se o serviço local está aberto.', 'erro');
+      bloquear(false);
+    }
+  }
+
+  function acompanhar(){
+    var inicio = Date.now();
+    estado.timer = setInterval(async function(){
+      try {
+        var s = await chamar('/api/status?execucao=' + encodeURIComponent(estado.execucao));
+        var pct = typeof s.percentual === 'number' ? s.percentual : 0;
+        progresso(pct, 'Consultando ' + (s.concluidos || 0) + ' de ' + (s.total || 0));
+        txt('rsContagem', (s.concluidos || 0) + ' de ' + (s.total || 0) + ' objeto(s)' + (s.erros ? ' · ' + s.erros + ' com erro' : ''));
+        if (pct >= 100 || (!s.pendentes && !s.processando)) {
+          clearInterval(estado.timer); estado.timer = null;
+          await carregarResultado(s);
+        } else if (Date.now() - inicio > 6 * 60 * 60 * 1000) {
+          clearInterval(estado.timer); estado.timer = null;
+          log('Acompanhamento encerrado por tempo. A execução ' + estado.execucao + ' pode ser retomada depois.', 'aviso');
+          bloquear(false);
+        }
+      } catch (e) {
+        clearInterval(estado.timer); estado.timer = null;
+        log('Perdi contato com o serviço: ' + e.message, 'erro');
+        bloquear(false);
+      }
+    }, 1500);
+  }
+
+  async function carregarResultado(status){
+    try {
+      var r = await chamar('/api/resultado?execucao=' + encodeURIComponent(estado.execucao));
+      estado.linhas = r.linhas || [];
+      progresso(100, 'Concluído');
+      log('Resultado: ' + (r.eventos || 0) + ' evento(s) em ' + (r.objetos || 0) + ' objeto(s).');
+      if (status && status.erros) log(status.erros + ' objeto(s) não retornaram eventos nesta rodada — podem ser retomados depois.', 'aviso');
+      if (!estado.linhas.length) { log('Nenhum evento para incorporar.', 'aviso'); bloquear(false); return; }
+      txt('rsResumo', (r.eventos || 0) + ' evento(s) prontos para entrar na base');
+      bloquear(false);
+    } catch (e) {
+      log('Não consegui ler o resultado: ' + e.message, 'erro');
+      bloquear(false);
+    }
+  }
+
+  /* ---------- categoria do serviço: sigla -> nome ---------- */
+  function categoriaDaSigla(valor){
+    var chave = String(valor == null ? '' : valor).replace(/\u00a0/g, ' ').trim().toUpperCase();
+    if (!chave) return '';
+    return SIGLAS_SERVICO[chave] || '';
+  }
+
+  /* Troca, na base que já está carregada, a sigla do serviço pela categoria.
+     É o reparo da base antiga: não precisa reimportar planilha nenhuma. */
+  function corrigirCategorias(silencioso){
+    if (typeof DIC === 'undefined' || !DIC || !DIC.CAT || typeof DADOS === 'undefined' || !DADOS.length) {
+      if (!silencioso) log('Não há base carregada para corrigir.', 'aviso');
+      return { linhas: 0, siglas: 0, semMapa: [] };
+    }
+    var antes = [], nova = [], indice = {}, mapa = {}, semMapa = {}, trocadas = 0;
+    for (var i = 0; i < DIC.CAT.length; i++) {
+      var valor = String(DIC.CAT[i] == null ? '' : DIC.CAT[i]);
+      var destino = categoriaDaSigla(valor) || valor;
+      if (valor && destino === valor && /^[A-Z]{2}$/.test(valor.trim().toUpperCase())) {
+        semMapa[valor.trim().toUpperCase()] = 1;
+      }
+      if (destino !== valor) trocadas++;
+      antes[i] = valor;
+      if (!Object.prototype.hasOwnProperty.call(indice, destino)) { indice[destino] = nova.length; nova.push(destino); }
+      mapa[i] = indice[destino];
+    }
+    var linhas = 0;
+    for (var k = 0; k < DADOS.length; k++) {
+      var atual = DADOS[k][2];
+      var novoIndice = mapa[atual];
+      if (typeof novoIndice !== 'number') continue;
+      if (antes[atual] !== nova[novoIndice]) { DADOS[k][2] = novoIndice; linhas++; }
+    }
+    var faltando = Object.keys(semMapa);
+    if (!trocadas && !linhas) {
+      if (!silencioso) log('Nenhuma sigla para trocar: a base já mostra as categorias.', 'aviso');
+      return { linhas: 0, siglas: 0, semMapa: faltando };
+    }
+    if (!linhas && trocadas) {
+      /* o dicionário mudou, mas nenhuma linha usava essas siglas */
+      DIC.CAT.length = 0;
+      for (var m = 0; m < nova.length; m++) DIC.CAT.push(nova[m]);
+      if (!silencioso) log('Dicionário de categorias atualizado.', 'ok');
+      return { linhas: 0, siglas: trocadas, semMapa: faltando };
+    }
+    DIC.CAT.length = 0;
+    for (var n = 0; n < nova.length; n++) DIC.CAT.push(nova[n]);
+    try {
+      montarBase();
+      if (typeof preencherFiltros === 'function') preencherFiltros();
+      if (typeof aplicar === 'function') aplicar();
+      if (typeof salvarBaseImportada === 'function') {
+        estado.nome = estado.nome || nomeArquivoBase();
+        salvarBaseImportada({ linhas: DADOS, dic: DIC }, estado.nome);
+      }
+      window.__DADOS__ = DADOS; window.__DIC__ = DIC;
+    } catch (e) {
+      log('Troquei a categoria, mas não consegui salvar a base: ' + e.message, 'erro');
+      return { linhas: linhas, siglas: trocadas, semMapa: faltando };
+    }
+    log('Categorias corrigidas: ' + linhas.toLocaleString('pt-BR') + ' evento(s) deixaram de mostrar a sigla.', 'ok');
+    if (faltando.length) log('Siglas fora da tabela (continuam como estão): ' + faltando.join(', ') + '.', 'aviso');
+    txt('rsNotaCategoria', linhas.toLocaleString('pt-BR') + ' evento(s) convertidos de sigla para categoria.');
+    return { linhas: linhas, siglas: trocadas, semMapa: faltando };
+  }
+
+  /* ---------- incorporação (manual e automática) ---------- */
+  function incorporar(linhas, rotulo){
+    var vazio = { novos: 0, repetidos: 0, invalidos: 0 };
+    if (!linhas || !linhas.length) return vazio;
+    var antesObj = OBJ.length, antesEvt = REG.length;
+    var vistos = {};
+    for (var i = 0; i < DADOS.length; i++) {
+      var r = DADOS[i];
+      vistos[[r[0], r[4], r[7], r[11], r[1], r[3]].join('|')] = 1;
+    }
+
+    var novos = 0, repetidos = 0, invalidos = 0;
+    for (var j = 0; j < linhas.length; j++) {
+      var l = linhas[j];
+      var evtTxt = isoParaBr(l.evt);
+      if (!ts(evtTxt)) { invalidos++; continue; }
+      var cat = categoriaDaSigla(l.cat) || String(l.cat == null ? '' : l.cat).trim();
+      var linha = [
+        String(l.obj || '').trim().toUpperCase(),
+        indiceNaLista(DIC.SIT, l.sit),
+        indiceNaLista(DIC.CAT, cat),
+        indiceNaLista(DIC.DES, l.des),
+        evtTxt,
+        l.dmax ? isoParaBr(l.dmax) : '',
+        l.flag || '',
+        indiceNaLista(DIC.UNI, l.uni),
+        indiceNaLista(DIC.CID, l.cid),
+        String(l.uf || '').trim().toUpperCase(),
+        indiceNaLista(DIC.TIP, l.tip),
+        String(l.cod || '').trim(),
+        indiceNaLista(DIC.DST, l.dst),
+        String(l.ufDest || '').trim().toUpperCase()
+      ];
+      var chave = [linha[0], linha[4], linha[7], linha[11], linha[1], linha[3]].join('|');
+      if (vistos[chave]) { repetidos++; continue; }
+      vistos[chave] = 1; DADOS.push(linha); novos++;
+    }
+
+    if (!novos) {
+      log('Nada novo na ' + rotulo + ': os ' + linhas.length + ' evento(s) recebidos já estavam na base.', 'aviso');
+      return { novos: 0, repetidos: repetidos, invalidos: invalidos };
+    }
+
+    try {
+      montarBase();
+      if (typeof preencherFiltros === 'function') preencherFiltros();
+      if (typeof aplicar === 'function') aplicar();
+      var depoisObj = OBJ.length, depoisEvt = REG.length;
+      log('Aplicado (' + rotulo + '): +' + novos + ' evento(s) novo(s), ' + repetidos + ' repetido(s) descartado(s)' + (invalidos ? ', ' + invalidos + ' sem data' : '') + '.', 'ok');
+      log('Base agora com ' + depoisEvt + ' evento(s) e ' + depoisObj + ' objeto(s) (antes: ' + antesEvt + ' e ' + antesObj + ').', 'ok');
+      txt('rsResumo', '+' + novos + ' evento(s) incorporados · base com ' + depoisObj + ' objeto(s)');
+      estado.nome = nomeArquivoBase();
+      if (typeof AUD !== 'undefined' && AUD) AUD.fonte = estado.nome;
+      if (typeof salvarBaseImportada === 'function') salvarBaseImportada({ linhas: DADOS, dic: DIC }, estado.nome);
+      window.__DADOS__ = DADOS; window.__DIC__ = DIC;
+      enviarLista(codigosDaBase(false));   // mantém a lista do ciclo automático atualizada
+    } catch (e) {
+      log('Erro ao incorporar na base: ' + e.message, 'erro');
+      return { novos: novos, repetidos: repetidos, invalidos: invalidos, erro: e.message };
+    }
+    return { novos: novos, repetidos: repetidos, invalidos: invalidos };
+  }
+
+  function aplicarNoPainel(){
+    if (!estado.linhas.length) return;
+    var lote = estado.linhas.slice();
+    estado.linhas = [];
+    var b = el('rsAplicar');
+    var r = incorporar(lote, 'manual');
+    progresso(100, 'Base atualizada');
+    if (b) { b.disabled = true; b.textContent = r.novos ? 'Aplicado ao painel' : 'Aplicar ao painel'; }
+  }
+
+  /* ---------- atualização automática ---------- */
+  function guardarAuto(){
+    try { localStorage.setItem(CHAVE_AUTO, JSON.stringify(estadoAuto)); } catch (e) {}
+  }
+
+  function definirEstadoAuto(texto, tipo){
+    var n = el('rsAutoEstado');
+    if (!n) return;
+    n.textContent = texto;
+    n.className = 'rs-chip-estado' + (tipo ? ' ' + tipo : '');
+  }
+
+  function atualizarChipAuto(base){
+    var chip = el('chipAuto');
+    if (!chip) return;
+    if (!base || !base.gerado_em) { chip.hidden = true; return; }
+    chip.hidden = false;
+    chip.classList.add('auto-ok');
+    chip.textContent = 'Atualização automática: ' + isoParaBr(base.gerado_em);
+  }
+
+  function enviarLista(codigos){
+    if (!codigos || !codigos.length) return;
+    chamar('/api/lista', { codigos: codigos }).catch(function(){ /* serviço fora do ar: segue o jogo */ });
+  }
+
+  function horariosDaTela(){
+    var saida = [];
+    ['rsHora1', 'rsHora2', 'rsHora3'].forEach(function(id){
+      var v = ((el(id) || {}).value || '').trim();
+      if (v) saida.push(v);
+    });
+    return saida;
+  }
+
+  function preencherTelaAuto(){
+    var chk = el('rsAutoAtivo'); if (chk) chk.checked = !!estadoAuto.ativo;
+    var ids = ['rsHora1', 'rsHora2', 'rsHora3'];
+    for (var i = 0; i < ids.length; i++) {
+      var campo = el(ids[i]);
+      if (campo) campo.value = estadoAuto.horarios[i] || HORARIOS_PADRAO[i];
+    }
+  }
+
+  async function salvarAuto(){
+    estadoAuto.ativo = !!((el('rsAutoAtivo') || {}).checked);
+    var horarios = horariosDaTela();
+    if (!horarios.length) horarios = HORARIOS_PADRAO.slice();
+    estadoAuto.horarios = horarios;
+    guardarAuto();
+    definirEstadoAuto('Preferência salva neste navegador: ' + (estadoAuto.ativo ? 'ligada' : 'desligada') + ' · ' + horarios.join(' / '), 'on');
+    try {
+      await chamar('/api/agenda', { ativo: estadoAuto.ativo, horarios: horarios });
+      log('Preferência de atualização automática enviada ao motor: ' + (estadoAuto.ativo ? 'ligada' : 'desligada') + ' · ' + horarios.join(' / ') + '.', 'ok');
+    } catch (e) {
+      log('Preferência salva no navegador. O motor não respondeu (' + e.message + '), então ele mantém os horários que já tem.', 'aviso');
+    }
+  }
+
+  var verificandoAuto = false;
+
+  async function verificarAuto(manual){
+    if (verificandoAuto) return;
+    if (!estadoAuto.ativo && !manual) { definirEstadoAuto('Atualização automática desligada neste navegador.', 'off'); return; }
+    verificandoAuto = true;
+    if (manual) definirEstadoAuto('Consultando o motor…');
+    try {
+      var meta = await chamar('/api/base/meta');
+      if (!meta || !meta.existe) {
+        definirEstadoAuto('O motor ainda não publicou atualização automática.', 'off');
+        if (manual) log('Ainda não existe atualização publicada. Rode o ciclo uma vez (ATUALIZAR_AGORA.bat) ou agende no Windows.', 'aviso');
+        return;
+      }
+      if (!manual && estadoAuto.ultimo && meta.gerado_em === estadoAuto.ultimo) {
+        definirEstadoAuto('Em dia · última publicação ' + isoParaBr(meta.gerado_em), 'on');
+        atualizarChipAuto(meta);
+        return;
+      }
+      var base = await chamar('/api/base');
+      var r = incorporar(base.linhas || [], 'automática');
+      estadoAuto.ultimo = base.gerado_em || meta.gerado_em || '';
+      guardarAuto();
+      atualizarChipAuto(base);
+      definirEstadoAuto('Última atualização automática: ' + isoParaBr(base.gerado_em) + ' · ' + (base.eventos || 0).toLocaleString('pt-BR') + ' evento(s)' + (r.novos ? ' · +' + r.novos + ' novo(s) agora' : ' · nada novo'), 'on');
+      log('Atualização automática de ' + isoParaBr(base.gerado_em) + ': ' + (r.novos || 0) + ' evento(s) novo(s) incorporado(s).', r.novos ? 'ok' : 'aviso');
+    } catch (e) {
+      definirEstadoAuto('Sem resposta do motor agora. O painel segue com a base atual.', 'off');
+      if (manual) log('Não consegui falar com o motor: ' + e.message, 'erro');
+    } finally {
+      verificandoAuto = false;
+    }
+  }
+
+  function ligarAuto(){
+    preencherTelaAuto();
+    var chk = el('rsAutoAtivo'); if (chk) chk.addEventListener('change', function(){ estadoAuto.ativo = !!chk.checked; guardarAuto(); });
+    var salvar = el('rsAutoSalvar'); if (salvar) salvar.addEventListener('click', salvarAuto);
+    var ver = el('rsAutoVerificar'); if (ver) ver.addEventListener('click', function(){ verificarAuto(true); });
+    var corr = el('rsCorrigirCat'); if (corr) corr.addEventListener('click', function(){ corrigirCategorias(false); });
+    var chip = el('chipAuto');
+    if (chip) chip.addEventListener('click', function(){ if (typeof irPara === 'function') irPara('secRastreamento'); });
+    setTimeout(function(){ verificarAuto(false); }, 3000);
+    setInterval(function(){ verificarAuto(false); }, INTERVALO_AUTO_MS);
+    /* a base vem do navegador de forma assíncrona: tenta o reparo depois que ela chega */
+    setTimeout(function(){ corrigirCategorias(true); }, 1500);
+    setTimeout(function(){ corrigirCategorias(true); }, 6000);
+  }
+
+  function ligarFonte(){
+    var modo = (document.querySelector('input[name="rsFonte"]:checked') || {}).value || 'base';
+    var blocoLista = el('rsBlocoLista');
+    if (blocoLista) blocoLista.hidden = modo !== 'lista';
+    var nota = el('rsNotaFonte');
+    if (!nota) return;
+    var total = codigosDaBase(false).length;
+    txt('rsTagBase', total.toLocaleString('pt-BR') + ' objeto(s) na base');
+    if (modo === 'base') nota.textContent = 'Serão enviados os ' + total.toLocaleString('pt-BR') + ' objeto(s) que já estão nesta base.';
+    else if (modo === 'recorte') nota.textContent = 'Serão enviados os ' + codigosDaBase(true).length.toLocaleString('pt-BR') + ' objeto(s) do recorte que está na tela agora.';
+    else nota.textContent = 'Cole a lista ou escolha um arquivo. Códigos fora do padrão são ignorados.';
+  }
+
+  async function lerCodigosXlsx(arquivo){
+    const zip = await lerZip(arquivo);
+    const compartilhadas = [];
+    const ss = await zip.stream('xl/sharedStrings.xml');
+    if (ss) {
+      await percorrerElementos(ss, 'si', bloco => {
+        const textos = bloco.match(/<t(?:\s[^>]*)?>[\s\S]*?<\/t>/g) || [];
+        compartilhadas.push(xmlText(textos.map(x => x.replace(/<[^>]+>/g, '')).join('')));
+      });
+    }
+    const abas = zip.nomes.filter(n => /^xl\/worksheets\/sheet\d+\.xml$/.test(n));
+    abas.sort((a,b) => Number(a.match(/sheet(\d+)/)[1]) - Number(b.match(/sheet(\d+)/)[1]));
+    if (!abas.length) throw new Error('Não encontrei uma aba de planilha no arquivo.');
+    const stream = await zip.stream(abas[0]);
+    if (!stream) throw new Error('Não consegui abrir a primeira aba do arquivo.');
+    const vistos = {}, codigos = [];
+    await percorrerElementos(stream, 'row', linha => {
+      const celulas = celulasDaLinha(linha, compartilhadas);
+      const achados = codigosDoTexto(celulas[0] || '');
+      for (const codigo of achados) {
+        if (!vistos[codigo]) { vistos[codigo] = 1; codigos.push(codigo); }
+      }
+    });
+    return codigos;
+  }
+
+  async function lerArquivo(arquivo){
+    if (!arquivo) return;
+    var area = el('rsLista');
+    if (/\.xlsx$/i.test(arquivo.name)) {
+      try {
+        log('Lendo os códigos da primeira coluna da primeira aba de ' + arquivo.name + '…');
+        const codigos = await lerCodigosXlsx(arquivo);
+        if (area) area.value = codigos.join('\n').slice(0, 2000000);
+        log('Arquivo ' + arquivo.name + ': ' + codigos.length + ' código(s) reconhecido(s) na primeira coluna.', codigos.length ? 'ok' : 'aviso');
+      } catch (e) {
+        log('Não consegui ler o XLSX: ' + e.message, 'erro');
+      }
+      ligarFonte();
+      return;
+    }
+    if (!/\.(txt|csv)$/i.test(arquivo.name)) {
+      log('Formato não suportado. Use .xlsx, .csv ou .txt.', 'erro');
+      return;
+    }
+    var leitor = new FileReader();
+    leitor.onload = function(){
+      if (area) area.value = String(leitor.result || '').slice(0, 2000000);
+      log('Arquivo ' + arquivo.name + ': ' + codigosDoTexto(leitor.result).length + ' código(s) reconhecido(s).');
+      ligarFonte();
+    };
+    leitor.onerror = function(){ log('Não consegui ler o arquivo ' + arquivo.name + '.', 'erro'); };
+    leitor.readAsText(arquivo);
+  }
+
+  function iniciarModulo(){
+    var url = el('rsUrl'); if (url) url.value = estado.url;
+    var bIni = el('rsIniciar'); if (bIni) bIni.addEventListener('click', iniciar);
+    var bApl = el('rsAplicar'); if (bApl) bApl.addEventListener('click', aplicarNoPainel);
+    var bTes = el('rsTestar'); if (bTes) bTes.addEventListener('click', function(){
+      estado.url = ((el('rsUrl') || {}).value || PADRAO_URL).trim();
+      try { localStorage.setItem(CHAVE_URL, estado.url); } catch (e) {}
+      testarConexao(false);
+    });
+    document.querySelectorAll('input[name="rsFonte"]').forEach(function(r){ r.addEventListener('change', ligarFonte); });
+    var arq = el('rsArquivo'); if (arq) arq.addEventListener('change', function(){ lerArquivo(arq.files && arq.files[0]); });
+    var atalho = el('btnRastrear'); if (atalho) atalho.addEventListener('click', abrirRastreamento);
+    var atalhoModal = el('btnAtuRastrear'); if (atalhoModal) atalhoModal.addEventListener('click', abrirRastreamento);
+    var menu = document.querySelector('#railNav button[data-go="secRastreamento"]');
+    if (menu) menu.addEventListener('click', function(){ ligarFonte(); });
+    ligarFonte();
+    testarConexao(true);
+    ligarAuto();
+    /* a base é restaurada do navegador de forma assíncrona: recontar depois */
+    var tentativas = 0, listaEnviada = false;
+    (function recontar(){
+      ligarFonte();
+      var daBase = codigosDaBase(false);
+      if (!listaEnviada && daBase.length > 50) { listaEnviada = true; enviarLista(daBase); }
+      if (++tentativas < 6) setTimeout(recontar, 1500);
+    })();
+  }
+
+  window.__moduloRastreio = { iniciar: iniciarModulo, corrigirCategorias: corrigirCategorias, incorporar: incorporar, verificarAuto: verificarAuto, categoriaDaSigla: categoriaDaSigla };
+})();
+
+
+function iniciarPainelCompleto(){
+  init().catch(function(e){ console.error('Falha na inicializacao do painel:', e); })
+        .then(function(){ try { window.__moduloRastreio.iniciar(); } catch(e){ console.error('Falha no modulo de rastreamento:', e); } });
+}
+if(document.readyState==='loading') document.addEventListener('DOMContentLoaded', iniciarPainelCompleto); else iniciarPainelCompleto();
 })();
 
 
