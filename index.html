@@ -6282,6 +6282,98 @@ function pngNome(cfg){
   return 'Painel_Prazo_' + cfg.id + '_' + d.getFullYear() + p(d.getMonth()+1) + p(d.getDate()) + '_' + p(d.getHours()) + p(d.getMinutes()) + '.png';
 }
 
+function imagemSemConteudo(cv){
+  /* Se todos os pixels forem da cor de fundo, a imagem saiu vazia. */
+  try {
+    const c = cv.getContext('2d');
+    const dados = c.getImageData(0, 0, cv.width, cv.height).data;
+    const passo = 4 * Math.max(1, Math.floor((cv.width * cv.height) / 120000));
+    for (let i = 0; i < dados.length; i += passo) {
+      if (Math.abs(dados[i] - 0xee) > 8 || Math.abs(dados[i+1] - 0xf3) > 8 || Math.abs(dados[i+2] - 0xf7) > 8) return false;
+    }
+    return true;
+  } catch (e) { return false; }
+}
+
+function cssDoDocumento(){
+  let css = 'html,body{margin:0;padding:0;background:#eef3f7}';
+  document.querySelectorAll('style').forEach(n => { css += '\n' + n.textContent; });
+  return css;
+}
+
+function clonarSimples(origem){
+  const copia = origem.cloneNode(true);
+  copia.querySelectorAll('.png-btn,.png-barra').forEach(b => b.remove());
+  return copia;
+}
+
+function montarCaixaDoCartao(cfg, partes, modo, largura){
+  const caixa = document.createElement('div');
+  caixa.setAttribute('xmlns', 'http://www.w3.org/1999/xhtml');
+  caixa.style.cssText = 'width:' + largura + 'px;box-sizing:border-box;background:#eef3f7;padding:16px;' +
+    'font-family:Arial,Helvetica,"Segoe UI",sans-serif;color:#17324a;';
+  if (modo === 'folha') {
+    const estilo = document.createElement('style');
+    estilo.textContent = cssDoDocumento();
+    caixa.appendChild(estilo);
+  }
+
+  const tarja = document.createElement('div');
+  tarja.style.cssText = 'background:#083a67;color:#fff;border-radius:12px;padding:12px 16px;margin:0 0 12px;';
+  tarja.innerHTML = '<div style="font-size:19px;font-weight:800;line-height:1.25">' + cfg.rotulo + '</div>' +
+    '<div style="font-size:12px;color:#cfe2f3;margin-top:4px">Painel de Prazo \u00b7 CTCE Bel\u00e9m \u00b7 Superintend\u00eancia Estadual do Par\u00e1</div>' +
+    '<div style="font-size:11.5px;color:#ffe27a;margin-top:3px">' + (REF ? 'Base de ' + dh(REF) : 'Base sem data de refer\u00eancia') +
+    (typeof filtroAtivo === 'function' && filtroAtivo() ? ' \u00b7 Recorte: ' + filtroAtivo() : '') + '</div>';
+  caixa.appendChild(tarja);
+
+  partes.forEach((no, i) => {
+    const copia = modo === 'inline' ? clonarComEstilo(no) : clonarSimples(no);
+    copia.style.margin = i === partes.length - 1 ? '0' : '0 0 12px';
+    caixa.appendChild(copia);
+  });
+  return caixa;
+}
+
+async function rasterizarCartao(cfg, partes, modo){
+  const largura = Math.max(360, Math.ceil(Math.max.apply(null, partes.map(n => n.getBoundingClientRect().width))));
+  const palco = document.createElement('div');
+  palco.style.cssText = 'position:fixed;left:-20000px;top:0;width:' + largura + 'px;z-index:-1;pointer-events:none;';
+  const caixa = montarCaixaDoCartao(cfg, partes, modo, largura);
+  palco.appendChild(caixa);
+  document.body.appendChild(palco);
+  try {
+    const w = Math.ceil(caixa.getBoundingClientRect().width);
+    const h = Math.ceil(caixa.getBoundingClientRect().height);
+    if (!w || !h) throw new Error('o bloco ficou sem tamanho');
+    const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="' + w + '" height="' + h + '">' +
+      '<foreignObject x="0" y="0" width="' + w + '" height="' + h + '">' + new XMLSerializer().serializeToString(caixa) +
+      '</foreignObject></svg>';
+
+    const img = new Image();
+    await new Promise((ok, falha) => {
+      img.onload = ok;
+      img.onerror = () => falha(new Error('o navegador nao desenhou o bloco'));
+      img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+    });
+
+    const escala = w > 1100 ? 1 : 2;
+    const cv = document.createElement('canvas');
+    cv.width = Math.max(1, Math.round(w * escala));
+    cv.height = Math.max(1, Math.round(h * escala));
+    const c = cv.getContext('2d');
+    c.fillStyle = '#eef3f7'; c.fillRect(0, 0, cv.width, cv.height);
+    c.scale(escala, escala);
+    c.drawImage(img, 0, 0, w, h);
+
+    if (imagemSemConteudo(cv)) throw new Error('a imagem saiu vazia');
+    const blob = await new Promise(ok => cv.toBlob(ok, 'image/png'));
+    if (!blob) throw new Error('o navegador nao devolveu o arquivo');
+    return { blob: blob, w: w, h: h };
+  } finally {
+    if (palco.parentNode) palco.parentNode.removeChild(palco);
+  }
+}
+
 async function exportarCartao(indice){
   const cfg = CARTOES_PNG[indice];
   if (!cfg) return;
@@ -6290,60 +6382,23 @@ async function exportarCartao(indice){
     alert('Ainda nao ha dados nesta parte do painel. Atualize a base e tente de novo.');
     return;
   }
-  let caixa = null;
-  try {
-    const largura = Math.max(360, Math.ceil(Math.max.apply(null, partes.map(n => n.getBoundingClientRect().width))));
-    caixa = document.createElement('div');
-    caixa.setAttribute('xmlns', 'http://www.w3.org/1999/xhtml');
-    caixa.style.cssText = 'width:' + largura + 'px;box-sizing:border-box;background:#eef3f7;padding:16px;' +
-      'font-family:Arial,Helvetica,"Segoe UI",sans-serif;color:#17324a;position:fixed;left:-20000px;top:0;';
-
-    const tarja = document.createElement('div');
-    tarja.style.cssText = 'background:#083a67;color:#fff;border-radius:12px;padding:12px 16px;margin-bottom:12px;';
-    tarja.innerHTML = '<div style="font-size:19px;font-weight:800;line-height:1.25">' + cfg.rotulo + '</div>' +
-      '<div style="font-size:12px;color:#cfe2f3;margin-top:4px">Painel de Prazo \u00b7 CTCE Bel\u00e9m \u00b7 Superintend\u00eancia Estadual do Par\u00e1</div>' +
-      '<div style="font-size:11.5px;color:#ffe27a;margin-top:3px">' + (REF ? 'Base de ' + dh(REF) : 'Base sem data de refer\u00eancia') +
-      (typeof filtroAtivo === 'function' && filtroAtivo() ? ' \u00b7 Recorte: ' + filtroAtivo() : '') + '</div>';
-    caixa.appendChild(tarja);
-
-    partes.forEach((no, i) => {
-      const copia = clonarComEstilo(no);
-      copia.style.margin = i === partes.length - 1 ? '0' : '0 0 12px';
-      caixa.appendChild(copia);
-    });
-
-    document.body.appendChild(caixa);
-    const w = Math.ceil(caixa.getBoundingClientRect().width);
-    const h = Math.ceil(caixa.scrollHeight);
-    const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="' + w + '" height="' + h + '">' +
-      '<foreignObject width="' + w + '" height="' + h + '">' + new XMLSerializer().serializeToString(caixa) + '</foreignObject></svg>';
-
-    const img = new Image();
-    await new Promise((ok, falha) => {
-      img.onload = ok;
-      img.onerror = () => falha(new Error('o navegador nao conseguiu desenhar o bloco'));
-      img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
-    });
-
-    const escala = w > 1100 ? 1 : 2;
-    const cv = document.createElement('canvas');
-    cv.width = w * escala; cv.height = h * escala;
-    const c = cv.getContext('2d');
-    c.fillStyle = '#eef3f7'; c.fillRect(0, 0, cv.width, cv.height);
-    c.scale(escala, escala);
-    c.drawImage(img, 0, 0, w, h);
-
-    const blob = await new Promise(ok => cv.toBlob(ok, 'image/png'));
-    if (!blob) throw new Error('o navegador nao devolveu o arquivo');
-    baixar(blob, pngNome(cfg));
-    const aviso = document.getElementById('relAviso');
-    if (aviso) aviso.textContent = 'Imagem de "' + cfg.rotulo + '" gerada (' + w + ' x ' + h + ' px).';
-  } catch (e) {
-    console.error('Falha ao gerar PNG do cartao', cfg.id, e);
-    alert('Nao consegui montar a imagem deste bloco neste navegador.\n\nAlternativa: Ctrl+P > Salvar como PDF e recortar o bloco.');
-  } finally {
-    if (caixa && caixa.parentNode) caixa.parentNode.removeChild(caixa);
+  const tentativas = ['inline', 'folha'];
+  let ultimoErro = null;
+  for (let t = 0; t < tentativas.length; t++){
+    try {
+      const r = await rasterizarCartao(cfg, partes, tentativas[t]);
+      baixar(r.blob, pngNome(cfg));
+      const aviso = document.getElementById('relAviso');
+      if (aviso) aviso.textContent = 'Imagem de "' + cfg.rotulo + '" gerada (' + r.w + ' x ' + r.h + ' px).';
+      return;
+    } catch (e) {
+      ultimoErro = e;
+      console.warn('Tentativa ' + tentativas[t] + ' falhou para ' + cfg.id + ':', e && e.message);
+    }
   }
+  console.error('Falha ao gerar PNG do cartao', cfg.id, ultimoErro);
+  alert('Nao consegui montar a imagem deste bloco.\n\nMotivo: ' + ((ultimoErro && ultimoErro.message) || 'erro do navegador') +
+    '\n\nAlternativa imediata: Ctrl+P > Salvar como PDF e recortar este bloco.');
 }
 
 function ligarBotoesPNG(){
