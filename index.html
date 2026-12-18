@@ -1435,7 +1435,8 @@ body.recorte-on #secIntel{scroll-margin-top:172px}
 #secRastreamento .rs-chip-estado{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;font-weight:700;padding:6px 10px;border-radius:999px;background:#eef3f7;color:#4a5f78;margin-top:2px}
 #secRastreamento .rs-chip-estado.on{background:#eefaf3;color:#1c6b47}
 #secRastreamento .rs-chip-estado.off{background:#fdf0ef;color:#8f2a22}
-#chipAuto{cursor:pointer}
+#chipAuto{cursor:pointer;font-size:11px}
+#chipAuto.auto-falha{background:#b3261e;color:#fff}
 #chipAuto.auto-ok{background:#ffffff2b;box-shadow:inset 0 0 0 1px #ffffff55}
 @media(max-width:640px){#secRastreamento .rs-grade{grid-template-columns:1fr}}
 </style>
@@ -1451,11 +1452,11 @@ body.recorte-on #secIntel{scroll-margin-top:172px}
 </div>
 </div>
 <div class="tb-right">
+<div class="tb-chip" id="chipAuto" title="Horário da última atualização automática do rastreamento">Atualização automática: —</div>
 <div class="tb-chip tb-chip-rec" hidden="" id="chipRecorte">Recorte ativo</div>
 <div class="tb-chip" id="chipBase">Base: —</div>
 <div class="tb-chip" id="chipObj">Objetos: —</div>
 <div class="tb-chip" id="chipPrazo">Fora do prazo: —</div>
-<div class="tb-chip" id="chipAuto" hidden="" title="Horário da última atualização automática do rastreamento">Atualização automática: —</div>
 </div>
 </header>
 <div class="app">
@@ -1986,7 +1987,7 @@ body.recorte-on #secIntel{scroll-margin-top:172px}
 
 <div class="rs-card" id="rsCardAuto">
   <h3>Atualização automática</h3>
-  <p>O Windows consulta o rastreamento sozinho nos horários marcados e deixa o resultado pronto. Quando o painel abre, ele pega o que ainda não está na base.</p>
+  <p>O motor consulta os objetos da base atual nos horários marcados e deixa o resultado pronto. Quando o painel abre, ele pega o que ainda não está na base.</p>
   <label class="rs-opcao"><input type="checkbox" id="rsAutoAtivo"><span><b>Incorporar sozinho ao abrir o painel</b><span>Sem clique: ao abrir, e de tempos em tempos, o painel puxa a última atualização publicada pelo motor.</span></span></label>
   <div class="rs-horarios">
     <label>1º horário<input type="time" id="rsHora1" value="05:30"></label>
@@ -1998,7 +1999,7 @@ body.recorte-on #secIntel{scroll-margin-top:172px}
     <button class="btn-out sec" id="rsAutoVerificar" type="button">Verificar agora</button>
   </div>
   <div class="rs-chip-estado" id="rsAutoEstado">Verificando o serviço…</div>
-  <div class="rs-mini" style="margin-top:8px">Os horários acima valem para o painel. Quem dispara o motor é a tarefa do Windows, criada uma única vez com <b>AGENDAR_ATUALIZACAO.bat</b>. Se o computador estiver na tela de login (sessão encerrada), a tarefa não roda; com a tela bloqueada, roda normal.</div>
+  <div class="rs-mini" style="margin-top:8px">Os horários acima valem para o painel. Quem dispara a consulta é o próprio motor: mantenha a janela dele aberta. Com o computador desligado, hibernando ou com a sessão encerrada, a atualização não roda.</div>
 </div>
 
 <div class="rs-card">
@@ -5836,6 +5837,8 @@ async function aplicarNovosDados(parsed, nome, restaurando=false){
   const salvo=restaurando || await salvarBaseImportada(parsed,AUD.fonte);
   // Se a importacao for grande demais para a memoria do navegador, nao restaurar base velha ao reabrir.
   marcarBaseLimpa(!salvo);
+  // base nova carregada: o motor passa a atualizar exatamente estes objetos
+  if(!restaurando && window.__moduloRastreio) window.__moduloRastreio.baseCarregada();
   return salvo;
 }
 function mesclarParsed(lista){
@@ -6238,7 +6241,7 @@ async function init(){
     if (guardadoAuto && typeof guardadoAuto === 'object') {
       estadoAuto.ativo = guardadoAuto.ativo !== false;
       if (guardadoAuto.horarios && guardadoAuto.horarios.length) estadoAuto.horarios = guardadoAuto.horarios.slice(0, 3);
-      estadoAuto.ultimo = guardadoAuto.ultimo || '';
+      /* não restaura 'ultimo': o painel abre sem a base e precisa buscá-la de novo */
     }
   } catch (e) {}
 
@@ -6582,18 +6585,46 @@ async function init(){
     n.className = 'rs-chip-estado' + (tipo ? ' ' + tipo : '');
   }
 
-  function atualizarChipAuto(base){
+  var ultimaPublicacao = '';
+
+  function atualizarChipAuto(dados, problema){
     var chip = el('chipAuto');
     if (!chip) return;
-    if (!base || !base.gerado_em) { chip.hidden = true; return; }
+    if (dados && dados.gerado_em) ultimaPublicacao = dados.gerado_em;
+    var tent = (dados && dados.tentativa) || {};
+    var falha = problema || (tent.ok === false ? 'Falha em ' + isoParaBr(tent.quando) : '');
+    var anterior = ultimaPublicacao ? isoParaBr(ultimaPublicacao) : '';
+    var texto = falha ? '⚠ ' + falha + (anterior ? ' · última válida ' + anterior : '')
+      : anterior && tent.parcial ? '⚠ Parcial ' + anterior + ' · ' + tent.parcial + ' sem consulta'
+      : anterior ? 'Atualizado ' + anterior + ' · sem falha' : 'Atualização automática: aguardando';
     chip.hidden = false;
-    chip.classList.add('auto-ok');
-    chip.textContent = 'Atualização automática: ' + isoParaBr(base.gerado_em);
+    chip.classList.toggle('auto-falha', !!falha);
+    chip.classList.toggle('auto-ok', !falha && !!anterior);
+    chip.textContent = texto;
+    chip.title = tent.ok === false && tent.erro ? tent.erro : 'Última atualização automática do rastreamento';
   }
 
   function enviarLista(codigos){
     if (!codigos || !codigos.length) return;
     chamar('/api/lista', { codigos: codigos }).catch(function(){ /* serviço fora do ar: segue o jogo */ });
+  }
+
+  var listaPendente = null;
+
+  function baseCarregada(){
+    var codigos = codigosDaBase(false);
+    if (!codigos.length) return;
+    listaPendente = codigos;
+    enviarBasePendente();
+  }
+
+  function enviarBasePendente(){
+    if (!listaPendente) return;
+    var envio = listaPendente;
+    chamar('/api/lista', { codigos: envio, substituir: true }).then(function(){
+      if (listaPendente === envio) listaPendente = null;
+      log(envio.length + ' objeto(s) da base entregues ao motor para a atualização automática.', 'ok');
+    }).catch(function(){ /* motor fechado: tenta de novo na próxima verificação */ });
   }
 
   function horariosDaTela(){
@@ -6632,6 +6663,7 @@ async function init(){
   var verificandoAuto = false;
 
   async function verificarAuto(manual){
+    enviarBasePendente();
     if (verificandoAuto) return;
     if (!estadoAuto.ativo && !manual) { definirEstadoAuto('Atualização automática desligada neste navegador.', 'off'); return; }
     verificandoAuto = true;
@@ -6639,8 +6671,9 @@ async function init(){
     try {
       var meta = await chamar('/api/base/meta');
       if (!meta || !meta.existe) {
+        atualizarChipAuto(meta);
         definirEstadoAuto('O motor ainda não publicou atualização automática.', 'off');
-        if (manual) log('Ainda não existe atualização publicada. Rode o ciclo uma vez (ATUALIZAR_AGORA.bat) ou agende no Windows.', 'aviso');
+        if (manual) log('Ainda não existe atualização publicada. Rode o ciclo uma vez (ATUALIZAR_AGORA.bat) ou aguarde o próximo horário com o motor aberto.', 'aviso');
         return;
       }
       if (!manual && estadoAuto.ultimo && meta.gerado_em === estadoAuto.ultimo) {
@@ -6650,12 +6683,14 @@ async function init(){
       }
       var base = await chamar('/api/base');
       var r = incorporar(base.linhas || [], 'automática');
+      if (r.erro) { var falhaPainel = new Error(r.erro); falhaPainel.noPainel = true; throw falhaPainel; }
       estadoAuto.ultimo = base.gerado_em || meta.gerado_em || '';
       guardarAuto();
-      atualizarChipAuto(base);
+      atualizarChipAuto(meta);
       definirEstadoAuto('Última atualização automática: ' + isoParaBr(base.gerado_em) + ' · ' + (base.eventos || 0).toLocaleString('pt-BR') + ' evento(s)' + (r.novos ? ' · +' + r.novos + ' novo(s) agora' : ' · nada novo'), 'on');
       log('Atualização automática de ' + isoParaBr(base.gerado_em) + ': ' + (r.novos || 0) + ' evento(s) novo(s) incorporado(s).', r.novos ? 'ok' : 'aviso');
     } catch (e) {
+      atualizarChipAuto(null, e.noPainel ? 'Falha ao aplicar no painel' : 'Motor sem resposta');
       definirEstadoAuto('Sem resposta do motor agora. O painel segue com a base atual.', 'off');
       if (manual) log('Não consegui falar com o motor: ' + e.message, 'erro');
     } finally {
@@ -6774,7 +6809,7 @@ async function init(){
     })();
   }
 
-  window.__moduloRastreio = { iniciar: iniciarModulo, corrigirCategorias: corrigirCategorias, incorporar: incorporar, verificarAuto: verificarAuto, categoriaDaSigla: categoriaDaSigla };
+  window.__moduloRastreio = { baseCarregada: baseCarregada, iniciar: iniciarModulo, corrigirCategorias: corrigirCategorias, incorporar: incorporar, verificarAuto: verificarAuto, categoriaDaSigla: categoriaDaSigla };
 })();
 
 
