@@ -1439,6 +1439,14 @@ body.recorte-on #secIntel{scroll-margin-top:172px}
 #chipAuto.auto-falha{background:#b3261e;color:#fff}
 #chipAuto.auto-ok{background:#ffffff2b;box-shadow:inset 0 0 0 1px #ffffff55}
 @media(max-width:640px){#secRastreamento .rs-grade{grid-template-columns:1fr}}
+/* ---------- botao de exportar PNG (compartilhar no WhatsApp) ---------- */
+.png-btn{float:right;margin:-4px 0 0 10px;width:30px;height:30px;border-radius:9px;border:1px solid #cfdae4;background:#f4f8fb;color:#0b5aa5;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;padding:0;transition:.15s;vertical-align:middle}
+.png-btn:hover{background:#0b5aa5;border-color:#0b5aa5;color:#fff}
+.png-btn:active{transform:scale(.94)}
+.png-btn svg{display:block}
+.png-barra{display:flex;justify-content:flex-end;margin:0 0 6px}
+.png-barra .png-btn{float:none;margin:0}
+@media print{.png-btn,.png-barra{display:none}}
 </style>
 </head>
 <body>
@@ -6215,10 +6223,156 @@ async function init(){
   $('btnCopiarRelatorio').addEventListener('click',copiarRelatorio);
   $('btnTxtRelatorio').addEventListener('click',()=>baixar(new Blob([textoRelatorio(VIEW)],{type:'text/plain;charset=utf-8'}),'Relatorio_Prazo_SEPA_'+dataArquivo()+'.txt'));
   $('btnPngResumo').addEventListener('click',exportarPNG);
+  ligarBotoesPNG();
 
   const cabecalho=document.querySelector('.topbar');if(cabecalho&&typeof ResizeObserver!=='undefined'){new ResizeObserver(()=>document.documentElement.style.setProperty('--topbar-h',Math.round(cabecalho.getBoundingClientRect().height)+'px')).observe(cabecalho);}
   setTimeout(()=>{ const h=document.querySelector('.topbar'); if(h) document.documentElement.style.setProperty('--topbar-h',Math.round(h.getBoundingClientRect().height)+'px'); },60);
 }
+/* ===== EXPORTAR CARTAO EM PNG (WhatsApp) ===== */
+/* Cada item: onde fica o botao (ancora), quais blocos entram na imagem (partes)
+   e o nome do arquivo. O desenho e feito pelo proprio navegador: o bloco e
+   clonado com o estilo calculado, virado SVG e depois PNG. Nenhuma biblioteca. */
+const CARTOES_PNG = [
+  { id:'etapas', rotulo:'Etapas operacionais no vencimento',
+    ancora:'#secEtapasOperacionais .opstage-head h2',
+    partes:['#secEtapasOperacionais'] },
+  { id:'trechos', rotulo:'Tempos dos quatro trechos do percurso',
+    ancora:'#secFases > h2',
+    partes:['#secFases > h2','#secFases > h2 + p.lead','#listaFases','#notaFases'] },
+  { id:'perda', rotulo:'Perda por etapa',
+    ancora:'#navSub26',
+    partes:['#navSub26','#navSub26 + p.lead','#secFases > .perda-grid','#notaPerda'] },
+  { id:'top12', rotulo:'Top 12 unidades com objetos sem baixa',
+    ancora:'#navSub29',
+    partes:['#navSub29','#navSub29 + p.lead','#topPend','#notaTop'] },
+  { id:'segura', rotulo:'Unidades que seguram o prazo',
+    ancora:'#secResp > h2',
+    partes:['#secResp > h2','#secResp > p.lead','#secResp > .tw','#notaResp'] },
+  { id:'transf', rotulo:'Transferência confirmada e tempo na mesma unidade',
+    ancora:null, barraAntes:'#secTransf .transf-grid',
+    partes:['#secTransf > h2','#secTransf .transf-grid','#notaTransferencias'] },
+  { id:'perfil', rotulo:'Perfil da base',
+    ancora:'#secPerfil > h2',
+    partes:['#secPerfil > h2','#secPerfil > p.lead','#secPerfil > .perfil-grid'] }
+];
+
+const ICONE_PNG = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4"></path><path d="m7 9 5-5 5 5"></path><path d="M5 15v3a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-3"></path></svg>';
+
+/* Copia um bloco com o estilo ja calculado (o SVG nao le a folha de estilo). */
+function clonarComEstilo(origem){
+  const copia = origem.cloneNode(true);
+  const fonte = [origem].concat(Array.from(origem.querySelectorAll('*')));
+  const alvo = [copia].concat(Array.from(copia.querySelectorAll('*')));
+  for (let i = 0; i < fonte.length && i < alvo.length; i++){
+    const cs = window.getComputedStyle(fonte[i]);
+    let css = '';
+    for (let j = 0; j < cs.length; j++){
+      const nome = cs[j];
+      css += nome + ':' + cs.getPropertyValue(nome) + ';';
+    }
+    alvo[i].setAttribute('style', css);
+  }
+  copia.querySelectorAll('.png-btn,.png-barra').forEach(b => b.remove());
+  return copia;
+}
+
+function pngNome(cfg){
+  const d = new Date();
+  const p = n => (n < 10 ? '0' : '') + n;
+  return 'Painel_Prazo_' + cfg.id + '_' + d.getFullYear() + p(d.getMonth()+1) + p(d.getDate()) + '_' + p(d.getHours()) + p(d.getMinutes()) + '.png';
+}
+
+async function exportarCartao(indice){
+  const cfg = CARTOES_PNG[indice];
+  if (!cfg) return;
+  const partes = cfg.partes.map(s => document.querySelector(s)).filter(Boolean);
+  if (!partes.length || !partes.some(p => p.textContent.trim())){
+    alert('Ainda nao ha dados nesta parte do painel. Atualize a base e tente de novo.');
+    return;
+  }
+  let caixa = null;
+  try {
+    const largura = Math.max(360, Math.ceil(Math.max.apply(null, partes.map(n => n.getBoundingClientRect().width))));
+    caixa = document.createElement('div');
+    caixa.setAttribute('xmlns', 'http://www.w3.org/1999/xhtml');
+    caixa.style.cssText = 'width:' + largura + 'px;box-sizing:border-box;background:#eef3f7;padding:16px;' +
+      'font-family:Arial,Helvetica,"Segoe UI",sans-serif;color:#17324a;position:fixed;left:-20000px;top:0;';
+
+    const tarja = document.createElement('div');
+    tarja.style.cssText = 'background:#083a67;color:#fff;border-radius:12px;padding:12px 16px;margin-bottom:12px;';
+    tarja.innerHTML = '<div style="font-size:19px;font-weight:800;line-height:1.25">' + cfg.rotulo + '</div>' +
+      '<div style="font-size:12px;color:#cfe2f3;margin-top:4px">Painel de Prazo \u00b7 CTCE Bel\u00e9m \u00b7 Superintend\u00eancia Estadual do Par\u00e1</div>' +
+      '<div style="font-size:11.5px;color:#ffe27a;margin-top:3px">' + (REF ? 'Base de ' + dh(REF) : 'Base sem data de refer\u00eancia') +
+      (typeof filtroAtivo === 'function' && filtroAtivo() ? ' \u00b7 Recorte: ' + filtroAtivo() : '') + '</div>';
+    caixa.appendChild(tarja);
+
+    partes.forEach((no, i) => {
+      const copia = clonarComEstilo(no);
+      copia.style.margin = i === partes.length - 1 ? '0' : '0 0 12px';
+      caixa.appendChild(copia);
+    });
+
+    document.body.appendChild(caixa);
+    const w = Math.ceil(caixa.getBoundingClientRect().width);
+    const h = Math.ceil(caixa.scrollHeight);
+    const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="' + w + '" height="' + h + '">' +
+      '<foreignObject width="' + w + '" height="' + h + '">' + new XMLSerializer().serializeToString(caixa) + '</foreignObject></svg>';
+
+    const img = new Image();
+    await new Promise((ok, falha) => {
+      img.onload = ok;
+      img.onerror = () => falha(new Error('o navegador nao conseguiu desenhar o bloco'));
+      img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+    });
+
+    const escala = w > 1100 ? 1 : 2;
+    const cv = document.createElement('canvas');
+    cv.width = w * escala; cv.height = h * escala;
+    const c = cv.getContext('2d');
+    c.fillStyle = '#eef3f7'; c.fillRect(0, 0, cv.width, cv.height);
+    c.scale(escala, escala);
+    c.drawImage(img, 0, 0, w, h);
+
+    const blob = await new Promise(ok => cv.toBlob(ok, 'image/png'));
+    if (!blob) throw new Error('o navegador nao devolveu o arquivo');
+    baixar(blob, pngNome(cfg));
+    const aviso = document.getElementById('relAviso');
+    if (aviso) aviso.textContent = 'Imagem de "' + cfg.rotulo + '" gerada (' + w + ' x ' + h + ' px).';
+  } catch (e) {
+    console.error('Falha ao gerar PNG do cartao', cfg.id, e);
+    alert('Nao consegui montar a imagem deste bloco neste navegador.\n\nAlternativa: Ctrl+P > Salvar como PDF e recortar o bloco.');
+  } finally {
+    if (caixa && caixa.parentNode) caixa.parentNode.removeChild(caixa);
+  }
+}
+
+function ligarBotoesPNG(){
+  CARTOES_PNG.forEach((cfg, indice) => {
+    if (document.querySelector('[data-png="' + cfg.id + '"]')) return;
+    const botao = document.createElement('button');
+    botao.type = 'button';
+    botao.className = 'png-btn';
+    botao.setAttribute('data-png', cfg.id);
+    botao.title = 'Exportar este bloco em PNG para o WhatsApp';
+    botao.setAttribute('aria-label', 'Exportar em PNG: ' + cfg.rotulo);
+    botao.innerHTML = ICONE_PNG;
+    botao.addEventListener('click', ev => { ev.preventDefault(); ev.stopPropagation(); exportarCartao(indice); });
+
+    if (cfg.ancora){
+      const alvo = document.querySelector(cfg.ancora);
+      if (!alvo) return;
+      alvo.appendChild(botao);
+    } else if (cfg.barraAntes){
+      const alvo = document.querySelector(cfg.barraAntes);
+      if (!alvo || !alvo.parentNode) return;
+      const barra = document.createElement('div');
+      barra.className = 'png-barra';
+      barra.appendChild(botao);
+      alvo.parentNode.insertBefore(barra, alvo);
+    }
+  });
+}
+
 /* ===== MÓDULO RASTREAMENTO ===== */
 /* Módulo Rastreamento — vive dentro do escopo do painel para usar as rotinas
    internas (DADOS, DIC, montarBase, aplicar, salvarBaseImportada) sem duplicar
