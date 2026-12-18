@@ -1452,6 +1452,18 @@ body.recorte-on #secIntel{scroll-margin-top:172px}
 .png-barra .png-btn{float:none;margin:0}
 @media print{.png-btn,.png-barra{display:none}}
 </style>
+<style>
+/* Perdas no tratamento por CTCE: cabe na tela e rola só se necessário */
+.tw.tw-ctce{max-height:none;overflow-x:auto;overflow-y:hidden;border:1px solid var(--line);border-radius:16px;margin-top:12px}
+.tab-ctce{width:100%;min-width:720px;table-layout:auto}
+.tab-ctce th{position:static;white-space:normal!important;line-height:1.25;vertical-align:bottom;padding:9px 8px}
+.tab-ctce td{padding:9px 8px}
+.tab-ctce td:first-child{min-width:140px}
+.tab-ctce tr.ctce-click{cursor:pointer}
+.tab-ctce tr.ctce-click:hover td{background:#f0f7fd}
+.tab-ctce td[data-sub]:hover{text-decoration:underline}
+@media print{.tw.tw-ctce{overflow:visible}}
+</style>
 </head>
 <body>
 <header class="topbar">
@@ -1881,17 +1893,17 @@ body.recorte-on #secIntel{scroll-margin-top:172px}
 </div>
 <div class="nota" id="notaTransferencias"></div>
 <h3 class="sub-h" id="navSubCTCE" style="margin-top:22px">Perdas no tratamento por centro de tratamento</h3>
-<p class="lead">Identifica em qual centro o objeto estava quando o prazo venceu, sem atribuir a perda ao CTCE apenas porque ele aparece em outra etapa do percurso. A reincidência considera expedições repetidas do mesmo objeto pelo mesmo centro para o mesmo destino sem evidência intermediária de chegada ao destino.</p>
+<p class="lead">Identifica em qual centro o objeto estava quando o prazo venceu, sem atribuir a perda ao CTCE apenas porque ele aparece em outra etapa do percurso. A reincidência considera expedições repetidas do mesmo objeto pelo mesmo centro para o mesmo destino sem evidência intermediária de chegada ao destino. <b>Clique em uma linha</b> para listar os objetos no Detalhamento; na tabela de reexpedições, o clique abre os eventos do objeto.</p>
 <div class="transf-grid" id="ctceResumo"></div>
-<div class="tw" style="border:1px solid var(--line);border-radius:16px;overflow:hidden;margin-top:12px">
-<table class="tab-fase" id="tabPerdasCTCE">
+<div class="tw tw-ctce">
+<table class="tab-fase tab-ctce" id="tabPerdasCTCE">
 <thead><tr><th>Centro de tratamento</th><th class="tbnum">Objetos que venceram no tratamento</th><th class="tbnum">% das perdas no tratamento</th><th class="tbnum">Mediana de dias vencidos</th><th class="tbnum">Objetos com reexpedição sem avanço</th><th class="tbnum">Reexpedições sem avanço</th><th class="tbnum">Máx. expedições sem avanço do mesmo objeto</th></tr></thead>
 <tbody></tbody>
 </table>
 </div>
 <div class="nota" id="notaPerdasCTCE"></div>
-<div class="tw" style="border:1px solid var(--line);border-radius:16px;overflow:hidden;margin-top:12px">
-<table class="tab-fase" id="tabReexpCTCE">
+<div class="tw tw-ctce">
+<table class="tab-fase tab-ctce" id="tabReexpCTCE">
 <thead><tr><th>Objeto</th><th>Centro expedidor</th><th>Unidade de destino</th><th class="tbnum">Expedições sem evidência de avanço</th><th>Última expedição</th><th>Situação identificada</th></tr></thead>
 <tbody></tbody>
 </table>
@@ -3470,14 +3482,17 @@ function renderSankey(arr){
   el.innerHTML='<div style="overflow-x:auto"><svg class="sankey-svg" style="min-width:1000px" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Fluxo Sankey entre unidades individuais CDD, CEE, CTCE e AC">'+heads+paths+nodes+'</svg></div><div class="mini" style="margin:4px 2px 0">Os nós CTCE, CDD, CEE, AC e OUTROS representam unidades individuais. A faixa tracejada POSTAGEM → CTCE exige registro de postagem (PO ou Postado/etiqueta emitida) e posterior desembarque CMT em CTCE; ela comprova a chegada após a postagem, mas não afirma uma expedição física que não esteja registrada. As demais faixas exigem expedição com destino e chegada CMT correspondente. Clique em uma faixa para abrir os objetos. Para legibilidade, o desenho mostra as unidades de maior volume; um mesmo objeto pode aparecer em mais de uma ligação.</div>';
 }
 
+let CTCE_DADOS=null;
+const _mz=new Map();
+function memoArr(nome,fn,arr){const m=_mz.get(nome); if(m&&m.a===arr) return m.v; const v=fn(arr); _mz.set(nome,{a:arr,v}); return v;}
 function dadosPerdasCTCE(arr){
   const grupos=new Map(), reincidencias=[];
   const base=arr.filter(o=>o.late && o.proc==='TRATAMENTO' && o.evV && papel(o.evV.uni)==='T');
   const total=base.length;
   for(const o of base){
     const centro=String(o.evV.uni||'').trim();
-    if(!grupos.has(centro)) grupos.set(centro,{centro,ids:new Set(),atrasos:[],reexpIds:new Set(),reexpSemAvanco:0,maxSemAvanco:0});
-    const g=grupos.get(centro); g.ids.add(o.obj); if(Number.isFinite(o.atraso)) g.atrasos.push(o.atraso);
+    if(!grupos.has(centro)) grupos.set(centro,{centro,ids:new Set(),atrasos:[],reexpIds:new Set(),reexpSemAvanco:0,maxSemAvanco:0,objs:new Map(),reexpObjs:new Map()});
+    const g=grupos.get(centro); g.ids.add(o.obj); g.objs.set(o.obj,o); if(Number.isFinite(o.atraso)) g.atrasos.push(o.atraso);
     // Expedições para unidades de ponta registradas pelo centro em que o prazo venceu.
     const exps=[];
     (o.evs||[]).forEach((e,i)=>{
@@ -3503,7 +3518,7 @@ function dadosPerdasCTCE(arr){
         if(!avancou){semAvanco++;totalSemAvanco++;}
       }
       if(semAvanco>0){
-        g.reexpIds.add(o.obj); g.reexpSemAvanco+=semAvanco;
+        g.reexpIds.add(o.obj); g.reexpObjs.set(o.obj,o); g.reexpSemAvanco+=semAvanco;
         maxTent=Math.max(maxTent,semAvanco);
         reincidencias.push({obj:o.obj,centro,dst,semAvanco,ultima:lista[lista.length-1].e.t,sit:o.sit||'',nExp:lista.length});
       }
@@ -3515,7 +3530,7 @@ function dadosPerdasCTCE(arr){
   return {rows,reincidencias,total,objetosReincidentes:new Set(reincidencias.map(x=>x.obj)).size,totalReexp:reincidencias.reduce((s,x)=>s+x.semAvanco,0),max:Math.max(0,...reincidencias.map(x=>x.semAvanco))};
 }
 function renderPerdasCTCE(arr){
-  const D=dadosPerdasCTCE(arr), tbody=$('tabPerdasCTCE')?.querySelector('tbody'), tb2=$('tabReexpCTCE')?.querySelector('tbody');
+  const D=CTCE_DADOS=memoArr('ctce',dadosPerdasCTCE,arr), tbody=$('tabPerdasCTCE')?.querySelector('tbody'), tb2=$('tabReexpCTCE')?.querySelector('tbody');
   if(!tbody||!tb2)return;
   const top=D.rows[0];
   $('ctceResumo').className='ctce-kpis';
@@ -3524,14 +3539,14 @@ function renderPerdasCTCE(arr){
     '<div class="perda-card"><h4>Objetos com reexpedição sem avanço</h4><div class="ctce-kpi-value">'+nf(D.objetosReincidentes)+'</div><div class="perda-sub">Mesmo objeto, mesmo centro e mesmo destino</div></div>',
     '<div class="perda-card"><h4>Reexpedições sem evidência de avanço</h4><div class="ctce-kpi-value">'+nf(D.totalReexp)+'</div><div class="perda-sub">Máximo observado por objeto: '+nf(D.max)+'</div></div>'
   ].join('');
-  tbody.innerHTML=D.rows.length?D.rows.map(g=>'<tr><td><b>'+esc(g.centro)+'</b></td><td class="tbnum">'+nf(g.quantidade)+'</td><td class="tbnum">'+g.percentual.toFixed(1).replace('.',',')+'%</td><td class="tbnum">'+(g.medianaAtraso==null?'—':d1(g.medianaAtraso)+' d')+'</td><td class="tbnum">'+nf(g.reexpIds.size)+'</td><td class="tbnum">'+nf(g.reexpSemAvanco)+'</td><td class="tbnum">'+nf(g.maxSemAvanco)+'</td></tr>').join(''):'<tr><td colspan="7">Nenhum objeto com prazo vencido durante o tratamento em centro identificado nesta seleção.</td></tr>';
-  tb2.innerHTML=D.reincidencias.length?D.reincidencias.slice(0,200).map(x=>'<tr><td><b>'+esc(x.obj)+'</b></td><td>'+esc(x.centro)+'</td><td>'+esc(x.dst)+'</td><td class="tbnum">'+nf(x.semAvanco)+'</td><td>'+dh(x.ultima)+'</td><td>'+esc(x.sit||'Sem baixa final')+'</td></tr>').join(''):'<tr><td colspan="6">Nenhuma reexpedição sem evidência intermediária de avanço identificada nesta seleção.</td></tr>';
+  tbody.innerHTML=D.rows.length?D.rows.map(g=>'<tr class="ctce-click" data-ctce="'+esc(g.centro)+'" title="Clique para listar os objetos no Detalhamento"><td><b>'+esc(g.centro)+'</b></td><td class="tbnum">'+nf(g.quantidade)+'</td><td class="tbnum">'+g.percentual.toFixed(1).replace('.',',')+'%</td><td class="tbnum">'+(g.medianaAtraso==null?'—':d1(g.medianaAtraso)+' d')+'</td><td class="tbnum" data-sub="reexp" title="Clique para listar só os objetos com reexpedição sem avanço">'+nf(g.reexpIds.size)+'</td><td class="tbnum">'+nf(g.reexpSemAvanco)+'</td><td class="tbnum">'+nf(g.maxSemAvanco)+'</td></tr>').join(''):'<tr><td colspan="7">Nenhum objeto com prazo vencido durante o tratamento em centro identificado nesta seleção.</td></tr>';
+  tb2.innerHTML=D.reincidencias.length?D.reincidencias.slice(0,200).map(x=>'<tr class="ctce-click" data-ctce-obj="'+esc(x.obj)+'" title="Clique para ver os eventos do objeto"><td><b>'+esc(x.obj)+'</b></td><td>'+esc(x.centro)+'</td><td>'+esc(x.dst)+'</td><td class="tbnum">'+nf(x.semAvanco)+'</td><td>'+dh(x.ultima)+'</td><td>'+esc(x.sit||'Sem baixa final')+'</td></tr>').join(''):'<tr><td colspan="6">Nenhuma reexpedição sem evidência intermediária de avanço identificada nesta seleção.</td></tr>';
   $('notaPerdasCTCE').innerHTML='<b>Critério de leitura:</b> foram considerados objetos cujo prazo venceu enquanto o último evento cronológico até a data máxima estava classificado como TRATAMENTO e localizado em um centro de tratamento. O percentual é a participação de cada centro no total dessas perdas. A mediana representa os dias entre o vencimento e a baixa final ou o corte da extração. Reexpedição sem avanço significa que, após uma expedição do centro para o mesmo destino, não foi localizado evento operacional no destino antes da próxima expedição equivalente (ou até o fim do histórico). Isso identifica ausência de evidência de avanço, não prova que o veículo não saiu ou que a carga não viajou. '+(top?'Maior volume nesta seleção: <b>'+esc(top.centro)+'</b>, com '+nf(top.quantidade)+' objetos.':'');
 }
 
 function renderTransferencias(arr){
   renderPerdasCTCE(arr);
-  const D=dadosTransferencias(arr), fs=D.fluxos.filter(x=>x.n>0).slice(0,12), ps=D.permanencias.filter(x=>x.horas.length).slice(0,10);
+  const D=memoArr('transf',dadosTransferencias,arr), fs=D.fluxos.filter(x=>x.n>0).slice(0,12), ps=D.permanencias.filter(x=>x.horas.length).slice(0,10);
   const maxF=Math.max(1,...fs.map(x=>x.n)), maxP=Math.max(1,...ps.map(x=>mediana(x.horas)||0));
   $('grafTransferencias').innerHTML=fs.length?fs.map(x=>'<div class="transf-row" data-transf-from="'+esc(x.from)+'" data-transf-to="'+esc(x.to)+'" title="Clique para ver os objetos desta transferência"><div class="transf-label"><b>'+esc(x.from)+'</b><span>→</span><b>'+esc(x.to)+'</b></div><div class="transf-track"><i style="width:'+(x.n/maxF*100).toFixed(1)+'%"></i></div><div class="transf-value"><b>'+nf(x.n)+'</b><small>mediana '+horas(mediana(x.horas))+'</small></div></div>').join(''):'<div class="mini">Nenhuma transferência com chegada confirmada nesta seleção.</div>';
   $('grafPermanencia').innerHTML=ps.length?ps.map(x=>'<div class="transf-row" data-permuni="'+esc(x.uni)+'" title="Clique para ver os objetos com leituras consecutivas nesta unidade"><div class="transf-label"><b>'+esc(x.uni)+'</b><small>'+nf(x.ids.size)+' objetos</small></div><div class="transf-track"><i style="width:'+((mediana(x.horas)||0)/maxP*100).toFixed(1)+'%"></i></div><div class="transf-value"><b>'+horas(mediana(x.horas))+'</b><small>mediana acumulada</small></div></div>').join(''):'<div class="mini">Sem intervalos consecutivos na mesma unidade nesta seleção.</div>';
@@ -3823,7 +3838,31 @@ function textoRelatorio(arr){
   if(folgaB!=null) L.push('• Quando o objeto vence dentro do CTCE, ele chega ao centro com apenas '+horas(folgaB)+' de prazo restante na mediana.');
   L.push('• Etapas 1 e 2 somadas respondem por '+nf(Fs.A.length+Fs.B.length)+' objetos ('+pc(Fs.A.length+Fs.B.length,totalLate)+'), mostrando que a maior parte da perda acontece antes da saída do centro ou ainda no seu processamento.');
   L.push('');
-  L.push('3. UNIDADES MAIS IMPACTADAS');
+  const opCont=new Map(OPSTAGE_ORDER.map(x=>[x[0],0])); arr.filter(o=>o.late).forEach(o=>{const k=o.opStage||'NÃO DETERMINADA'; opCont.set(k,(opCont.get(k)||0)+1);});
+  const opLista=Array.from(opCont.entries()).filter(x=>x[1]>0).sort((a,b)=>b[1]-a[1]);
+  const dCT=memoArr('ctce',dadosPerdasCTCE,arr), dTr=memoArr('transf',dadosTransferencias,arr);
+  L.push('3. ETAPAS OPERACIONAIS NO VENCIMENTO');
+  L.push('Último evento conhecido até o fim da data máxima de entrega; cada objeto entra em uma única etapa.');
+  if(opLista.length){ opLista.forEach(x=>L.push('• '+x[0]+': '+nf(x[1])+' ('+pc(x[1],totalLate)+')')); }
+  else L.push('• Não há objetos vencidos no recorte atual.');
+  L.push('• A etapa descreve a natureza do último registro; não prova que o objeto permaneceu naquela unidade até o vencimento. Lacunas de leitura exigem validação no Detalhamento.');
+  L.push('');
+  L.push('4. PERDAS NO TRATAMENTO POR CENTRO DE TRATAMENTO');
+  if(dCT.rows.length){
+    L.push('• '+nf(dCT.total)+' objetos venceram no tratamento, com centro identificado no instante do vencimento.');
+    dCT.rows.slice(0,5).forEach((g,i)=>L.push((i+1)+'. '+g.centro+' — '+nf(g.quantidade)+' objetos ('+g.percentual.toFixed(1).replace('.',',')+'% das perdas no tratamento)'+(g.medianaAtraso!=null?' · mediana de '+d1(g.medianaAtraso)+' dia(s) vencidos':'')+(g.reexpIds.size?' · '+nf(g.reexpIds.size)+' com reexpedição sem avanço':'')+'.'));
+    L.push('• Reexpedições sem evidência de avanço: '+nf(dCT.totalReexp)+' em '+nf(dCT.objetosReincidentes)+' objetos (máximo por objeto: '+nf(dCT.max)+').');
+  } else L.push('• Nenhum objeto venceu em centro de tratamento no recorte atual.');
+  L.push('• O centro em que o prazo venceu não comprova, sozinho, responsabilidade pela perda; conferir o histórico no Detalhamento.');
+  L.push('');
+  L.push('5. TRANSFERÊNCIAS E TEMPO OBSERVADO NA MESMA UNIDADE');
+  L.push('• '+nf(dTr.expedidas)+' expedições com destino informado: '+nf(dTr.confirmadas)+' com chegada confirmada por CMT, '+nf(dTr.semCmt)+' com evidência de tratamento no destino sem CMT e '+nf(dTr.semChegada)+' sem evidência de chegada.');
+  dTr.fluxos.filter(x=>x.horas.length).slice(0,5).forEach((x,i)=>L.push((i+1)+'. '+x.from+' → '+x.to+' — '+nf(x.n)+' objetos · mediana de '+horas(mediana(x.horas))+' entre saída e chegada'));
+  const permTop=dTr.permanencias.filter(x=>x.horas.length).slice(0,5);
+  if(permTop.length){ L.push('• Maior tempo observado na mesma unidade (mediana entre leituras consecutivas):'); permTop.forEach(x=>L.push('   – '+x.uni+': '+horas(mediana(x.horas))+' ('+nf(x.ids.size)+' objetos)')); }
+  L.push('• Os tempos usam apenas leituras registradas; períodos sem leitura não são estimados.');
+  L.push('');
+  L.push('6. UNIDADES QUE SEGURAM O PRAZO (MAIS IMPACTADAS)');
   if(topUn.length){
     topUn.forEach((x,i)=>{
       const fases=Object.keys(x.fases).sort().map(p=>'etapa '+ETAPAS[p].n).join(' / ');
@@ -3831,11 +3870,11 @@ function textoRelatorio(arr){
     });
   } else L.push('• Não há unidades com perda de prazo no recorte atual.');
   L.push('');
-  L.push('4. PONTOS DE MAIOR ESPERA ENTRE EVENTOS');
+  L.push('7. PONTOS DE MAIOR ESPERA ENTRE EVENTOS');
   if(topGap.length) topGap.forEach((x,i)=>{ L.push((i+1)+'. '+x.nome+' — '+nf(x.n)+' objetos com maior intervalo registrado; mediana do maior intervalo: '+horas(x.med)+'.'); });
   else L.push('• Sem intervalos relevantes no recorte atual.');
   L.push('');
-  L.push('5. SEM BAIXA E RISCO IMEDIATO');
+  L.push('8. SEM BAIXA E RISCO IMEDIATO');
   L.push('• '+nf(R.pend)+' objetos ainda estão sem baixa final de entrega.');
   L.push('• '+nf(vAt.length)+' já estão vencidos e seguem sem baixa; '+nf(vH.length)+' vencem hoje e '+nf(vA.length)+' vencem amanhã, conforme a data do computador.');
   if(vH.length) L.push('• Vencem hoje ('+brDia(hj)+'): '+nf(vH.length)+' — '+etapasDe(vH)+'.');
@@ -3843,31 +3882,34 @@ function textoRelatorio(arr){
   if(vAt.length) L.push('• Já venceram e seguem sem baixa: '+nf(vAt.length)+' — '+etapasDe(vAt)+'.');
   if(pendUni.length) L.push('• Unidades com mais objetos sem baixa: '+pendUni.map(x=>x[0]+' ('+x[1]+')').join(' · ')+'.');
   L.push('');
-  L.push('6. SERVIÇOS MAIS PREJUDICADOS');
+  L.push('9. SERVIÇOS MAIS PREJUDICADOS');
   if(lateServ.length) lateServ.forEach((x,i)=>L.push((i+1)+'. '+x[0]+' — '+nf(x[1])+' objetos vencidos ('+pc(x[1],totalLate)+').'));
   else L.push('• Sem perdas por serviço no recorte atual.');
   L.push('');
-  L.push('7. TEMPO POR ETAPA (MEDIANA; CTCE = LEITURAS CONSECUTIVAS)');
+  L.push('10. TEMPO POR ETAPA (MEDIANA; CTCE = LEITURAS CONSECUTIVAS)');
   if(tempos.length) tempos.forEach(x=>L.push('• '+x.nome+': '+horas(x.v)));
   else L.push('• Sem segmentos completos no recorte atual.');
   L.push('');
-  L.push('8. QUALIDADE DOS REGISTROS E CONFIRMAÇÕES');
+  L.push('11. QUALIDADE DOS REGISTROS E CONFIRMAÇÕES');
   L.push('• '+nf(arr.filter(o=>o.ctceBlocos>1).length)+' objetos com múltiplos blocos de leituras em centros de tratamento. Não somar os intervalos entre blocos como permanência no CTCE.');
   L.push('• '+nf(arr.filter(o=>o.conflitoBaixa).length)+' objetos com baixa e evento operacional diferente no mesmo minuto, necessitando conferência manual de precedência.');
   L.push('• '+nf(arr.filter(o=>o.retornoCTCEConfirmado).length)+' retornos ao CTCE confirmados por evento posterior a insucesso ou aguardando retirada.');
   L.push('• O local registrado no vencimento não comprova responsabilidade pela perda de prazo; validar os tempos de trânsito, tratamento e distribuição.');
   L.push('');
-  L.push('9. PONTOS PARA DISCUSSÃO EM REUNIÃO');
+  L.push('12. PONTOS PARA DISCUSSÃO EM REUNIÃO');
   L.push('• Acompanhar diariamente os objetos sem baixa já vencidos, priorizando as unidades com maior estoque parado.');
   L.push('• Medir o intervalo entre expedição da origem e primeira leitura no CTCE, distinguindo tempo documentado e períodos sem informação.');
   L.push('• Avaliar a malha entre CTCE e unidades de destino quando a etapa 3 aparecer acima da média, bem como a fila interna das unidades quando a etapa 4 crescer.');
+  if(dCT.objetosReincidentes) L.push('• Verificar no Detalhamento os '+nf(dCT.objetosReincidentes)+' objetos com reexpedição sem avanço e a causa das saídas repetidas para o mesmo destino.');
+  if(opLista[0]) L.push('• A etapa operacional mais frequente no vencimento é '+opLista[0][0]+' ('+pc(opLista[0][1],totalLate)+' das perdas): definir responsável e meta de redução.');
   L.push('• Tratar separadamente os serviços mais afetados e as unidades recorrentes para plano de ação com responsáveis e prazo.');
   L.push('');
-  L.push('10. CONCLUSÃO');
+  L.push('13. CONCLUSÃO');
   const pior=topUn.length?topUn[0]:null;
   L.push('O painel indica que a perda de prazo não se concentra em um único ponto: ela combina trânsito até o CTCE, processamento no centro e retenção na ponta.'+
     (pior?(' Na sequência, '+pior.nome+' concentra '+nf(pior.n)+' objetos vencidos, o maior volume da base.'):'')+
     ' Na ponta, as unidades de entrega respondem por '+nf(Fs.D.length)+' casos, dos quais '+nf(Fs.D.filter(o=>o.ret).length)+' seguem aguardando retirada pelo destinatário.');
+  if(opLista[0]) L.push('Pela leitura operacional do vencimento, '+opLista[0][0]+' concentra '+nf(opLista[0][1])+' objetos vencidos ('+pc(opLista[0][1],totalLate)+').');
   L.push('O valor gerencial do relatório está em mostrar onde o tempo se acumula, quais unidades concentram maior impacto e quais objetos exigem atuação imediata.');
   L.push('');
   L.push('Painel de Prazo · Relatório automático para reunião');
@@ -5315,7 +5357,32 @@ function textoRelatorioUnidade(){
     L.push('Escolha a unidade em foco para separar o que é pendência dela do que já está em outra unidade.');
   }
   L.push('');
-  L.push('7. CONCLUSÃO DA UNIDADE');
+  const objsU=[...new Map(c.map(x=>[x.o.obj,x.o])).values()], lateU=objsU.filter(o=>o.late);
+  L.push('7. ETAPAS OPERACIONAIS NO VENCIMENTO (objetos expedidos para a unidade que perderam o prazo)');
+  if(lateU.length){
+    const cm=new Map(); lateU.forEach(o=>{const k=o.opStage||'NÃO DETERMINADA'; cm.set(k,(cm.get(k)||0)+1);});
+    L.push('• '+nf(lateU.length)+' de '+nf(objsU.length)+' objetos perderam o prazo ('+pct(lateU.length,objsU.length)+').');
+    Array.from(cm.entries()).sort((a,b)=>b[1]-a[1]).forEach(x=>L.push('• '+x[0]+': '+nf(x[1])+' ('+pct(x[1],lateU.length)+')'));
+    L.push('• A etapa descreve o último registro conhecido até a data máxima; não prova permanência naquela unidade.');
+  } else L.push('• Nenhum objeto expedido para a unidade perdeu o prazo no recorte.');
+  L.push('');
+  L.push('8. PERDAS NO TRATAMENTO DOS OBJETOS DA UNIDADE');
+  const dCU=dadosPerdasCTCE(objsU);
+  if(dCU.rows.length){
+    L.push('• '+nf(dCU.total)+' objetos venceram dentro de centro de tratamento antes de chegar à unidade.');
+    dCU.rows.slice(0,5).forEach((g,i)=>L.push((i+1)+'. '+g.centro+' — '+nf(g.quantidade)+' objetos ('+g.percentual.toFixed(1).replace('.',',')+'%)'+(g.medianaAtraso!=null?' · mediana de '+d1(g.medianaAtraso)+' dia(s) vencidos':'')+(g.reexpIds.size?' · '+nf(g.reexpIds.size)+' com reexpedição sem avanço':'')+'.'));
+    const reU=FOCO?dCU.reincidencias.filter(r=>uniEq(r.dst,FOCO)):dCU.reincidencias;
+    if(reU.length) L.push('• Reexpedições do CTCE para '+(FOCO||'as unidades')+' sem evidência de avanço: '+nf(reU.reduce((a,r)=>a+r.semAvanco,0))+' em '+nf(new Set(reU.map(r=>r.obj)).size)+' objetos.');
+  } else L.push('• Nenhum objeto da unidade venceu em centro de tratamento.');
+  L.push('');
+  L.push('9. TRANSFERÊNCIA DO CTCE E TEMPO OBSERVADO NA UNIDADE');
+  const dTU=dadosTransferencias(objsU), fluxU=dTU.fluxos.filter(f=>!FOCO||uniEq(f.to,FOCO));
+  if(fluxU.length) fluxU.slice(0,6).forEach(f=>L.push('• '+f.from+' → '+f.to+': '+nf(f.n)+' chegadas confirmadas por CMT'+(f.horas.length?' · mediana de '+horas(mediana(f.horas))+' entre saída e chegada':'')+(f.sem?' · '+nf(f.sem)+' sem evidência de chegada':'')+'.'));
+  else L.push('• Sem transferências com chegada confirmada para a unidade no recorte.');
+  const pU=FOCO?dTU.permanencias.find(x=>uniEq(x.uni,FOCO)):null;
+  if(pU&&pU.horas.length) L.push('• Tempo observado na própria unidade entre leituras consecutivas: mediana de '+horas(mediana(pU.horas))+' em '+nf(pU.ids.size)+' objetos. Períodos sem leitura não são estimados.');
+  L.push('');
+  L.push('10. CONCLUSÃO DA UNIDADE');
   L.push('De cada 100 objetos que o CTCE expediu para a unidade, '+pct(A.length,tot).replace(',','.')+' chegaram dentro do prazo. '+
     'Dos que chegaram no prazo, '+pct(aOK.length,A.length)+' foram entregues também no prazo; '+nf(aFora.length)+' foram entregues depois e '+nf(aAberto.length)+' seguem sem baixa.');
   L.push('Ação sugerida: priorizar a fila de entrega dos '+nf(aAberto.length)+' objetos que chegaram no prazo e ainda não têm baixa, revisar a distribuição interna da unidade e acompanhar semanalmente a chegada do CTCE para reduzir o volume que já chega vencido.');
@@ -6263,6 +6330,8 @@ async function init(){
   $('tabResp').addEventListener('click',e=>{const r=e.target.closest('tr[data-univenc]');if(!r)return;TABONLY={tipo:'univenc',uni:r.dataset.univenc};setModo('obj');renderTabela();irPara('secTab');});
   $('grafTransferencias').addEventListener('click',e=>{const r=e.target.closest('[data-transf-from]');if(!r)return;TABONLY={tipo:'transf',from:r.dataset.transfFrom,to:r.dataset.transfTo};setModo('obj');renderTabela();irPara('secTab');});
   $('grafSankey').addEventListener('click',e=>{const r=e.target.closest('[data-sankey-from]');if(!r)return;TABONLY={tipo:r.dataset.sankeyKind==='postagem'?'sankeyPost':'sankey',from:r.dataset.sankeyFrom,to:r.dataset.sankeyTo};setModo('obj');renderTabela();irPara('secTab');});
+  $('tabPerdasCTCE').addEventListener('click',e=>{const r=e.target.closest('tr[data-ctce]'); if(!r||!CTCE_DADOS) return; const g=CTCE_DADOS.rows.find(x=>x.centro===r.dataset.ctce); if(!g) return; const sub=e.target.closest('[data-sub]'); const lista=sub?[...g.reexpObjs.values()]:[...g.objs.values()]; if(!lista.length) return; abrirCardObjetos(lista,(sub?'Reexpedição sem avanço · ':'Venceram no tratamento · ')+g.centro);});
+  $('tabReexpCTCE').addEventListener('click',e=>{const r=e.target.closest('tr[data-ctce-obj]'); if(!r) return; OBJF=r.dataset.ctceObj; MODO='evt'; aplicar().then(()=>{setModo('evt');irPara('secTab');});});
   $('grafPermanencia').addEventListener('click',e=>{const r=e.target.closest('[data-permuni]');if(!r)return;TABONLY={tipo:'permuni',uni:r.dataset.permuni};setModo('obj');renderTabela();irPara('secTab');});
 
   // funil clicavel
