@@ -6229,42 +6229,12 @@ async function init(){
   const cabecalho=document.querySelector('.topbar');if(cabecalho&&typeof ResizeObserver!=='undefined'){new ResizeObserver(()=>document.documentElement.style.setProperty('--topbar-h',Math.round(cabecalho.getBoundingClientRect().height)+'px')).observe(cabecalho);}
   setTimeout(()=>{ const h=document.querySelector('.topbar'); if(h) document.documentElement.style.setProperty('--topbar-h',Math.round(h.getBoundingClientRect().height)+'px'); },60);
 }
-/* ===== EXPORTAR CARTAO EM PNG (WhatsApp) ===== */
-/* Cada item: onde fica o botao (ancora), quais blocos entram na imagem (partes)
-   e o nome do arquivo. O desenho e feito pelo proprio navegador: o bloco e
-   clonado com o estilo calculado, virado SVG e depois PNG. Nenhuma biblioteca. */
-const CARTOES_PNG = [
-  { id:'etapas', rotulo:'Etapas operacionais no vencimento',
-    ancora:'#secEtapasOperacionais .opstage-head h2',
-    partes:['#secEtapasOperacionais'] },
-  { id:'trechos', rotulo:'Tempos dos quatro trechos do percurso',
-    ancora:'#secFases > h2',
-    partes:['#secFases > h2','#secFases > h2 + p.lead','#listaFases','#notaFases'] },
-  { id:'perda', rotulo:'Perda por etapa',
-    ancora:'#navSub26',
-    partes:['#navSub26','#navSub26 + p.lead','#secFases > .perda-grid','#notaPerda'] },
-  { id:'top12', rotulo:'Top 12 unidades com objetos sem baixa',
-    ancora:'#navSub29',
-    partes:['#navSub29','#navSub29 + p.lead','#topPend','#notaTop'] },
-  { id:'segura', rotulo:'Unidades que seguram o prazo',
-    ancora:'#secResp > h2',
-    partes:['#secResp > h2','#secResp > p.lead','#secResp > .tw','#notaResp'] },
-  { id:'transf', rotulo:'Transferência confirmada e tempo na mesma unidade',
-    ancora:null, barraAntes:'#secTransf .transf-grid',
-    partes:['#secTransf > h2','#secTransf .transf-grid','#notaTransferencias'] },
-  { id:'perfil', rotulo:'Perfil da base',
-    ancora:'#secPerfil > h2',
-    partes:['#secPerfil > h2','#secPerfil > p.lead','#secPerfil > .perfil-grid'] }
-];
-
+/* ===== EXPORTAR BLOCO EM PNG (formato celular) ===== */
 const ICONE_PNG = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4"></path><path d="m7 9 5-5 5 5"></path><path d="M5 15v3a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-3"></path></svg>';
 
-/* Copia um bloco com o estilo ja calculado (o SVG nao le a folha de estilo). */
-/* ---------- formato celular: cartao montado com 420 px de largura ---------- */
 const LARGURA_CELULAR = 420;
 
-/* Ajustes que so valem dentro do cartao. O painel usa colunas lado a lado na
-   tela larga; aqui tudo vira uma coluna, com letra de celular. */
+/* Ajustes que so valem dentro do cartao: tudo em uma coluna, letra de celular. */
 const CSS_CARTAO_CELULAR = [
   '.pcel{width:' + LARGURA_CELULAR + 'px;background:#eef3f7;color:#17324a;font-family:Arial,Helvetica,"Segoe UI",sans-serif}',
   '.pcel *{box-sizing:border-box;max-width:100%}',
@@ -6309,16 +6279,41 @@ const CSS_CARTAO_CELULAR = [
   '.pcel .t12-nome{font-size:10.8px;white-space:normal;overflow:visible;text-overflow:clip}',
   '.pcel .t12-num{font-size:14px}',
   '.pcel .tw{max-height:none!important;overflow:visible!important}',
-  '.pcel table{width:100%!important;table-layout:fixed!important;border-collapse:collapse}',
+  '.pcel table{width:100%!important;border-collapse:collapse}',
   '.pcel table td,.pcel table th{min-width:0!important}',
   '.pcel .hide-m{display:none!important}',
-  '.pcel thead{display:table-header-group!important}',
-  '.pcel tbody{display:table-row-group!important}',
-  '.pcel tbody tr{display:table-row!important;border:0!important;margin:0!important;padding:0!important;background:none!important;box-shadow:none!important}',
-  '.pcel tbody td{display:table-cell!important}',
-  '.pcel tbody td::before{content:none!important;display:none!important}',
-  '.pcel th{font-size:8.5px!important;padding:4px 3px!important;letter-spacing:0!important;white-space:normal!important;line-height:1.2!important}',
-  '.pcel td{font-size:9.4px!important;padding:4px 3px!important;white-space:normal!important;overflow-wrap:anywhere;line-height:1.25}',
+  '.pcel table{min-width:0!important;max-width:100%!important}',
+  '.pcel .uni-tab table,.pcel .daily-table,.pcel #tabCmp,.pcel #tabRespOp{min-width:0!important}',
+  '.pcel .tbmini{min-width:0!important;width:100%!important}',
+  '.pcel table.png-tabela{display:table!important;table-layout:auto!important}',
+  '.pcel table.png-tabela td .mini{font-size:7.9px!important;line-height:1.25!important;white-space:normal!important;overflow-wrap:anywhere}',
+  '.pcel .nota:empty{display:none!important}',
+  '.pcel table.png-tabela thead{display:table-header-group!important}',
+  '.pcel table.png-tabela tbody{display:table-row-group!important}',
+  '.pcel table.png-tabela tbody tr{display:table-row!important;border:0!important;margin:0!important;padding:0!important;background:none!important;box-shadow:none!important}',
+  '.pcel table.png-tabela tbody td{display:table-cell!important;padding:4px 3px!important;background:none!important;font-size:9.4px!important;line-height:1.25!important;white-space:normal!important;overflow-wrap:anywhere}',
+  '.pcel table.png-tabela tbody td::before{content:none!important;display:none!important}',
+  '.pcel table.png-tabela th{font-size:8.5px!important;padding:4px 3px!important;letter-spacing:0!important;white-space:normal!important;line-height:1.2!important;overflow-wrap:anywhere}',
+  '.pcel table.png-tabela.png-muitas-colunas th,.pcel table.png-tabela.png-muitas-colunas td{font-size:8.1px!important;padding:3px 2px!important}',
+  '.pcel table.png-tabela.png-muitas-colunas th:first-child,.pcel table.png-tabela.png-muitas-colunas td:first-child{width:24%!important}',
+  '.pcel table.png-empilha{display:block!important;border:0}' ,
+  '.pcel table.png-empilha thead{display:none!important}',
+  '.pcel table.png-empilha tbody{display:block!important}',
+  '.pcel table.png-empilha tbody tr{display:block!important;border:1px solid #dbe5ee!important;border-radius:10px!important;padding:7px 9px!important;margin:0 0 7px!important;background:#fff!important}',
+  '.pcel table.png-empilha tbody td{display:flex!important;width:100%!important;max-width:100%!important;box-sizing:border-box;gap:6px;padding:2px 0!important;border:0!important;font-size:9.6px!important;line-height:1.3!important;background:none!important}',
+  '.pcel table.png-empilha tbody tr.png-cab{display:none!important}',
+  '.pcel select{font-size:11px!important;padding:4px 6px!important;max-width:100%!important;height:auto!important}',
+  '.pcel table.png-empilha tbody td::before{content:none!important}',
+  '.pcel table.png-empilha tbody td .png-rot{flex:0 0 34%;color:#6a7e8f;font-size:8.4px;font-weight:800;text-transform:uppercase;letter-spacing:.2px;line-height:1.3}',
+  '.pcel table.png-empilha tbody td:not([data-l])::before{content:none}',
+  '.pcel table.png-empilha tbody td.mono{font-size:11px!important;font-weight:800}',
+  '.pcel table.png-empilha tbody td[colspan]{display:block!important;text-align:center!important;font-weight:700;color:#6b7d94}',
+  '.pcel .png-lista{display:block}',
+  '.pcel .png-linha{border:1px solid #dbe5ee;border-radius:11px;padding:8px 10px;margin:0 0 7px;background:#fff;display:block}',
+  '.pcel .png-campo{display:grid;grid-template-columns:38% minmax(0,1fr);gap:6px;align-items:baseline;padding:2px 0}',
+  '.pcel .png-rot{font-size:8.2px;font-weight:800;text-transform:uppercase;letter-spacing:.2px;color:#6a7e8f;line-height:1.25}',
+  '.pcel .png-valor{font-size:9.8px;line-height:1.3;color:#17324a;min-width:0;overflow-wrap:anywhere}',
+  '.pcel .png-valor .tbmini{height:6px;margin:2px 0 0}',
   '.pcel .tab-fase th:first-child,.pcel .tab-fase td:first-child{width:30%}',
   '.pcel #tabResp th:nth-child(3),.pcel #tabResp td:nth-child(3){width:15%!important}',
   '.pcel #tabResp th:nth-child(4),.pcel #tabResp td:nth-child(4){width:15%!important}',
@@ -6326,15 +6321,22 @@ const CSS_CARTAO_CELULAR = [
   '.pcel #tabResp th:nth-child(6),.pcel #tabResp td:nth-child(6){width:23%!important}',
   '.pcel #tabResp .tbmini{height:4px}',
   '.pcel #tabResp .mini{font-size:8.4px!important;line-height:1.2!important;white-space:nowrap;margin-top:2px!important}',
-  '.pcel .tbmini{width:100%;min-width:0}',
   '.pcel .transf-grid{grid-template-columns:1fr;gap:10px}',
+  '.pcel .ges-resp-grid,.pcel .ges-grid,.pcel .ges-kpis,.pcel .ges-fluxo{grid-template-columns:1fr!important}',
+  '.pcel .png-corte{font-size:9.6px;color:#5a7086;margin:6px 0 0;line-height:1.4}',
+  '.pcel .ges-vazio{display:block!important;width:100%!important;text-align:center!important;padding:12px!important;border:0!important}',
+  '.pcel .png-vazio{background:#fff;border:1px solid #dbe5ee;border-radius:12px;padding:14px;margin:6px 0 0;text-align:center;font-size:11px;color:#6b7d94;line-height:1.45}',
+  '.pcel .rs-grade{grid-template-columns:1fr!important}',
+  '.pcel .rs-horarios{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:6px}',
+  '.pcel .rs-horarios label{display:flex!important;flex-direction:column;gap:3px;min-width:0}',
+  '.pcel .rs-horarios input{width:100%!important;min-width:0!important;font-size:10px!important;padding:5px 4px!important}',
+  '.pcel input,.pcel select,.pcel textarea{max-width:100%!important;box-sizing:border-box}',
+  '.pcel .rs-log{max-height:130px!important;overflow:hidden!important}',
   '.pcel .transf-row{grid-template-columns:minmax(0,1fr) 80px;gap:3px 8px;padding:8px 4px}',
-  '.pcel .transf-label{grid-column:1;grid-row:1}',
+  '.pcel .transf-label{grid-column:1;grid-row:1;font-size:9.8px}',
   '.pcel .transf-track{grid-column:1/-1;grid-row:2;height:8px}',
-  '.pcel .transf-value{grid-column:2;grid-row:1;align-self:start}',
-  '.pcel .transf-label{font-size:9.8px}',
+  '.pcel .transf-value{grid-column:2;grid-row:1;align-self:start;font-size:10.5px}',
   '.pcel .transf-label small,.pcel .transf-value small{font-size:8.8px}',
-  '.pcel .transf-value{font-size:10.5px}',
   '.pcel .grid2{grid-template-columns:1fr}',
   '.pcel .perfil-grid{gap:14px}',
   '.pcel .pf-stats{grid-template-columns:1fr 1fr;gap:7px}',
@@ -6351,7 +6353,23 @@ const CSS_CARTAO_CELULAR = [
   '.pcel .pf-barra{flex-wrap:wrap;gap:4px 7px}',
   '.pcel .pf-barra .nome{width:100%!important}',
   '.pcel .pf-barra .qtd{width:auto!important;margin-left:auto}',
-  '.pcel .pf-rodape{font-size:10.4px}'
+  '.pcel .pf-rodape{font-size:10.4px}',
+  '.pcel .sintese-wrap{padding:12px;margin:0}',
+  '.pcel .sintese-head h2{font-size:15px}',
+  '.pcel .sintese-grid,.pcel .int-grid2,.pcel .venc-grid,.pcel .sintese-chart-grid,.pcel .rs-grade{grid-template-columns:1fr!important}',
+  '.pcel .sintese-kpis,.pcel .ges-kpis,.pcel .uni-grid,.pcel .qualidade-kpis{grid-template-columns:1fr 1fr!important}',
+  '.pcel .sintese-panel,.pcel .sintese-chart-group,.pcel .venc-box,.pcel .int-bloco,.pcel .ges-bloco,.pcel .uni-flow,.pcel .uni-resp,.pcel .uni-kpi{padding:10px}',
+  '.pcel .sintese-rank-row{grid-template-columns:24px minmax(0,1fr) auto}',
+  '.pcel .evo{overflow:visible!important;gap:3px}',
+  '.pcel .evo .col{flex:1 1 0;min-width:0}',
+  '.pcel .evo .par{height:120px}',
+  '.pcel .evo .dt{font-size:6.6px;font-weight:700}',
+  '.pcel .evo .vl{font-size:7.4px}',
+  '.pcel .evo .bw .n{font-size:7px}',
+  '.pcel .toolbar-exec{gap:6px}',
+  '.pcel .rs-card{padding:10px}',
+  '.pcel .pager{font-size:10.5px;justify-content:flex-start}',
+  '.pcel .png-texto{white-space:pre-wrap;font:10.6px/1.45 Arial,Helvetica,"Segoe UI",sans-serif;color:#17324a;background:#fff;border:1px solid #dbe5ee;border-radius:10px;padding:9px 10px;max-width:100%}'
 ].join('\n');
 
 function tarjaCelular(cfg){
@@ -6360,6 +6378,111 @@ function tarjaCelular(cfg){
     '<div style="font-size:9.8px;color:#ffe27a;margin-top:3px;line-height:1.3">' +
     (REF ? 'Base de ' + dh(REF) : 'Base sem data de refer\u00eancia') +
     ((typeof filtroAtivo === 'function' && filtroAtivo()) ? ' \u00b7 Recorte: ' + filtroAtivo() : '') + '</div>';
+}
+
+/* Troca caixas de texto longas por um bloco que mostra o texto inteiro na imagem. */
+function abrirTextosLongos(raiz){
+  Array.prototype.forEach.call(raiz.querySelectorAll('textarea'), ta => {
+    const d = raiz.ownerDocument.createElement('div');
+    d.className = 'png-texto';
+    d.textContent = ta.value || ta.textContent || '';
+    if (ta.parentNode) ta.parentNode.replaceChild(d, ta);
+  });
+}
+
+/* Decide como cada tabela aparece na imagem. */
+function ajustarTabelas(raiz){
+  Array.prototype.forEach.call(raiz.querySelectorAll('table'), tab => {
+    if (!tab.getClientRects().length) return;   /* tabela escondida nao entra no cartao */
+    const cab = tab.querySelector('thead tr') || tab.querySelector('tr');
+    const ths = cab ? Array.prototype.slice.call(cab.children) : [];
+    const nCol = ths.length;
+    const corpo = tab.querySelector('tbody tr');
+    const cels = corpo ? Array.prototype.slice.call(corpo.children) : [];
+    const comRotulo = cels.filter(td => td.getAttribute('data-l')).length;
+
+    /* tabela sem nenhum registro: sai como um aviso limpo, sem cabecalho */
+    const trs = tab.querySelectorAll('tbody tr');
+    if (trs.length === 1 && cels.length === 1 && cels[0].colSpan > 1){
+      const aviso = document.createElement('div');
+      aviso.className = 'png-vazio';
+      aviso.textContent = (cels[0].textContent || '').replace(/\s+/g, ' ').trim();
+      if (tab.parentNode && aviso.textContent) tab.parentNode.replaceChild(aviso, tab);
+      return;
+    }
+
+    const rotulos = ths.map(th => (th.textContent || '').replace(/\s+/g, ' ').trim());
+    const visiveis = ths.filter(th => !th.classList.contains('hide-m'));
+    const temBarra = !!tab.querySelector('.tbmini');
+    const larga = (visiveis.length >= 6 || (temBarra && visiveis.length >= 5)) && nCol > 0;
+
+    if (cels.length && comRotulo >= Math.ceil(cels.length * 0.7)) {
+      empilharTabela(tab, null);
+    } else if (larga) {
+      empilharTabela(tab, rotulos);
+    } else {
+      tab.classList.add('png-tabela');
+      if (nCol >= 5) tab.classList.add('png-muitas-colunas');
+    }
+  });
+}
+
+/* virar cartao por linha: cada registro vira um quadrinho com rotulo e valor.
+   Usa divs de verdade porque o desenho final le os estilos de cada elemento,
+   nao os pseudo-elementos do CSS nem a largura de coluna de tabela. */
+function empilharTabela(tab, rotulos){
+  const lista = document.createElement('div');
+  lista.className = 'png-lista';
+  const linhas = Array.prototype.slice.call(tab.querySelectorAll('tbody tr')).filter(tr => {
+    const tds = Array.prototype.slice.call(tr.children);
+    if (!tds.length) return false;
+    if (tds.every(td => td.tagName === 'TH')) return false;
+    if (tds.some(td => td.colSpan > 1)) return false;
+    return true;
+  });
+  const limite = 25;
+  const cortadas = Math.max(0, linhas.length - limite);
+  linhas.slice(0, limite).forEach(tr => {
+    const card = document.createElement('div');
+    card.className = 'png-linha';
+    Array.prototype.forEach.call(tr.children, (td, i) => {
+      const rotulo = td.getAttribute('data-l') || (rotulos ? rotulos[i] : '');
+      const campo = document.createElement('div');
+      campo.className = 'png-campo';
+      if (rotulo){
+        const marca = document.createElement('span');
+        marca.className = 'png-rot';
+        marca.textContent = rotulo;
+        campo.appendChild(marca);
+      }
+      const valor = document.createElement('span');
+      valor.className = 'png-valor';
+      while (td.firstChild) valor.appendChild(td.firstChild);
+      campo.appendChild(valor);
+      card.appendChild(campo);
+    });
+    lista.appendChild(card);
+  });
+  if (cortadas){
+    const aviso = document.createElement('div');
+    aviso.className = 'png-corte';
+    aviso.textContent = 'Mostrando as ' + limite + ' primeiras linhas de ' + linhas.length + '. A lista completa esta no painel.';
+    lista.appendChild(aviso);
+  }
+  if (tab.parentNode) tab.parentNode.replaceChild(lista, tab);
+}
+
+/* tabela longa vira um cartao por linha: mostra so as primeiras linhas */
+function limitarLinhas(tab, limite){
+  const corpo = tab.querySelector('tbody');
+  if (!corpo) return;
+  const linhas = Array.prototype.slice.call(corpo.children).filter(tr => tr.tagName === 'TR');
+  if (linhas.length <= limite) return;
+  for (let i = limite; i < linhas.length; i++) corpo.removeChild(linhas[i]);
+  const aviso = document.createElement('div');
+  aviso.className = 'png-corte';
+  aviso.textContent = 'Mostrando as ' + limite + ' primeiras linhas de ' + linhas.length + '. A tabela completa esta no painel.';
+  if (tab.parentNode) tab.parentNode.insertBefore(aviso, tab.nextSibling);
 }
 
 function montarCaixaCelular(cfg, partes){
@@ -6381,10 +6504,32 @@ function montarCaixaCelular(cfg, partes){
     const copia = no.cloneNode(true);
     const lixo = copia.querySelectorAll('.png-btn,.png-barra');
     Array.prototype.forEach.call(lixo, b => { if (b.parentNode) b.parentNode.removeChild(b); });
+    tirarTituloRepetido(copia, cfg);
     if (copia.style) copia.style.margin = i === partes.length - 1 ? '0' : '0 0 11px';
     caixa.appendChild(copia);
   });
+
   return caixa;
+}
+
+/* o titulo do bloco ja aparece na tarja azul: nao repete dentro do cartao */
+function textoLimpo(t){
+  return String(t || '').replace(/\s+/g, ' ').trim().toLowerCase();
+}
+function tirarTituloRepetido(copia, cfg){
+  const alvo = textoLimpo(cfg.rotulo);
+  if (!alvo) return;
+  const proprios = copia.matches('h1,h2,h3,h4') ? [copia] : [];
+  const dentro = Array.prototype.slice.call(copia.querySelectorAll('h1,h2,h3,h4'));
+  const lista = proprios.concat(dentro);
+  for (let i = 0; i < lista.length; i++){
+    const h = lista[i];
+    if (textoLimpo(h.textContent).indexOf(alvo) === 0){
+      if (h.parentNode) h.parentNode.removeChild(h);
+      else h.style.display = 'none';
+      return;
+    }
+  }
 }
 
 function esperarQuadros(n){
@@ -6403,12 +6548,10 @@ function esperarQuadros(n){
 
 /* SVG -> imagem -> canvas -> PNG */
 async function desenharSVG(svg, w, h){
-  /* resolucao: quanto mais alto o bloco, menor o fator, para o arquivo nao ficar
-     pesado demais para o WhatsApp */
   let escala = 3;
   if (h > 3000) escala = 2.5;
   if (h > 4000) escala = 2;
-  if (h > 8000 || w > 1200) escala = 1;
+  if (h * escala > 15000) escala = Math.max(1, Math.floor((15000 / h) * 10) / 10);
 
   const img = new Image();
   /* sempre data URI: um blob: em pagina aberta por file:// deixa o canvas
@@ -6444,12 +6587,13 @@ async function rasterizarCartaoCelular(cfg, partes){
   document.body.appendChild(palco);
   try {
     await esperarQuadros(2);
+    ajustarTabelas(caixa);
+    abrirTextosLongos(caixa);
+    await esperarQuadros(1);
     const w = Math.ceil(caixa.getBoundingClientRect().width);
     const h = Math.ceil(caixa.getBoundingClientRect().height);
     if (!w || !h) throw new Error('o bloco ficou sem tamanho');
     if (caixa.scrollWidth > w + 2) console.warn('Cartao ' + cfg.id + ': conteudo passou ' + (caixa.scrollWidth - w) + 'px da largura');
-
-    /* o SVG nao le a folha de estilo: copia com o estilo ja calculado */
     const desenho = clonarComEstilo(caixa);
     Array.prototype.forEach.call(desenho.querySelectorAll('style'), e => { if (e.parentNode) e.parentNode.removeChild(e); });
 
@@ -6480,15 +6624,22 @@ function clonarComEstilo(origem){
   return copia;
 }
 
+function apelidoDoBloco(cfg){
+  let t = String(cfg.rotulo || cfg.id || 'bloco')
+    .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-zA-Z0-9]+/g, '_').replace(/^_+|_+$/g, '').toLowerCase();
+  if (t.length > 42) t = t.slice(0, 42).replace(/_+$/, '');
+  return t || 'bloco';
+}
+
 function pngNome(cfg, larguraPx){
   const d = new Date();
   const p = n => (n < 10 ? '0' : '') + n;
-  return 'Painel_Prazo_' + cfg.id + '_' + d.getFullYear() + p(d.getMonth()+1) + p(d.getDate()) + '_' +
+  return 'Painel_Prazo_' + apelidoDoBloco(cfg) + '_' + d.getFullYear() + p(d.getMonth()+1) + p(d.getDate()) + '_' +
     p(d.getHours()) + p(d.getMinutes()) + (larguraPx ? '_' + larguraPx + 'px' : '') + '.png';
 }
 
 function imagemSemConteudo(cv){
-  /* Se todos os pixels forem da cor de fundo, a imagem saiu vazia. */
   try {
     const c = cv.getContext('2d');
     const dados = c.getImageData(0, 0, cv.width, cv.height).data;
@@ -6547,42 +6698,91 @@ async function rasterizarCartao(cfg, partes, modo){
   palco.appendChild(caixa);
   document.body.appendChild(palco);
   try {
+    await esperarQuadros(2);
     const w = Math.ceil(caixa.getBoundingClientRect().width);
     const h = Math.ceil(caixa.getBoundingClientRect().height);
     if (!w || !h) throw new Error('o bloco ficou sem tamanho');
     const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="' + w + '" height="' + h + '">' +
       '<foreignObject x="0" y="0" width="' + w + '" height="' + h + '">' + new XMLSerializer().serializeToString(caixa) +
       '</foreignObject></svg>';
-
-    const img = new Image();
-    await new Promise((ok, falha) => {
-      img.onload = ok;
-      img.onerror = () => falha(new Error('o navegador nao desenhou o bloco'));
-      img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
-    });
-
-    const escala = w > 1100 ? 1 : 2;
-    const cv = document.createElement('canvas');
-    cv.width = Math.max(1, Math.round(w * escala));
-    cv.height = Math.max(1, Math.round(h * escala));
-    const c = cv.getContext('2d');
-    c.fillStyle = '#eef3f7'; c.fillRect(0, 0, cv.width, cv.height);
-    c.scale(escala, escala);
-    c.drawImage(img, 0, 0, w, h);
-
-    if (imagemSemConteudo(cv)) throw new Error('a imagem saiu vazia');
-    const blob = await new Promise(ok => cv.toBlob(ok, 'image/png'));
-    if (!blob) throw new Error('o navegador nao devolveu o arquivo');
-    return { blob: blob, w: w, h: h };
+    return await desenharSVG(svg, w, h);
   } finally {
     if (palco.parentNode) palco.parentNode.removeChild(palco);
   }
 }
 
+/* ---------- descoberta dos blocos do painel ---------- */
+function textoDoTitulo(el){
+  if (!el) return '';
+  const c = el.cloneNode(true);
+  Array.prototype.forEach.call(c.querySelectorAll('.png-btn,.png-barra,.tag,.mini'), x => { if (x.parentNode) x.parentNode.removeChild(x); });
+  return (c.textContent || '').replace(/\s+/g, ' ').trim();
+}
+
+function acharTitulo(sec){
+  const filhos = Array.prototype.slice.call(sec.children);
+  for (let i = 0; i < filhos.length; i++){
+    if (filhos[i].tagName === 'H2' || filhos[i].tagName === 'H1') return filhos[i];
+  }
+  return sec.querySelector('h2, h1');
+}
+
+function descobrirBlocos(){
+  const grupos = [];
+  Array.prototype.forEach.call(document.querySelectorAll('section'), sec => {
+    const h = acharTitulo(sec);
+    const tituloSec = h ? textoDoTitulo(h) : (sec.id || 'Bloco');
+    let atual = null;
+    Array.prototype.forEach.call(sec.children, el => {
+      if (/^(SCRIPT|STYLE)$/.test(el.tagName)) return;
+      if (el.classList && el.classList.contains('ges-bloco')){
+        const g = el.querySelector('h2,h3,h4') || el;
+        grupos.push({ partes: [el], ancora: g, titulo: textoDoTitulo(g) });
+        atual = null;
+      } else if (el.tagName === 'H3' && el.classList.contains('sub-h')){
+        atual = { partes: [el], ancora: el, titulo: textoDoTitulo(el) };
+        grupos.push(atual);
+      } else {
+        if (!atual){
+          atual = { partes: [], ancora: h, titulo: tituloSec };
+          grupos.push(atual);
+        }
+        atual.partes.push(el);
+      }
+    });
+  });
+
+  const blocos = [];
+  const usados = {};
+  grupos.forEach(g => {
+    if (!g.partes.length) return;
+    const texto = g.partes.map(p => p.textContent || '').join(' ').replace(/\s+/g, ' ').trim();
+    const temConteudo = g.partes.some(p => p.querySelector && p.querySelector('table,textarea,svg,canvas,input,select,img'));
+    if (!temConteudo && (g.partes.length < 3 || texto.length < 40)) return;
+    let base = (g.ancora && g.ancora.id) ? g.ancora.id : (g.partes[0].id || 'bloco');
+    base = String(base).replace(/[^a-zA-Z0-9_-]/g, '') || 'bloco';
+    let id = base;
+    if (usados[id]){ usados[id]++; id = base + '-' + usados[id]; } else { usados[id] = 1; }
+    blocos.push({ id: id, rotulo: g.titulo || 'Bloco do painel', ancora: g.ancora, partes: g.partes });
+  });
+  return blocos;
+}
+
+/* Cada bloco com titulo no painel ganha o botao. */
+const CARTOES_PNG = descobrirBlocos();
+
+function partesDoBloco(cfg){
+  const vivas = cfg.partes.filter(p => p && p.isConnected);
+  if (vivas.length === cfg.partes.length) return vivas;
+  const achado = descobrirBlocos().filter(b => b.id === cfg.id)[0];
+  if (achado) cfg.partes = achado.partes;
+  return cfg.partes.filter(p => p && p.isConnected);
+}
+
 async function exportarCartao(indice){
   const cfg = CARTOES_PNG[indice];
   if (!cfg) return;
-  const partes = cfg.partes.map(s => document.querySelector(s)).filter(Boolean);
+  const partes = partesDoBloco(cfg);
   if (!partes.length || !partes.some(p => p.textContent.trim())){
     alert('Ainda nao ha dados nesta parte do painel. Atualize a base e tente de novo.');
     return;
@@ -6631,10 +6831,14 @@ function ligarBotoesPNG(){
     botao.innerHTML = ICONE_PNG;
     botao.addEventListener('click', ev => { ev.preventDefault(); ev.stopPropagation(); exportarCartao(indice); });
 
-    if (cfg.ancora){
-      const alvo = document.querySelector(cfg.ancora);
-      if (!alvo) return;
+    const alvo = cfg.ancora || null;
+    if (alvo && /^H[1-6]$/.test(alvo.tagName)){
       alvo.appendChild(botao);
+    } else if (alvo && alvo.parentNode){
+      const barra = document.createElement('div');
+      barra.className = 'png-barra';
+      barra.appendChild(botao);
+      alvo.parentNode.insertBefore(barra, alvo);
     } else if (cfg.barraAntes){
       const alvo = document.querySelector(cfg.barraAntes);
       if (!alvo || !alvo.parentNode) return;
@@ -6645,6 +6849,10 @@ function ligarBotoesPNG(){
     }
   });
 }
+
+
+
+
 
 /* ===== MÓDULO RASTREAMENTO ===== */
 /* Módulo Rastreamento — vive dentro do escopo do painel para usar as rotinas
