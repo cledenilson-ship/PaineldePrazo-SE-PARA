@@ -1088,6 +1088,9 @@ tbody tr.clic{cursor:pointer}
 .perda-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:14px}
 .perda-card{background:#fff;border:1px solid #e2ecf4;border-radius:12px;padding:12px 12px 10px;min-width:0;box-shadow:0 1px 2px rgba(8,47,80,.04)}
 .perda-card h4{font-size:12.5px;color:var(--navy);margin:0 0 2px;font-weight:800;letter-spacing:.02em}
+.ctce-kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:12px 0}
+.ctce-kpi-value{font-size:27px;font-weight:850;line-height:1.15;color:var(--navy);margin:5px 0}
+@media(max-width:760px){.ctce-kpis{grid-template-columns:1fr}}
 .perda-sub{font-size:10.5px;color:#7b8fa3;line-height:1.35;margin-bottom:8px;min-height:26px}
 .perda-row{position:relative;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:5px 8px;border-radius:7px;font-size:12.2px;color:#2f4a63;cursor:pointer;line-height:1.25}
 .perda-row::before{content:'';position:absolute;left:0;top:0;bottom:0;width:var(--w,0%);background:linear-gradient(90deg,#cfe3f6,#eaf4fd);border-radius:7px}
@@ -1475,7 +1478,7 @@ body.recorte-on #secIntel{scroll-margin-top:172px}
 <div class="separa-name">Painel SE/Pará</div>
 <div class="separa-caption">Superintendência Estadual do Pará</div>
 </div>
-<nav aria-label="Ir para a seção" class="rail-nav" id="railNav"><button class="active" data-go="prazoCover" type="button"><span>Página inicial</span></button><button class="nav-main" data-go="secUnidade" type="button"><span>Painel da unidade</span></button><button class="nav-sub" data-go="navSub2" type="button"><span>Ranking de perdas na unidade onde o prazo venceu</span></button><button class="nav-sub" data-go="navSub3" type="button"><span>Objetos da expedição</span></button><button class="nav-main" data-go="secGestao" type="button"><span>Gestão por unidade</span></button><button class="nav-sub" data-go="navSub5" type="button"><span>Visão executiva · tipos de unidade</span></button><button class="nav-sub" data-go="navSub6" type="button"><span>1. Comparativo entre unidades</span></button><button class="nav-sub" data-go="navSub7" type="button"><span>2. Responsabilidade operacional</span></button><button class="nav-sub" data-go="navSub8" type="button"><span>3. Alertas gerenciais</span></button><button class="nav-main" data-go="secIntel" type="button"><span>Inteligência operacional</span></button><button class="nav-sub" data-go="navSub10" type="button"><span>1. Linha do tempo do estoque</span></button><button class="nav-sub" data-go="navSub11" type="button"><span>2. Fila de risco</span></button><button class="nav-sub" data-go="navSub12" type="button"><span>3. Fluxo e capacidade</span></button><button class="nav-sub" data-go="navSub13" type="button"><span>4. Tentativas e endereço</span></button><button class="nav-sub" data-go="navSub14" type="button"><span>5. Reincidência e retrabalho</span></button><button class="nav-sub" data-go="navSub15" type="button"><span>6. Onde o estoque vencido está</span></button><button class="nav-sub" data-go="navSub16" type="button"><span>7. Rotas mais lentas</span></button><button class="nav-sub" data-go="navSub17" type="button"><span>8. Qualidade do dado</span></button><button class="nav-sub" data-go="navSub18" type="button"><span>9. Benchmark interno</span></button><button class="nav-main" data-go="secSintese" type="button"><span>Síntese executiva para a reunião</span></button><button class="nav-sub" data-go="navSub20" type="button"><span>Panorama gerencial</span></button><button class="nav-sub" data-go="navSub21" type="button"><span>Unidades mais prejudicadas · prazo vencido em aberto</span></button><button class="nav-sub" data-go="navSub22" type="button"><span>Concentração das perdas por etapa</span></button><button class="nav-sub" data-go="navSub23" type="button"><span>Unidades com objetos sem baixa final · risco atual</span></button><button class="nav-main" data-go="secEtapasOperacionais" type="button"><span>Etapas operacionais no vencimento</span></button><button class="nav-main" data-go="secFases" type="button"><span>Tempos dos quatro trechos do percurso</span><span class="nav-num" id="navFora">–</span></button><button class="nav-sub" data-go="navSub26" type="button"><span>Perda por etapa</span></button><button class="nav-sub" data-go="navSub27" type="button"><span>Devolução: unidade de destino x remetente</span></button><button class="nav-main" data-go="secVenc" type="button"><span>Vencendo agora</span></button><button class="nav-sub" data-go="navSub29" type="button"><span>Top 12 unidades com objetos sem baixa</span></button><button class="nav-main" data-go="secTempo" type="button"><span>Tempo por etapa</span></button><button class="nav-main" data-go="secResp" type="button"><span>Unidades que seguram o prazo</span></button><button class="nav-main" data-go="secTransf" type="button"><span>Transferência e responsabilidade</span></button><button class="nav-main" data-go="secEvo" type="button"><span>Entregas por dia</span></button><button class="nav-main" data-go="secPerfil" type="button"><span>Perfil da base</span></button><button class="nav-sub" data-go="navSub35" type="button"><span>Categoria serviço contratado</span></button><button class="nav-sub" data-go="navSub36" type="button"><span>Situação atual</span></button><button class="nav-sub" data-go="navSub37" type="button"><span>Prazo da base</span></button><button class="nav-sub" data-go="navSub38" type="button"><span>Há quanto tempo está parado objetos sem baixa</span></button><button class="nav-sub" data-go="navSub39" type="button"><span>Tamanho do atraso objetos vencidos</span></button><button class="nav-sub" data-go="navSub40" type="button"><span>Por que seguem vencidos situação dos vencidos sem baixa</span></button><button class="nav-main" data-go="secRelatorio" type="button"><span>Relatório para a reunião</span></button><button class="nav-sub" data-go="navSub42" type="button"><span>Relatório da unidade escolha a unidade em foco</span></button><button class="nav-main" data-go="secTab" type="button"><span>Detalhamento</span></button>
+<nav aria-label="Ir para a seção" class="rail-nav" id="railNav"><button class="active" data-go="prazoCover" type="button"><span>Página inicial</span></button><button class="nav-main" data-go="secUnidade" type="button"><span>Painel da unidade</span></button><button class="nav-sub" data-go="navSub2" type="button"><span>Ranking de perdas na unidade onde o prazo venceu</span></button><button class="nav-sub" data-go="navSub3" type="button"><span>Objetos da expedição</span></button><button class="nav-main" data-go="secGestao" type="button"><span>Gestão por unidade</span></button><button class="nav-sub" data-go="navSub5" type="button"><span>Visão executiva · tipos de unidade</span></button><button class="nav-sub" data-go="navSub6" type="button"><span>1. Comparativo entre unidades</span></button><button class="nav-sub" data-go="navSub7" type="button"><span>2. Responsabilidade operacional</span></button><button class="nav-sub" data-go="navSub8" type="button"><span>3. Alertas gerenciais</span></button><button class="nav-main" data-go="secIntel" type="button"><span>Inteligência operacional</span></button><button class="nav-sub" data-go="navSub10" type="button"><span>1. Linha do tempo do estoque</span></button><button class="nav-sub" data-go="navSub11" type="button"><span>2. Fila de risco</span></button><button class="nav-sub" data-go="navSub12" type="button"><span>3. Fluxo e capacidade</span></button><button class="nav-sub" data-go="navSub13" type="button"><span>4. Tentativas e endereço</span></button><button class="nav-sub" data-go="navSub14" type="button"><span>5. Reincidência e retrabalho</span></button><button class="nav-sub" data-go="navSub15" type="button"><span>6. Onde o estoque vencido está</span></button><button class="nav-sub" data-go="navSub16" type="button"><span>7. Rotas mais lentas</span></button><button class="nav-sub" data-go="navSub17" type="button"><span>8. Qualidade do dado</span></button><button class="nav-sub" data-go="navSub18" type="button"><span>9. Benchmark interno</span></button><button class="nav-main" data-go="secSintese" type="button"><span>Síntese executiva para a reunião</span></button><button class="nav-sub" data-go="navSub20" type="button"><span>Panorama gerencial</span></button><button class="nav-sub" data-go="navSub21" type="button"><span>Unidades mais prejudicadas · prazo vencido em aberto</span></button><button class="nav-sub" data-go="navSub22" type="button"><span>Concentração das perdas por etapa</span></button><button class="nav-sub" data-go="navSub23" type="button"><span>Unidades com objetos sem baixa final · risco atual</span></button><button class="nav-main" data-go="secEtapasOperacionais" type="button"><span>Etapas operacionais no vencimento</span></button><button class="nav-main" data-go="secFases" type="button"><span>Tempos dos quatro trechos do percurso</span><span class="nav-num" id="navFora">–</span></button><button class="nav-sub" data-go="navSub26" type="button"><span>Perda por etapa</span></button><button class="nav-sub" data-go="navSub27" type="button"><span>Devolução: unidade de destino x remetente</span></button><button class="nav-main" data-go="secVenc" type="button"><span>Vencendo agora</span></button><button class="nav-sub" data-go="navSub29" type="button"><span>Top 12 unidades com objetos sem baixa</span></button><button class="nav-main" data-go="secTempo" type="button"><span>Tempo por etapa</span></button><button class="nav-main" data-go="secResp" type="button"><span>Unidades que seguram o prazo</span></button><button class="nav-main" data-go="secTransf" type="button"><span>Transferência e responsabilidade</span></button><button class="nav-sub" data-go="navSubCTCE" type="button"><span>Perdas no tratamento por centro</span></button><button class="nav-main" data-go="secEvo" type="button"><span>Entregas por dia</span></button><button class="nav-main" data-go="secPerfil" type="button"><span>Perfil da base</span></button><button class="nav-sub" data-go="navSub35" type="button"><span>Categoria serviço contratado</span></button><button class="nav-sub" data-go="navSub36" type="button"><span>Situação atual</span></button><button class="nav-sub" data-go="navSub37" type="button"><span>Prazo da base</span></button><button class="nav-sub" data-go="navSub38" type="button"><span>Há quanto tempo está parado objetos sem baixa</span></button><button class="nav-sub" data-go="navSub39" type="button"><span>Tamanho do atraso objetos vencidos</span></button><button class="nav-sub" data-go="navSub40" type="button"><span>Por que seguem vencidos situação dos vencidos sem baixa</span></button><button class="nav-main" data-go="secRelatorio" type="button"><span>Relatório para a reunião</span></button><button class="nav-sub" data-go="navSub42" type="button"><span>Relatório da unidade escolha a unidade em foco</span></button><button class="nav-main" data-go="secTab" type="button"><span>Detalhamento</span></button>
 <button class="nav-main" data-go="secRastreamento" type="button"><span>Rastreamento</span></button></nav>
 <div class="rail-body">
 <aside class="side">
@@ -1877,6 +1880,22 @@ body.recorte-on #secIntel{scroll-margin-top:172px}
 <div class="perda-card"><h4>Tempo observado na mesma unidade</h4><div class="perda-sub">Soma dos intervalos entre leituras consecutivas registradas na mesma unidade; não estima períodos sem leitura</div><div id="grafPermanencia"></div></div>
 </div>
 <div class="nota" id="notaTransferencias"></div>
+<h3 class="sub-h" id="navSubCTCE" style="margin-top:22px">Perdas no tratamento por centro de tratamento</h3>
+<p class="lead">Identifica em qual centro o objeto estava quando o prazo venceu, sem atribuir a perda ao CTCE apenas porque ele aparece em outra etapa do percurso. A reincidência considera expedições repetidas do mesmo objeto pelo mesmo centro para o mesmo destino sem evidência intermediária de chegada ao destino.</p>
+<div class="transf-grid" id="ctceResumo"></div>
+<div class="tw" style="border:1px solid var(--line);border-radius:16px;overflow:hidden;margin-top:12px">
+<table class="tab-fase" id="tabPerdasCTCE">
+<thead><tr><th>Centro de tratamento</th><th class="tbnum">Objetos que venceram no tratamento</th><th class="tbnum">% das perdas no tratamento</th><th class="tbnum">Mediana de dias vencidos</th><th class="tbnum">Objetos com reexpedição sem avanço</th><th class="tbnum">Reexpedições sem avanço</th><th class="tbnum">Máx. expedições sem avanço do mesmo objeto</th></tr></thead>
+<tbody></tbody>
+</table>
+</div>
+<div class="nota" id="notaPerdasCTCE"></div>
+<div class="tw" style="border:1px solid var(--line);border-radius:16px;overflow:hidden;margin-top:12px">
+<table class="tab-fase" id="tabReexpCTCE">
+<thead><tr><th>Objeto</th><th>Centro expedidor</th><th>Unidade de destino</th><th class="tbnum">Expedições sem evidência de avanço</th><th>Última expedição</th><th>Situação identificada</th></tr></thead>
+<tbody></tbody>
+</table>
+</div>
 </section>
 <section id="secEvo">
 <h2>Entregas por dia <span class="tag" id="tagEvo"></span></h2>
@@ -3451,7 +3470,67 @@ function renderSankey(arr){
   el.innerHTML='<div style="overflow-x:auto"><svg class="sankey-svg" style="min-width:1000px" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Fluxo Sankey entre unidades individuais CDD, CEE, CTCE e AC">'+heads+paths+nodes+'</svg></div><div class="mini" style="margin:4px 2px 0">Os nós CTCE, CDD, CEE, AC e OUTROS representam unidades individuais. A faixa tracejada POSTAGEM → CTCE exige registro de postagem (PO ou Postado/etiqueta emitida) e posterior desembarque CMT em CTCE; ela comprova a chegada após a postagem, mas não afirma uma expedição física que não esteja registrada. As demais faixas exigem expedição com destino e chegada CMT correspondente. Clique em uma faixa para abrir os objetos. Para legibilidade, o desenho mostra as unidades de maior volume; um mesmo objeto pode aparecer em mais de uma ligação.</div>';
 }
 
+function dadosPerdasCTCE(arr){
+  const grupos=new Map(), reincidencias=[];
+  const base=arr.filter(o=>o.late && o.proc==='TRATAMENTO' && o.evV && papel(o.evV.uni)==='T');
+  const total=base.length;
+  for(const o of base){
+    const centro=String(o.evV.uni||'').trim();
+    if(!grupos.has(centro)) grupos.set(centro,{centro,ids:new Set(),atrasos:[],reexpIds:new Set(),reexpSemAvanco:0,maxSemAvanco:0});
+    const g=grupos.get(centro); g.ids.add(o.obj); if(Number.isFinite(o.atraso)) g.atrasos.push(o.atraso);
+    // Expedições para unidades de ponta registradas pelo centro em que o prazo venceu.
+    const exps=[];
+    (o.evs||[]).forEach((e,i)=>{
+      const sit=semAcento(e.sit||'').toUpperCase().trim();
+      if(papel(e.uni)!=='T' || !uniEq(e.uni,centro) || !e.dst || papel(e.dst)==='T' || !/^OBJETO\/UNITIZADOR EXPEDIDO/.test(sit)) return;
+      exps.push({e,i,dst:String(e.dst).trim()});
+    });
+    const porDestino=new Map(); exps.forEach(x=>{if(!porDestino.has(x.dst))porDestino.set(x.dst,[]);porDestino.get(x.dst).push(x);});
+    let totalSemAvanco=0, maxTent=0;
+    porDestino.forEach((lista,dst)=>{
+      let semAvanco=0;
+      for(let j=0;j<lista.length;j++){
+        const atual=lista[j], prox=lista[j+1]||null;
+        let avancou=false;
+        const limite=prox?prox.e.t:Number.POSITIVE_INFINITY;
+        for(let k=atual.i+1;k<o.evs.length;k++){
+          const x=o.evs[k]; if(x.t<=atual.e.t || x.t>=limite || !uniEq(x.uni,dst)) continue;
+          const sx=semAcento(x.sit||'').toUpperCase().trim(), cod=String(x.cod||'').toUpperCase().trim();
+          if(/OBJETO EM TRANSITO PARA A UNIDADE|EM TRANSITO PARA A UNIDADE/.test(sx) || /PARTIDA DE MEIO DE TRANSPORTE|CHEGADA DE MEIO DE TRANSPORTE/.test(sx)) continue;
+          if(cod==='PO') continue;
+          if(/^OBJETO\/UNITIZADOR (DESEMBARCADO|EXPEDIDO|EMBARCADO)/.test(sx) || ['CMT','RO','DO','PMT','OEC','BDE','BDI','BDR','LDI','IT','CMR','CAR'].includes(cod) || /ENTREGUE|SAIU PARA ENTREGA|DESTINATARIO|PASSAGEM INTERNA|BAIXA DE DISTRIBUICAO|TENTATIVA DE ENTREGA|AGUARDANDO RETIRADA/.test(sx)){avancou=true;break;}
+        }
+        if(!avancou){semAvanco++;totalSemAvanco++;}
+      }
+      if(semAvanco>0){
+        g.reexpIds.add(o.obj); g.reexpSemAvanco+=semAvanco;
+        maxTent=Math.max(maxTent,semAvanco);
+        reincidencias.push({obj:o.obj,centro,dst,semAvanco,ultima:lista[lista.length-1].e.t,sit:o.sit||'',nExp:lista.length});
+      }
+    });
+    g.maxSemAvanco=Math.max(g.maxSemAvanco,maxTent);
+  }
+  const rows=Array.from(grupos.values()).map(g=>({...g,quantidade:g.ids.size,percentual:total?g.ids.size/total*100:0,medianaAtraso:mediana(g.atrasos)})).sort((a,b)=>b.quantidade-a.quantidade);
+  reincidencias.sort((a,b)=>b.semAvanco-a.semAvanco || a.obj.localeCompare(b.obj));
+  return {rows,reincidencias,total,objetosReincidentes:new Set(reincidencias.map(x=>x.obj)).size,totalReexp:reincidencias.reduce((s,x)=>s+x.semAvanco,0),max:Math.max(0,...reincidencias.map(x=>x.semAvanco))};
+}
+function renderPerdasCTCE(arr){
+  const D=dadosPerdasCTCE(arr), tbody=$('tabPerdasCTCE')?.querySelector('tbody'), tb2=$('tabReexpCTCE')?.querySelector('tbody');
+  if(!tbody||!tb2)return;
+  const top=D.rows[0];
+  $('ctceResumo').className='ctce-kpis';
+  $('ctceResumo').innerHTML=[
+    '<div class="perda-card"><h4>Objetos que venceram no tratamento</h4><div class="ctce-kpi-value">'+nf(D.total)+'</div><div class="perda-sub">Com centro de tratamento identificado no instante do vencimento</div></div>',
+    '<div class="perda-card"><h4>Objetos com reexpedição sem avanço</h4><div class="ctce-kpi-value">'+nf(D.objetosReincidentes)+'</div><div class="perda-sub">Mesmo objeto, mesmo centro e mesmo destino</div></div>',
+    '<div class="perda-card"><h4>Reexpedições sem evidência de avanço</h4><div class="ctce-kpi-value">'+nf(D.totalReexp)+'</div><div class="perda-sub">Máximo observado por objeto: '+nf(D.max)+'</div></div>'
+  ].join('');
+  tbody.innerHTML=D.rows.length?D.rows.map(g=>'<tr><td><b>'+esc(g.centro)+'</b></td><td class="tbnum">'+nf(g.quantidade)+'</td><td class="tbnum">'+g.percentual.toFixed(1).replace('.',',')+'%</td><td class="tbnum">'+(g.medianaAtraso==null?'—':d1(g.medianaAtraso)+' d')+'</td><td class="tbnum">'+nf(g.reexpIds.size)+'</td><td class="tbnum">'+nf(g.reexpSemAvanco)+'</td><td class="tbnum">'+nf(g.maxSemAvanco)+'</td></tr>').join(''):'<tr><td colspan="7">Nenhum objeto com prazo vencido durante o tratamento em centro identificado nesta seleção.</td></tr>';
+  tb2.innerHTML=D.reincidencias.length?D.reincidencias.slice(0,200).map(x=>'<tr><td><b>'+esc(x.obj)+'</b></td><td>'+esc(x.centro)+'</td><td>'+esc(x.dst)+'</td><td class="tbnum">'+nf(x.semAvanco)+'</td><td>'+dh(x.ultima)+'</td><td>'+esc(x.sit||'Sem baixa final')+'</td></tr>').join(''):'<tr><td colspan="6">Nenhuma reexpedição sem evidência intermediária de avanço identificada nesta seleção.</td></tr>';
+  $('notaPerdasCTCE').innerHTML='<b>Critério de leitura:</b> foram considerados objetos cujo prazo venceu enquanto o último evento cronológico até a data máxima estava classificado como TRATAMENTO e localizado em um centro de tratamento. O percentual é a participação de cada centro no total dessas perdas. A mediana representa os dias entre o vencimento e a baixa final ou o corte da extração. Reexpedição sem avanço significa que, após uma expedição do centro para o mesmo destino, não foi localizado evento operacional no destino antes da próxima expedição equivalente (ou até o fim do histórico). Isso identifica ausência de evidência de avanço, não prova que o veículo não saiu ou que a carga não viajou. '+(top?'Maior volume nesta seleção: <b>'+esc(top.centro)+'</b>, com '+nf(top.quantidade)+' objetos.':'');
+}
+
 function renderTransferencias(arr){
+  renderPerdasCTCE(arr);
   const D=dadosTransferencias(arr), fs=D.fluxos.filter(x=>x.n>0).slice(0,12), ps=D.permanencias.filter(x=>x.horas.length).slice(0,10);
   const maxF=Math.max(1,...fs.map(x=>x.n)), maxP=Math.max(1,...ps.map(x=>mediana(x.horas)||0));
   $('grafTransferencias').innerHTML=fs.length?fs.map(x=>'<div class="transf-row" data-transf-from="'+esc(x.from)+'" data-transf-to="'+esc(x.to)+'" title="Clique para ver os objetos desta transferência"><div class="transf-label"><b>'+esc(x.from)+'</b><span>→</span><b>'+esc(x.to)+'</b></div><div class="transf-track"><i style="width:'+(x.n/maxF*100).toFixed(1)+'%"></i></div><div class="transf-value"><b>'+nf(x.n)+'</b><small>mediana '+horas(mediana(x.horas))+'</small></div></div>').join(''):'<div class="mini">Nenhuma transferência com chegada confirmada nesta seleção.</div>';
