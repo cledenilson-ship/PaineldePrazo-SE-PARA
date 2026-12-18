@@ -1643,7 +1643,7 @@ body.recorte-on #secIntel{scroll-margin-top:172px}
 <h3 class="sub-h" id="navSub3" style="margin-top:20px">Objetos da expedição <span class="tag" id="tagTabExp">—</span></h3>
 <div class="tw uni-tab" style="border:1px solid var(--line);border-radius:16px;overflow:auto">
 <table class="tab-fase" id="tabExp">
-<thead><tr><th>Objeto</th><th class="hide-m">Expedição</th><th class="hide-m">Chegada na unidade</th><th class="hide-m">Prazo</th><th>Chegou</th><th class="hide-m">Entrega</th><th>Resultado</th></tr></thead>
+<thead><tr><th>Objeto</th><th class="hide-m">Expedição</th><th class="hide-m">Chegada na unidade</th><th class="hide-m">Confirmação</th><th class="hide-m">Prazo</th><th>Chegou</th><th class="hide-m">Entrega</th><th>Resultado</th></tr></thead>
 <tbody></tbody>
 </table>
 </div>
@@ -2623,7 +2623,7 @@ function montarObjetos(){
       if(papel(e.dst)==='T') continue;              /* destino de tratamento nao e unidade de entrega */
       const confirmacao=chegadaConfirmada(evs,i);
       const k=confirmacao && confirmacao.evento ? evs.indexOf(confirmacao.evento) : -1;
-      const cand={f:e.uni,to:e.dst,t:e.t,arr:(k>=0?evs[k].t:0),ambigua:!!(confirmacao&&confirmacao.ambigua)};
+      const evid=chegadaEvidenciada(evs,i); const cand={f:e.uni,to:e.dst,t:e.t,arr:(k>=0?evs[k].t:0),arrOp:(evid&&evid.evento?evid.evento.t:0),evOp:(evid&&evid.evento?evid.evento:null),ambigua:!!(confirmacao&&confirmacao.ambigua)};
       const cur=ixExp[e.dst];
       if(cur===undefined){ ixExp[e.dst]=exps.length; exps.push(cand); }
       else if(!exps[cur].arr && cand.arr){ exps[cur]=cand; }
@@ -3290,21 +3290,44 @@ function renderResp(arr){
    TRANSFERENCIAS CONFIRMADAS E TEMPO OBSERVADO NA UNIDADE
    ============================================================ */
 function chegadaConfirmada(evs, i){
-  const e=evs[i]; if(!e || !e.dst || e.dst===e.uni) return null;
+  const e=evs[i]; if(!e || !e.dst || uniEq(e.dst,e.uni)) return null;
   const sit=semAcento(e.sit||'').toUpperCase().trim();
   if(!/^OBJETO\/UNITIZADOR EXPEDIDO/.test(sit)) return null;
   const empate=evs.some((x,j)=>j!==i && x.t===e.t && uniEq(x.uni,e.dst) && String(x.cod||'').toUpperCase()==='CMT' && /OBJETO\/UNITIZADOR DESEMBARCADO/.test(semAcento(x.sit||'').toUpperCase()));
   if(empate) return {ambigua:true,evento:null};
   for(let k=i+1;k<evs.length;k++){
     const x=evs[k], sx=semAcento(x.sit||'').toUpperCase().trim();
-    if(x.t>e.t && /^OBJETO\/UNITIZADOR EXPEDIDO/.test(sx)) return null; // outra expedição antes da chegada invalida este pareamento
+    if(x.t>e.t && /^OBJETO\/UNITIZADOR EXPEDIDO/.test(sx)) return null;
     if(x.t>e.t && uniEq(x.uni,e.dst) && String(x.cod||'').toUpperCase()==='CMT' && /OBJETO\/UNITIZADOR DESEMBARCADO/.test(sx)) return {ambigua:false,evento:x};
+  }
+  return null;
+}
+/* Evidência operacional de que o objeto chegou e foi tratado no destino,
+   mesmo quando não existe a leitura formal CMT de desembarque.
+   Não confunde eventos de trânsito/expedição com tratamento na unidade. */
+function chegadaEvidenciada(evs, i){
+  const e=evs[i]; if(!e || !e.dst || uniEq(e.dst,e.uni)) return null;
+  const sit=semAcento(e.sit||'').toUpperCase().trim();
+  if(!/^OBJETO\/UNITIZADOR EXPEDIDO/.test(sit)) return null;
+  const codigosTratamento=new Set(['OEC','BDE','BDI','BDR','LDI','IT','CMR','CAR']);
+  const padraoTratamento=/ENTREGUE|SAIU PARA ENTREGA|DESTINATARIO|AGUARDANDO RETIRADA|PASSAGEM INTERNA|BAIXA DE DISTRIBUICAO|OBJETO MAL ENCAMINHADO|CONFERIDO|TENTATIVA DE ENTREGA|ENTREGA NAO EFETUADA|ENDERECO INCORRETO|NAO PROCURADO|OBJETO EXTRAVIADO/;
+  for(let k=i+1;k<evs.length;k++){
+    const x=evs[k], sx=semAcento(x.sit||'').toUpperCase().trim(), cod=String(x.cod||'').toUpperCase().trim();
+    if(x.t<=e.t || !uniEq(x.uni,e.dst)) continue;
+    if(/OBJETO EM TRANSITO PARA A UNIDADE|EM TRANSITO PARA A UNIDADE/.test(sx)) continue;
+    // Uma nova expedição/embarque registrada na própria unidade de destino
+    // também prova que o objeto esteve ali e foi manipulado operacionalmente.
+    if(/^OBJETO\/UNITIZADOR (EXPEDIDO|EMBARCADO)/.test(sx) || ['RO','DO','PMT'].includes(cod)) return {evento:x};
+    if(/^OBJETO\/UNITIZADOR DESEMBARCADO/.test(sx) && cod==='CMT') return {evento:x};
+    if(['PO'].includes(cod)) continue;
+    if(/PARTIDA DE MEIO DE TRANSPORTE|CHEGADA DE MEIO DE TRANSPORTE/.test(sx)) continue;
+    if(codigosTratamento.has(cod) || padraoTratamento.test(sx)) return {evento:x};
   }
   return null;
 }
 function dadosTransferencias(arr){
   const fluxos=new Map(), permanencias=new Map();
-  const expIds=new Set(), confIds=new Set(), semIds=new Set(), ambIds=new Set();
+  const expIds=new Set(), confIds=new Set(), semIds=new Set(), ambIds=new Set(), semCmtIds=new Set();
   for(const o of arr){
     const evs=o.evs||[], porUni=new Map();
     for(let i=0;i<evs.length;i++){
@@ -3318,7 +3341,11 @@ function dadosTransferencias(arr){
         else if(chegada && chegada.evento){
           const h=(chegada.evento.t-e.t)/3600000;
           if(h>0){d.ids.add(o.obj);d.horas.push(h);confIds.add(pair);}
-        } else { d.sem++; semIds.add(pair); }
+        } else {
+          const evid=chegadaEvidenciada(evs,i);
+          if(evid && evid.evento){ semCmtIds.add(pair); }
+          else { d.sem++; semIds.add(pair); }
+        }
       }
       if(i>0 && e.uni && evs[i-1].uni===e.uni){
         const h=(e.t-evs[i-1].t)/3600000;
@@ -3328,7 +3355,7 @@ function dadosTransferencias(arr){
     porUni.forEach((v,uni)=>{let d=permanencias.get(uni);if(!d){d={uni,horas:[],ids:new Set(),intervalos:0};permanencias.set(uni,d);}d.horas.push(v.horas);d.ids.add(o.obj);d.intervalos+=v.intervalos;});
   }
   fluxos.forEach(d=>d.n=d.ids.size);
-  return {fluxos:Array.from(fluxos.values()).sort((a,b)=>b.n-a.n),permanencias:Array.from(permanencias.values()).sort((a,b)=>mediana(b.horas)-mediana(a.horas)),expedidas:expIds.size,confirmadas:confIds.size,semChegada:Array.from(expIds).filter(k=>!confIds.has(k)&&!ambIds.has(k)).length,ambiguas:ambIds.size};
+  return {fluxos:Array.from(fluxos.values()).sort((a,b)=>b.n-a.n),permanencias:Array.from(permanencias.values()).sort((a,b)=>mediana(b.horas)-mediana(a.horas)),expedidas:expIds.size,confirmadas:confIds.size,semCmt:Array.from(expIds).filter(k=>!confIds.has(k)&&semCmtIds.has(k)&&!ambIds.has(k)).length,semChegada:Array.from(expIds).filter(k=>!confIds.has(k)&&!semCmtIds.has(k)&&!ambIds.has(k)).length,ambiguas:ambIds.size};
 }
 function grupoSankey(u){
   // POSTAGEM e um no sintetico de etapa, nao uma unidade fisica.
@@ -3430,7 +3457,7 @@ function renderTransferencias(arr){
   $('grafTransferencias').innerHTML=fs.length?fs.map(x=>'<div class="transf-row" data-transf-from="'+esc(x.from)+'" data-transf-to="'+esc(x.to)+'" title="Clique para ver os objetos desta transferência"><div class="transf-label"><b>'+esc(x.from)+'</b><span>→</span><b>'+esc(x.to)+'</b></div><div class="transf-track"><i style="width:'+(x.n/maxF*100).toFixed(1)+'%"></i></div><div class="transf-value"><b>'+nf(x.n)+'</b><small>mediana '+horas(mediana(x.horas))+'</small></div></div>').join(''):'<div class="mini">Nenhuma transferência com chegada confirmada nesta seleção.</div>';
   $('grafPermanencia').innerHTML=ps.length?ps.map(x=>'<div class="transf-row" data-permuni="'+esc(x.uni)+'" title="Clique para ver os objetos com leituras consecutivas nesta unidade"><div class="transf-label"><b>'+esc(x.uni)+'</b><small>'+nf(x.ids.size)+' objetos</small></div><div class="transf-track"><i style="width:'+((mediana(x.horas)||0)/maxP*100).toFixed(1)+'%"></i></div><div class="transf-value"><b>'+horas(mediana(x.horas))+'</b><small>mediana acumulada</small></div></div>').join(''):'<div class="mini">Sem intervalos consecutivos na mesma unidade nesta seleção.</div>';
   $('tagTransf').textContent=nf(D.confirmadas)+' chegadas confirmadas';
-  $('notaTransferencias').innerHTML='<b>Leitura e limite:</b> foram identificadas '+nf(D.expedidas)+' expedições com destino informado; '+nf(D.confirmadas)+' tiveram leitura CMT de desembarque posterior na unidade de destino e '+nf(D.semChegada)+' não têm chegada correspondente localizada no histórico. '+nf(D.ambiguas)+' transferências tiveram empate de horário e ficaram sem confirmação. O tempo de transferência é calculado entre a leitura de expedição e a leitura CMT posterior na unidade de destino. O tempo na unidade soma somente intervalos entre eventos consecutivos com o mesmo nome de unidade. <b>Isso não prova permanência física contínua</b> e não atribui automaticamente responsabilidade: para concluir a responsabilidade no vencimento, é necessário confrontar a sequência com a data máxima e os eventos de saída/recebimento.';
+  $('notaTransferencias').innerHTML='<b>Leitura e limite:</b> foram identificadas '+nf(D.expedidas)+' expedições com destino informado; '+nf(D.confirmadas)+' tiveram leitura CMT de desembarque posterior na unidade de destino; '+nf(D.semCmt)+' têm evidência de tratamento no destino, mas sem CMT; e '+nf(D.semChegada)+' não têm evidência operacional de chegada localizada no histórico. '+nf(D.ambiguas)+' transferências tiveram empate de horário e ficaram sem confirmação. O tempo de transferência é calculado entre a leitura de expedição e a leitura CMT posterior na unidade de destino. O tempo na unidade soma somente intervalos entre eventos consecutivos com o mesmo nome de unidade. <b>Isso não prova permanência física contínua</b> e não atribui automaticamente responsabilidade: para concluir a responsabilidade no vencimento, é necessário confrontar a sequência com a data máxima e os eventos de saída/recebimento.';
 }
 
 /* ============================================================
@@ -3898,9 +3925,10 @@ function renderComparativo(){
       if(vistos.has(g+'|'+k)) continue; vistos.add(g+'|'+k);
       let d=mapa.get(k); if(!d){ d={nome:e.to,A:{n:0,ok:0,sem:0,atr:[]},B:{n:0,ok:0,sem:0,atr:[]}}; mapa.set(k,d); }
       const x=d[g]; x.n++;
-      if(!e.arr){ x.sem++; continue; }
-      if(o.dmeE && e.arr<=o.dmeE) x.ok++;
-      else if(o.dmeE) x.atr.push((e.arr-o.dmeE)/86400000);
+      const chegada=dataChegadaEvidenciada(e);
+      if(!chegada){ x.sem++; continue; }
+      if(o.dmeE && chegada<=o.dmeE) x.ok++;
+      else if(o.dmeE) x.atr.push((chegada-o.dmeE)/86400000);
       else x.ok++;
     }
   }
@@ -3947,7 +3975,7 @@ function renderComparativo(){
 
   const deA=w.de, ateA=w.div, deB=w.div, ateB=w.ate;
   $('notaCmp').innerHTML='Período A: '+gData(deA)+' a '+gData(ateA)+' · Período B: '+gData(deB)+' a '+gData(ateB)+'. '
-    +'A taxa considera todos os objetos expedidos para a unidade, inclusive os que ainda não têm chegada registrada (contam como fora do prazo). '
+    +'A taxa considera chegada evidenciada por CMT ou por evento operacional no destino; objetos sem qualquer evidência de chegada permanecem fora da taxa de chegada no prazo. A falta de CMT, quando há tratamento no destino, é apresentada separadamente no detalhamento. '
     +'Unidades com menos de '+minimo+' expedições em um dos períodos ficam fora da tabela. A variação e os selos Melhorou/Piorou só aparecem com 3 ou mais expedições em cada período; abaixo disso a linha fica como “amostra fraca”.'+
     (minimo===1? ' <b>Atenção:</b> a base atual tem poucas expedições no segundo período, então a comparação serve como ilustração — confira com a base completa antes de cobrar resultado.':'');
 }
@@ -4434,7 +4462,7 @@ function renderVazio(porFiltro){
   if($('uniRespRank')) $('uniRespRank').innerHTML='';
   if($('tagResp')) $('tagResp').textContent='0 sem baixa';
   if($('tagUniHist')) $('tagUniHist').textContent='0 perdas';
-  if($('tabExp')) $('tabExp').querySelector('tbody').innerHTML='<tr><td colspan="7" style="text-align:center;padding:22px;color:#6b7d94">Sem objetos no recorte atual.</td></tr>';
+  if($('tabExp')) $('tabExp').querySelector('tbody').innerHTML='<tr><td colspan="8" style="text-align:center;padding:22px;color:#6b7d94">Sem objetos no recorte atual.</td></tr>';
   if($('notaUnidade')) $('notaUnidade').innerHTML=semBase?'':esc(recorteVazioMsg());
   if($('focoInfo')) $('focoInfo').innerHTML=semBase?'':('<b style="color:#a06a00">'+esc(recorteVazioMsg())+'</b>');
   const msg=semBase?'Sem dados carregados. Use Atualizar dados para importar os eventos.':recorteVazioMsg();
@@ -4749,7 +4777,7 @@ function renderTopPend(arr){
    PAINEL DA UNIDADE — expedicao do CTCE x resultado na ponta
    ============================================================ */
 let COHORT=[], COHORT_IDS=new Set(), COHORT_UNI='';
-const COHORT_COR={ok:'#1a9e5c', fora:'#d98a00', dev:'#0b5aa5', aberto:'#7a8b9a', atras:'#c0392b', sem:'#b9c6d2'};
+const COHORT_COR={ok:'#1a9e5c', fora:'#d98a00', dev:'#0b5aa5', aberto:'#7a8b9a', atras:'#c0392b', sem:'#b9c6d2', semcmt:'#d98a00', ambigua:'#8b6bb1'};
 
 let CACHE_UNIDADES_BASE=null,CACHE_UNIDADES_LISTA=null,CACHE_UNIDADES_GRUPOS=null;
 function unidadesFoco(){
@@ -4894,13 +4922,17 @@ function txtOrigens(c){
   if(o.length===1) return 'de '+o[0][0];
   return 'de '+o.map(([f,n])=>f+' ('+nf(n)+')').join(' · ');
 }
-function resultadoExp(o,arrT){
-  if(!arrT) return {k:'sem',t:'Sem chegada registrada',ord:1};
-  const noPrazo=!!(o.dmeE && arrT<=o.dmeE);
+function dataChegadaEvidenciada(e){ const t=[e&&e.arr,e&&e.arrOp].filter(x=>Number.isFinite(x)&&x>0); return t.length?Math.min(...t):0; }
+function resultadoExp(o,e){
+  const arrCMT=e.arr||0, arrOp=e.arrOp||0, arrT=dataChegadaEvidenciada(e);
+  if(e.ambigua && !arrCMT && !arrOp) return {k:'ambigua',t:'Chegada com horário ambíguo',ord:1};
+  if(!arrT) return {k:'sem',t:'Sem evidência de chegada',ord:1};
+  if(!arrCMT) return {k:'semcmt',t:(o.ent?'Chegou e foi tratado · sem CMT · entregue':(o.fim?'Chegou e foi tratado · sem CMT · baixa final':'Chegou e foi tratado · sem CMT')),ord:2};
+  const noPrazo=!!(o.dmeE && arrCMT<=o.dmeE);
   if(!noPrazo) return {k:'atras',t:(o.ent?'Chegou atrasado · entregue':(o.fim?'Chegou atrasado · baixa final':'Chegou atrasado · sem baixa')),ord:0};
   if(o.ent){
     const ok=!!(o.entT && o.dmeE && o.entT<=o.dmeE);
-    return {k:ok?'ok':'fora',t:ok?'Entregue no prazo':'Entregue fora do prazo',ord:ok?6:2};
+    return {k:ok?'ok':'fora',t:ok?'Entregue no prazo':'Entregue fora do prazo',ord:6};
   }
   if(o.devRem) return {k:'dev',t:'Devolvido ao remetente',ord:3};
   if(o.fim) return {k:'baixa',t:'Baixa final: '+(o.fimSit||'—'),ord:4};
@@ -4920,21 +4952,22 @@ function porUnidadePerda(arr){
 function renderTabelaExpedicao(){
   const q=String(BUSCA_EXP_UNIDADE||'').trim().toUpperCase();
   // A pesquisa só é executada a partir de 2 caracteres e procura pelo início do código.
-  const encontradas=LINHAS_EXP_UNIDADE;
+  const encontradas=q.length>=2?LINHAS_EXP_UNIDADE.filter(x=>x.codigo.startsWith(q)):LINHAS_EXP_UNIDADE;
   const limite=(window.matchMedia&&matchMedia('(max-width:760px)').matches)?60:200;
   const vis=encontradas.slice(0,limite);
   if($('tagTabExp')) $('tagTabExp').textContent=nf(encontradas.length)+' objetos'+(q.length>=2?' encontrados':'')+(encontradas.length>vis.length?(' · exibindo '+nf(vis.length)):'');
   $('tabExp').querySelector('tbody').innerHTML = vis.length? vis.map(x=>{
-    const o=x.o, r=x.r, cor=COHORT_COR[r.k]||'#7a8b9a';
+    const o=x.o, r=x.r, cor=COHORT_COR[r.k]||'#7a8b9a', chegada=dataChegadaEvidenciada(x.e), tipoChegada=x.e.arr?'CMT confirmado':(x.e.arrOp?'Evidência operacional · sem CMT':(x.e.ambigua?'Horário ambíguo':'Sem evidência'));
     return '<tr data-objexp="'+esc(o.obj)+'" style="cursor:pointer">'+
       '<td class="mono" data-l="Objeto">'+esc(o.obj)+'</td>'+
       '<td class="hide-m" data-l="Expedição">'+dh(x.e.t)+'</td>'+
-      '<td class="hide-m" data-l="Chegada na unidade">'+(x.e.arr?dh(x.e.arr):'—')+'</td>'+
+      '<td class="hide-m" data-l="Chegada na unidade">'+(chegada?dh(chegada):'—')+'</td>'+
+      '<td class="hide-m" data-l="Confirmação">'+esc(tipoChegada)+'</td>'+ 
       '<td class="hide-m" data-l="Prazo">'+(o.dmeE?dh(o.dmeE):'—')+'</td>'+
-      '<td data-l="Chegou"><span class="pill '+(x.e.arr?(o.dmeE&&x.e.arr<=o.dmeE?'p-ok':'p-fora'):'p-neutro')+'">'+(x.e.arr?(o.dmeE&&x.e.arr<=o.dmeE?'No prazo':'Fora'):'Sem registro')+'</span></td>'+
+      '<td data-l="Chegou"><span class="pill '+(x.e.arr?'p-ok':(x.e.arrOp?'p-fora':'p-neutro'))+'">'+(x.e.arr?'CMT':(x.e.arrOp?'Sem CMT':(x.e.ambigua?'Ambíguo':'Sem evidência')))+'</span></td>'+ 
       '<td class="hide-m" data-l="Entrega">'+(o.ent&&o.entT?dh(o.entT):(o.fim?esc(o.fimSit||'—'):'—'))+'</td>'+
       '<td data-l="Resultado"><b style="color:'+cor+'">'+esc(r.t)+'</b></td></tr>';
-  }).join('') : '<tr><td colspan="7" style="text-align:center;padding:22px;color:#6b7d94">'+(q.length>=2?'Nenhum objeto encontrado com esse início de código.':'Nenhuma expedição do CTCE para '+(FOCO?esc(FOCO):'as unidades')+' no período. Confira a unidade e as datas.')+'</td></tr>';
+  }).join('') : '<tr><td colspan="8" style="text-align:center;padding:22px;color:#6b7d94">'+(q.length>=2?'Nenhum objeto encontrado com esse início de código.':'Nenhuma expedição do CTCE para '+(FOCO?esc(FOCO):'as unidades')+' no período. Confira a unidade e as datas.')+'</td></tr>';
 }
 
 function renderUnidade(arr){
@@ -4947,15 +4980,21 @@ function renderUnidade(arr){
   COHORT_IDS=new Set(c.map(x=>x.o.obj));
   const pct=(a,b)=>b?pc(a,b):'0,0%';
   const tot=c.length;
-  const chegou=c.filter(x=>!!x.e.arr);
-  const A=chegou.filter(x=>x.o.dmeE && x.e.arr<=x.o.dmeE);
-  const nAt=chegou.length-A.length;
-  const nSem=tot-chegou.length;
+  const chegouCMT=c.filter(x=>!!x.e.arr);
+  const chegouSemCMT=c.filter(x=>!x.e.arr && !!x.e.arrOp);
+  const ambigua=c.filter(x=>!x.e.arr && !x.e.arrOp && !!x.e.ambigua);
+  const semEvidencia=c.filter(x=>!x.e.arr && !x.e.arrOp && !x.e.ambigua);
+  const chegou=chegouCMT.concat(chegouSemCMT);
+  const dataChegada=x=>dataChegadaEvidenciada(x.e);
+  const A=chegou.filter(x=>x.o.dmeE && dataChegada(x)<=x.o.dmeE);
+  const nAt=chegou.filter(x=>x.o.dmeE && dataChegada(x)>x.o.dmeE).length;
+  const semPrazo=chegou.filter(x=>!x.o.dmeE).length;
+  const nSem=semEvidencia.length;
   const aOK=A.filter(x=>x.o.ent && x.o.entT && x.o.dmeE && x.o.entT<=x.o.dmeE);
   const aFora=A.filter(x=>x.o.ent && !(x.o.entT && x.o.dmeE && x.o.entT<=x.o.dmeE));
   const aDev=A.filter(x=>!x.o.ent && x.o.devRem);
   const aAberto=A.filter(x=>!x.o.ent && !x.o.devRem);
-  const atrCheg=mediana(c.filter(x=>x.o.dmeE && x.e.arr && x.e.arr>x.o.dmeE).map(x=>(x.e.arr-x.o.dmeE)/86400000).filter(v=>v!=null));
+  const atrCheg=mediana(chegou.filter(x=>x.o.dmeE && dataChegada(x)>x.o.dmeE).map(x=>(dataChegada(x)-x.o.dmeE)/86400000).filter(v=>v!=null));
   const atrEnt=mediana(aFora.map(x=>((x.o.entT||x.o.fimT||0)-x.o.dmeE)/86400000).filter(v=>v!=null));
 
   if($('focoInfo')){
@@ -4966,12 +5005,13 @@ function renderUnidade(arr){
   }
   $('uniKpis').innerHTML=[
     {c:'',l:'Expedidos para a unidade',v:nf(tot),s:(FOCO?txtOrigens(c):'todas as unidades')+' · '+((function(){const per=recorteExpedicao();return per.periodo?('período '+dbr2(per.de)+' a '+dbr2(per.ate)):'toda a base';})())},
-    {c:'ok',l:'Chegaram até o prazo',v:nf(A.length),s:pct(A.length,tot)+' dos expedidos'},
-    {c:'bad',l:'Chegaram depois do prazo',v:nf(nAt),s:pct(nAt,tot)+' dos expedidos'+(atrCheg!=null?(' · atraso mediano '+d1(atrCheg)+' d'):'')},
-    {c:'warn',l:'Sem chegada registrada',v:nf(nSem),s:'sem leitura na unidade depois da expedição'}
-  ].map(k=>'<div class="uni-kpi '+k.c+'"><div class="l">'+k.l+'</div><div class="v">'+k.v+'</div><div class="s">'+esc(k.s)+'</div></div>').join('');
+    {c:'ok',l:'Chegada formal confirmada por CMT',v:nf(chegouCMT.length),s:pct(chegouCMT.length,tot)+' dos expedidos'},
+    {c:'warn',l:'Chegaram/tratados sem CMT',v:nf(chegouSemCMT.length),s:pct(chegouSemCMT.length,tot)+' · evidência operacional no destino'},
+    {c:'',l:'Chegada com horário ambíguo',v:nf(ambigua.length),s:pct(ambigua.length,tot)+' · leitura CMT simultânea à expedição'},
+    {c:'bad',l:'Sem evidência de chegada',v:nf(nSem),s:pct(nSem,tot)+' · nenhum evento de tratamento localizado no destino'}
+  ].map(k=>'<div class="uni-kpi '+k.c+'" title="Clique para filtrar.">'+ '<div class="l">'+k.l+'</div><div class="v">'+k.v+'</div><div class="s">'+esc(k.s)+'</div></div>').join('');
 
-  vincularCards('uniKpis',[c,A,chegou.filter(x=>!A.includes(x)),c.filter(x=>!x.e.arr)].map(l=>l.map(x=>x.o)));
+  vincularCards('uniKpis',[c,chegouCMT,chegouSemCMT,ambigua,semEvidencia].map(l=>l.map(x=>x.o)));
   const barra=(itens,titulo)=>{
     const s=itens.reduce((a,b)=>a+b.v,0)||1;
     return '<h4>'+titulo+'</h4><div class="uni-flow-bar">'+
@@ -4979,14 +5019,15 @@ function renderUnidade(arr){
       '</div><div class="uni-flow-leg">'+itens.map(x=>'<span><i style="background:'+x.c+'"></i>'+esc(x.l)+' <b>'+nf(x.v)+'</b> ('+pct(x.v,s)+')</span>').join('')+'</div>';
   };
   $('uniFluxo').innerHTML =
-    barra([{l:'Chegou até o prazo',v:A.length,c:'#1a9e5c'},{l:'Chegou depois do prazo',v:nAt,c:'#c0392b'},{l:'Sem chegada registrada',v:nSem,c:'#b9c6d2'}],'Chegada na unidade ('+nf(tot)+' expedidos)')+
+    barra([{l:'Chegada evidenciada até o prazo',v:A.length,c:'#1a9e5c'},{l:'Chegada evidenciada após o prazo',v:nAt,c:'#c0392b'},{l:'Chegada sem prazo disponível',v:semPrazo,c:'#d98a00'},{l:'Horário ambíguo',v:ambigua.length,c:'#8b6bb1'},{l:'Sem evidência de chegada',v:nSem,c:'#b9c6d2'}],'Chegada operacional ('+nf(tot)+' expedidos)')+
     '<div style="height:12px"></div>'+
-    barra([{l:'Entregue no prazo',v:aOK.length,c:'#1a9e5c'},{l:'Entregue fora do prazo',v:aFora.length,c:'#d98a00'},{l:'Devolvido ao remetente',v:aDev.length,c:'#0b5aa5'},{l:'Sem baixa',v:aAberto.length,c:'#7a8b9a'}],'Dos que chegaram até o prazo ('+nf(A.length)+' objetos)')+
-    (nAt?('<div class="mini" style="margin-top:10px">Dos '+nf(nAt)+' que chegaram depois do prazo: '+nf(c.filter(x=>x.e.arr && !(x.o.dmeE&&x.e.arr<=x.o.dmeE) && x.o.ent).length)+' já foram entregues e '+nf(c.filter(x=>x.e.arr && !(x.o.dmeE&&x.e.arr<=x.o.dmeE) && !x.o.fim).length)+' seguem sem baixa.'+(atrEnt!=null?(' Atraso mediano da entrega fora do prazo: '+d1(atrEnt)+' dia.'):'')+'</div>'):'');
+    barra([{l:'Entregue no prazo',v:aOK.length,c:'#1a9e5c'},{l:'Entregue fora do prazo',v:aFora.length,c:'#d98a00'},{l:'Devolvido ao remetente',v:aDev.length,c:'#0b5aa5'},{l:'Sem baixa',v:aAberto.length,c:'#7a8b9a'}],'Tratamento/resultado dos objetos que chegaram até o prazo ('+nf(A.length)+' objetos)')+
+    (nAt?('<div class="mini" style="margin-top:10px">Dos '+nf(nAt)+' que chegaram depois do prazo: '+nf(chegou.filter(x=>x.o.dmeE && dataChegada(x)>x.o.dmeE && x.o.ent).length)+' já foram entregues e '+nf(chegou.filter(x=>x.o.dmeE && dataChegada(x)>x.o.dmeE && !x.o.fim).length)+' seguem sem baixa.'+(atrEnt!=null?(' Atraso mediano da entrega fora do prazo: '+d1(atrEnt)+' dia.'):'')+'</div>'):'');
 
   /* tabela */
-  LINHAS_EXP_UNIDADE=c.map(x=>({o:x.o,e:x.e,r:resultadoExp(x.o,x.e.arr),codigo:String(x.o.obj||'').toUpperCase()})).sort((a,b)=>a.r.ord-b.r.ord || b.e.t-a.e.t);
+  LINHAS_EXP_UNIDADE=c.map(x=>({o:x.o,e:x.e,r:resultadoExp(x.o,x.e),codigo:String(x.o.obj||'').toUpperCase()})).sort((a,b)=>a.r.ord-b.r.ord || b.e.t-a.e.t);
   renderTabelaExpedicao();
+  if($('notaUnidade')) $('notaUnidade').innerHTML='<b>Critério de leitura:</b> CMT confirmado é a comprovação formal de desembarque do unitizador. Chegou/tratado sem CMT significa que existe evento operacional posterior na própria unidade de destino (por exemplo, saída para entrega, tentativa, entrega, baixa ou passagem interna), mas não foi localizada a leitura CMT correspondente. Horário ambíguo significa que a leitura CMT e a expedição têm o mesmo horário e não permitem ordenar os eventos. Sem evidência de chegada significa que o histórico consultado não contém CMT nem evento de tratamento na unidade de destino; isso não prova, isoladamente, que o objeto não chegou fisicamente.';
 
   /* quem responde pelo que esta sem baixa */
   const semB=VIEW.filter(o=>!o.fim);
@@ -5101,11 +5142,11 @@ function initUnidade(){
 
 function baixarPlanilhaExpedicao(){
   if(!COHORT.length){ alert('Nenhum objeto na expedição desta unidade no período.'); return; }
-  const cols=['Objeto','Expedicao (CTCE)','Origem','Chegada na unidade','Prazo (data maxima)','Chegou','Entrega / baixa','Resultado','Etapa do vencimento','Atraso (dias)'];
+  const cols=['Objeto','Expedicao (CTCE)','Origem','Chegada na unidade','Tipo de confirmação','Prazo (data maxima)','Chegou','Entrega / baixa','Resultado','Etapa do vencimento','Atraso (dias)'];
   const linhas=COHORT.map(x=>{
-    const o=x.o, e=x.e, r=resultadoExp(o,e.arr);
-    const chegou=e.arr?(o.dmeE&&e.arr<=o.dmeE?'No prazo':'Fora do prazo'):'Sem registro';
-    return [o.obj, e.t?dh(e.t):'', e.f||'', e.arr?dh(e.arr):'', o.dmeE?dh(o.dmeE):'', chegou,
+    const o=x.o, e=x.e, r=resultadoExp(o,e), chegada=dataChegadaEvidenciada(e);
+    const chegou=chegada?(o.dmeE&&chegada<=o.dmeE?'No prazo':'Fora do prazo'):'Sem evidência';
+    return [o.obj, e.t?dh(e.t):'', e.f||'', chegada?dh(chegada):'', e.arr?'CMT confirmado':(e.arrOp?'Evidência operacional sem CMT':(e.ambigua?'Horário ambíguo':'Sem evidência')), o.dmeE?dh(o.dmeE):'', chegou,
       o.ent&&o.entT?dh(o.entT):(o.fim?(o.fimSit||''):''), r.t, o.late?('Etapa '+ETAPAS[o.ph].n):'No prazo', o.late?d1(o.atraso):''];
   });
   gerarXlsx([{nome:'Expedicao',colunas:cols,linhas:linhas}]).then(dado=>baixar(dado,'Expedicao_'+(semAcento(FOCO||'TODAS').replace(/[^A-Z0-9]+/g,'_'))+'_'+dataArquivo()+'.xlsx'))
@@ -5118,14 +5159,20 @@ function textoRelatorioUnidade(){
   const p=periodoExpedicao();
   const pct=(a,b)=>b?pc(a,b):'0,0%';
   const tot=c.length;
-  const chegou=c.filter(x=>!!x.e.arr);
-  const A=chegou.filter(x=>x.o.dmeE && x.e.arr<=x.o.dmeE);
-  const nAt=chegou.length-A.length, nSem=tot-chegou.length;
+  const chegouCMT=c.filter(x=>!!x.e.arr);
+  const chegouSemCMT=c.filter(x=>!x.e.arr && !!x.e.arrOp);
+  const ambigua=c.filter(x=>!x.e.arr && !x.e.arrOp && !!x.e.ambigua);
+  const semEvidencia=c.filter(x=>!x.e.arr && !x.e.arrOp && !x.e.ambigua);
+  const chegou=chegouCMT.concat(chegouSemCMT);
+  const dataChegada=x=>dataChegadaEvidenciada(x.e);
+  const A=chegou.filter(x=>x.o.dmeE && dataChegada(x)<=x.o.dmeE);
+  const nAt=chegou.filter(x=>x.o.dmeE && dataChegada(x)>x.o.dmeE).length, nSem=semEvidencia.length;
+  const semPrazo=chegou.filter(x=>!x.o.dmeE).length;
   const aOK=A.filter(x=>x.o.ent && x.o.entT && x.o.dmeE && x.o.entT<=x.o.dmeE);
   const aFora=A.filter(x=>x.o.ent && !(x.o.entT && x.o.dmeE && x.o.entT<=x.o.dmeE));
   const aDev=A.filter(x=>!x.o.ent && x.o.devRem);
   const aAberto=A.filter(x=>!x.o.ent && !x.o.devRem);
-  const atrCheg=mediana(c.filter(x=>x.o.dmeE && x.e.arr && x.e.arr>x.o.dmeE).map(x=>(x.e.arr-x.o.dmeE)/86400000).filter(v=>v!=null));
+  const atrCheg=mediana(chegou.filter(x=>x.o.dmeE && dataChegada(x)>x.o.dmeE).map(x=>(dataChegada(x)-x.o.dmeE)/86400000).filter(v=>v!=null));
   const atrEnt=mediana(aFora.map(x=>((x.o.entT||x.o.fimT||0)-x.o.dmeE)/86400000).filter(v=>v!=null));
   const iso=d=>d?dbr(new Date(d).toISOString().slice(0,10)):'';
   const L=[];
@@ -5135,18 +5182,21 @@ function textoRelatorioUnidade(){
   L.push('Objetos expedidos para a unidade: '+nf(tot)+(c.length?(' ('+txtOrigens(c)+')'):'')+'.');
   L.push('');
   L.push('1. CHEGADA NA UNIDADE');
-  L.push('• '+nf(A.length)+' chegaram até a data máxima de entrega ('+pct(A.length,tot)+' dos expedidos).');
-  L.push('• '+nf(nAt)+' chegaram depois do prazo ('+pct(nAt,tot)+')'+(atrCheg!=null?(' · atraso mediano de '+d1(atrCheg)+' dia na chegada'):'')+'.');
-  L.push('• '+nf(nSem)+' não têm leitura na unidade depois da expedição.');
+  L.push('• '+nf(chegouCMT.length)+' têm chegada formal confirmada por CMT ('+pct(chegouCMT.length,tot)+' dos expedidos).');
+  L.push('• '+nf(chegouSemCMT.length)+' chegaram e tiveram tratamento operacional no destino, mas sem leitura CMT ('+pct(chegouSemCMT.length,tot)+').');
+  L.push('• '+nf(ambigua.length)+' têm leitura CMT com horário ambíguo ('+pct(ambigua.length,tot)+').');
+  L.push('• '+nf(nSem)+' não têm evidência de chegada no histórico consultado ('+pct(nSem,tot)+'); isso não prova isoladamente ausência física.');
+  L.push('• '+nf(A.length)+' chegaram até a data máxima ('+pct(A.length,tot)+') e '+nf(nAt)+' chegaram depois do prazo ('+pct(nAt,tot)+')'+(atrCheg!=null?(' · atraso mediano de '+d1(atrCheg)+' dia na chegada'):'')+'.');
+  if(semPrazo) L.push('• '+nf(semPrazo)+' objetos com chegada evidenciada não possuem data máxima de entrega para comparação.');
   L.push('');
-  L.push('2. RESULTADO DOS QUE CHEGARAM ATÉ O PRAZO');
+  L.push('2. RESULTADO DOS QUE CHEGARAM ATÉ O PRAZO (CMT OU EVIDÊNCIA OPERACIONAL)');
   L.push('• Entregues no prazo: '+nf(aOK.length)+' ('+pct(aOK.length,A.length)+').');
   L.push('• Entregues fora do prazo: '+nf(aFora.length)+' ('+pct(aFora.length,A.length)+')'+(atrEnt!=null?(' · atraso mediano de '+d1(atrEnt)+' dia depois do prazo'):'')+'.');
   L.push('• Devolvidos ao remetente: '+nf(aDev.length)+' ('+pct(aDev.length,A.length)+').');
   L.push('• Sem baixa: '+nf(aAberto.length)+' ('+pct(aAberto.length,A.length)+').');
   if(nAt){
-    const eAt=c.filter(x=>x.e.arr && !(x.o.dmeE&&x.e.arr<=x.o.dmeE) && x.o.ent).length;
-    L.push('• Dos '+nf(nAt)+' que chegaram atrasados: '+nf(eAt)+' já foram entregues e '+nf(c.filter(x=>x.e.arr && !(x.o.dmeE&&x.e.arr<=x.o.dmeE) && !x.o.fim).length)+' seguem sem baixa.');
+    const eAt=chegou.filter(x=>x.o.dmeE && dataChegada(x)>x.o.dmeE && x.o.ent).length;
+    L.push('• Dos '+nf(nAt)+' que chegaram atrasados: '+nf(eAt)+' já foram entregues e '+nf(chegou.filter(x=>x.o.dmeE && dataChegada(x)>x.o.dmeE && !x.o.fim).length)+' seguem sem baixa.');
   }
   L.push('');
   L.push('3. ONDE O PRAZO SE PERDEU (recorte atual)');
