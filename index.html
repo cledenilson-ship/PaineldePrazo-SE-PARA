@@ -1462,6 +1462,11 @@ body.recorte-on #secIntel{scroll-margin-top:172px}
 .tab-ctce tr.ctce-click{cursor:pointer}
 .tab-ctce tr.ctce-click:hover td{background:#f0f7fd}
 .tab-ctce td[data-sub]:hover{text-decoration:underline}
+.ctce-kpis .perda-card[role="button"]{cursor:pointer;transition:background .15s,border-color .15s}
+.ctce-kpis .perda-card[role="button"]:hover,.ctce-kpis .perda-card[role="button"]:focus-visible{background:#f0f7fd;border-color:#0b5aa5;outline:2px solid #0b5aa5;outline-offset:2px}
+.ctce-export{display:flex;flex-wrap:wrap;align-items:center;gap:9px;margin:10px 0}
+.ctce-export .mini{flex:1;min-width:200px}
+@media print{.ctce-export{display:none}}
 @media print{.tw.tw-ctce{overflow:visible}}
 </style>
 </head>
@@ -1893,8 +1898,9 @@ body.recorte-on #secIntel{scroll-margin-top:172px}
 </div>
 <div class="nota" id="notaTransferencias"></div>
 <h3 class="sub-h" id="navSubCTCE" style="margin-top:22px">Perdas no tratamento por centro de tratamento</h3>
-<p class="lead">Identifica em qual centro o objeto estava quando o prazo venceu, sem atribuir a perda ao CTCE apenas porque ele aparece em outra etapa do percurso. A reincidência considera expedições repetidas do mesmo objeto pelo mesmo centro para o mesmo destino sem evidência intermediária de chegada ao destino. <b>Clique em uma linha</b> para listar os objetos no Detalhamento; na tabela de reexpedições, o clique abre os eventos do objeto.</p>
+<p class="lead">Identifica em qual centro o objeto estava quando o prazo venceu, sem atribuir a perda ao CTCE apenas porque ele aparece em outra etapa do percurso. O indicador de expedições sem avanço considera o mesmo objeto, centro e destino, inclusive tentativas únicas ou finais sem leitura operacional posterior. Repetições exigem conferência do histórico. <b>Clique em um card ou em uma linha</b> para listar os objetos no Detalhamento; na tabela de reexpedições, o clique abre os eventos do objeto.</p>
 <div class="transf-grid" id="ctceResumo"></div>
+<div class="ctce-export"><button type="button" class="btn btn-report-alt" id="btnXlsxCTCE">⬇ Exportar CTCE e objetos (Excel)</button><span class="mini" id="ctceExportInfo" aria-live="polite">Inclui todas as linhas do recorte, não apenas as exibidas.</span></div>
 <div class="tw tw-ctce">
 <table class="tab-fase tab-ctce" id="tabPerdasCTCE">
 <thead><tr><th>Centro de tratamento</th><th class="tbnum">Objetos que venceram no tratamento</th><th class="tbnum">% das perdas no tratamento</th><th class="tbnum">Mediana de dias vencidos</th><th class="tbnum">Objetos com reexpedição sem avanço</th><th class="tbnum">Reexpedições sem avanço</th><th class="tbnum">Máx. expedições sem avanço do mesmo objeto</th></tr></thead>
@@ -1955,7 +1961,7 @@ body.recorte-on #secIntel{scroll-margin-top:172px}
 <p class="lead">Na visão <b>objetos</b> aparece um registro por objeto, com as horas de cada etapa. Na visão <b>histórico</b> aparecem todos os eventos, <b>do mais recente para o mais antigo</b>, inclusive ocorrências com o mesmo horário — é o percurso completo, sem eliminar eventos distintos. A coluna <b>Prazo no evento (macro)</b> compara a data e a hora do evento com a data máxima de entrega do objeto: tudo que aconteceu depois do prazo aparece como <b>Fora do prazo</b>, do primeiro evento vencido até a baixa final.</p>
 <div class="toolbar-exec" style="align-items:center;gap:10px">
 <div class="modo" id="modo"><button class="on" data-modo="obj">Objetos</button><button data-modo="evt">Histórico de eventos</button></div>
-<span class="objchip" id="objChip"><span id="objChipTxt"></span><button id="objChipX" title="Voltar">×</button></span>
+<span class="objchip" id="objChip"><span id="objChipTxt"></span><button id="objChipX" title="Voltar">×</button></span><button type="button" class="btn btn-report-alt" id="btnLimparDetalhe" hidden>Voltar a todos do recorte</button>
 <span style="flex:1"></span>
 <button class="btn-out" id="btnExportarCompleto">⭳ Exportar planilha</button>
 </div>
@@ -2802,7 +2808,7 @@ function filtroAtivo(){
 function aplicarInterno(){
   pagina=1;
   const de=F.de?ts(F.de.split('-').reverse().join('/')+' 00:00'):0;
-  const ate=F.ate?ts(F.ate.split('-').reverse().join('/')+' 23:59'):0;
+  const ate=F.ate?ts(F.ate.split('-').reverse().join('/')+' 23:59:59'):0;
   const rec=recorteExpedicao();
   const candidatos=F.busca?candidatosDaBusca(F.busca,OBJ):OBJ;
   const passa=(o,panorama,semDev)=>{
@@ -2853,7 +2859,7 @@ function aplicarInterno(){
 }
 function montarEventosVisiveis(somenteBusca=true){
   const eventos=[];
-  for(const o of (somenteBusca?(VIEW_TABELA||VIEW):VIEW)){
+  for(const o of (somenteBusca?(TABONLY?.tipo==='card'?TABONLY.lista:(VIEW_TABELA||VIEW)):VIEW)){
     const lista=o.evs||[];
     for(const e of lista){ if(!F.uni || e.uni===F.uni) eventos.push(e); }
   }
@@ -3386,7 +3392,7 @@ function dadosTransferencias(arr){
     porUni.forEach((v,uni)=>{let d=permanencias.get(uni);if(!d){d={uni,horas:[],ids:new Set(),intervalos:0};permanencias.set(uni,d);}d.horas.push(v.horas);d.ids.add(o.obj);d.intervalos+=v.intervalos;});
   }
   fluxos.forEach(d=>d.n=d.ids.size);
-  return {fluxos:Array.from(fluxos.values()).sort((a,b)=>b.n-a.n),permanencias:Array.from(permanencias.values()).sort((a,b)=>mediana(b.horas)-mediana(a.horas)),expedidas:expIds.size,confirmadas:confIds.size,semCmt:Array.from(expIds).filter(k=>!confIds.has(k)&&semCmtIds.has(k)&&!ambIds.has(k)).length,semChegada:Array.from(expIds).filter(k=>!confIds.has(k)&&!semCmtIds.has(k)&&!ambIds.has(k)).length,ambiguas:ambIds.size};
+  return {fluxos:Array.from(fluxos.values()).sort((a,b)=>b.n-a.n),permanencias:Array.from(permanencias.values()).sort((a,b)=>mediana(b.horas)-mediana(a.horas)),expedidas:expIds.size,confirmadas:confIds.size,semCmt:Array.from(expIds).filter(k=>!confIds.has(k)&&semCmtIds.has(k)&&!ambIds.has(k)).length,semChegada:Array.from(expIds).filter(k=>!confIds.has(k)&&!semCmtIds.has(k)&&!ambIds.has(k)).length,ambiguas:Array.from(expIds).filter(k=>!confIds.has(k)&&ambIds.has(k)).length};
 }
 function grupoSankey(u){
   // POSTAGEM e um no sintetico de etapa, nao uma unidade fisica.
@@ -3503,7 +3509,7 @@ function dadosPerdasCTCE(arr){
     const porDestino=new Map(); exps.forEach(x=>{if(!porDestino.has(x.dst))porDestino.set(x.dst,[]);porDestino.get(x.dst).push(x);});
     let totalSemAvanco=0, maxTent=0;
     porDestino.forEach((lista,dst)=>{
-      let semAvanco=0;
+      let semAvanco=0; const ocorrencias=[];
       for(let j=0;j<lista.length;j++){
         const atual=lista[j], prox=lista[j+1]||null;
         let avancou=false;
@@ -3515,19 +3521,21 @@ function dadosPerdasCTCE(arr){
           if(cod==='PO') continue;
           if(/^OBJETO\/UNITIZADOR (DESEMBARCADO|EXPEDIDO|EMBARCADO)/.test(sx) || ['CMT','RO','DO','PMT','OEC','BDE','BDI','BDR','LDI','IT','CMR','CAR'].includes(cod) || /ENTREGUE|SAIU PARA ENTREGA|DESTINATARIO|PASSAGEM INTERNA|BAIXA DE DISTRIBUICAO|TENTATIVA DE ENTREGA|AGUARDANDO RETIRADA/.test(sx)){avancou=true;break;}
         }
-        if(!avancou){semAvanco++;totalSemAvanco++;}
+        if(!avancou){semAvanco++;totalSemAvanco++;ocorrencias.push({t:atual.e.t,proxima:prox?prox.e.t:0});}
       }
       if(semAvanco>0){
         g.reexpIds.add(o.obj); g.reexpObjs.set(o.obj,o); g.reexpSemAvanco+=semAvanco;
         maxTent=Math.max(maxTent,semAvanco);
-        reincidencias.push({obj:o.obj,centro,dst,semAvanco,ultima:lista[lista.length-1].e.t,sit:o.sit||'',nExp:lista.length});
+        reincidencias.push({obj:o.obj,centro,dst,semAvanco,ultima:lista[lista.length-1].e.t,sit:o.sit||'',nExp:lista.length,ocorrencias});
       }
     });
-    g.maxSemAvanco=Math.max(g.maxSemAvanco,maxTent);
+    g.maxSemAvanco=Math.max(g.maxSemAvanco,totalSemAvanco);
   }
   const rows=Array.from(grupos.values()).map(g=>({...g,quantidade:g.ids.size,percentual:total?g.ids.size/total*100:0,medianaAtraso:mediana(g.atrasos)})).sort((a,b)=>b.quantidade-a.quantidade);
   reincidencias.sort((a,b)=>b.semAvanco-a.semAvanco || a.obj.localeCompare(b.obj));
-  return {rows,reincidencias,total,objetosReincidentes:new Set(reincidencias.map(x=>x.obj)).size,totalReexp:reincidencias.reduce((s,x)=>s+x.semAvanco,0),max:Math.max(0,...reincidencias.map(x=>x.semAvanco))};
+  const porObjeto=new Map();
+  reincidencias.forEach(x=>porObjeto.set(x.obj,(porObjeto.get(x.obj)||0)+x.semAvanco));
+  return {rows,reincidencias,total,objetosReincidentes:porObjeto.size,totalReexp:reincidencias.reduce((s,x)=>s+x.semAvanco,0),max:[...porObjeto.values()].reduce((m,n)=>Math.max(m,n),0),porObjeto};
 }
 function renderPerdasCTCE(arr){
   const D=CTCE_DADOS=memoArr('ctce',dadosPerdasCTCE,arr), tbody=$('tabPerdasCTCE')?.querySelector('tbody'), tb2=$('tabReexpCTCE')?.querySelector('tbody');
@@ -3536,12 +3544,56 @@ function renderPerdasCTCE(arr){
   $('ctceResumo').className='ctce-kpis';
   $('ctceResumo').innerHTML=[
     '<div class="perda-card"><h4>Objetos que venceram no tratamento</h4><div class="ctce-kpi-value">'+nf(D.total)+'</div><div class="perda-sub">Com centro de tratamento identificado no instante do vencimento</div></div>',
-    '<div class="perda-card"><h4>Objetos com reexpedição sem avanço</h4><div class="ctce-kpi-value">'+nf(D.objetosReincidentes)+'</div><div class="perda-sub">Mesmo objeto, mesmo centro e mesmo destino</div></div>',
+    '<div class="perda-card"><h4>Objetos com reexpedição sem avanço</h4><div class="ctce-kpi-value">'+nf(D.objetosReincidentes)+'</div><div class="perda-sub">Objetos únicos · centro e destino identificados</div></div>',
     '<div class="perda-card"><h4>Reexpedições sem evidência de avanço</h4><div class="ctce-kpi-value">'+nf(D.totalReexp)+'</div><div class="perda-sub">Máximo observado por objeto: '+nf(D.max)+'</div></div>'
   ].join('');
-  tbody.innerHTML=D.rows.length?D.rows.map(g=>'<tr class="ctce-click" data-ctce="'+esc(g.centro)+'" title="Clique para listar os objetos no Detalhamento"><td><b>'+esc(g.centro)+'</b></td><td class="tbnum">'+nf(g.quantidade)+'</td><td class="tbnum">'+g.percentual.toFixed(1).replace('.',',')+'%</td><td class="tbnum">'+(g.medianaAtraso==null?'—':d1(g.medianaAtraso)+' d')+'</td><td class="tbnum" data-sub="reexp" title="Clique para listar só os objetos com reexpedição sem avanço">'+nf(g.reexpIds.size)+'</td><td class="tbnum">'+nf(g.reexpSemAvanco)+'</td><td class="tbnum">'+nf(g.maxSemAvanco)+'</td></tr>').join(''):'<tr><td colspan="7">Nenhum objeto com prazo vencido durante o tratamento em centro identificado nesta seleção.</td></tr>';
+  const todos=D.rows.flatMap(g=>[...g.objs.values()]);
+  const comReexp=todos.filter(o=>D.porObjeto.has(o.obj));
+  const itens=[{lista:todos,titulo:'Venceram no tratamento'},{lista:comReexp,titulo:'Objetos com expedições sem evidência de avanço'},{lista:comReexp,titulo:'Expedições sem avanço: '+nf(D.totalReexp)+' ocorrências em '+nf(D.objetosReincidentes)+' objetos únicos'}];
+  [...$('ctceResumo').children].forEach((b,i)=>{
+    const item=itens[i]; b.tabIndex=0; b.setAttribute('role','button');
+    b.title='Abrir '+nf(item.lista.length)+' objetos no Detalhamento'; b.setAttribute('aria-label',b.querySelector('h4').textContent+' — '+b.querySelector('.ctce-kpi-value').textContent+'. Ver detalhamento');
+    const abrir=()=>abrirCardObjetos(item.lista,item.titulo);
+    b.onclick=abrir; b.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();abrir();}};
+  });
+  $('btnXlsxCTCE').disabled=!D.total;
+  $('ctceExportInfo').textContent=nf(D.total)+' objetos · '+nf(D.reincidencias.length)+' linhas objeto/centro/destino · '+nf(D.totalReexp)+' ocorrências. Exportação completa.'+(D.reincidencias.length>200?' A segunda tabela exibe até 200 linhas.':'');
+  tbody.innerHTML=D.rows.length?D.rows.map(g=>'<tr class="ctce-click" data-ctce="'+esc(g.centro)+'" title="Clique para listar os objetos no Detalhamento"><td><b>'+esc(g.centro)+'</b></td><td class="tbnum">'+nf(g.quantidade)+'</td><td class="tbnum">'+g.percentual.toFixed(1).replace('.',',')+'%</td><td class="tbnum">'+(g.medianaAtraso==null?'—':d1(g.medianaAtraso)+' d')+'</td><td class="tbnum" data-sub="reexp" title="Clique para listar só os objetos com reexpedição sem avanço">'+nf(g.reexpIds.size)+'</td><td class="tbnum" data-sub="reexp">'+nf(g.reexpSemAvanco)+'</td><td class="tbnum" data-sub="reexp">'+nf(g.maxSemAvanco)+'</td></tr>').join(''):'<tr><td colspan="7">Nenhum objeto com prazo vencido durante o tratamento em centro identificado nesta seleção.</td></tr>';
   tb2.innerHTML=D.reincidencias.length?D.reincidencias.slice(0,200).map(x=>'<tr class="ctce-click" data-ctce-obj="'+esc(x.obj)+'" title="Clique para ver os eventos do objeto"><td><b>'+esc(x.obj)+'</b></td><td>'+esc(x.centro)+'</td><td>'+esc(x.dst)+'</td><td class="tbnum">'+nf(x.semAvanco)+'</td><td>'+dh(x.ultima)+'</td><td>'+esc(x.sit||'Sem baixa final')+'</td></tr>').join(''):'<tr><td colspan="6">Nenhuma reexpedição sem evidência intermediária de avanço identificada nesta seleção.</td></tr>';
-  $('notaPerdasCTCE').innerHTML='<b>Critério de leitura:</b> foram considerados objetos cujo prazo venceu enquanto o último evento cronológico até a data máxima estava classificado como TRATAMENTO e localizado em um centro de tratamento. O percentual é a participação de cada centro no total dessas perdas. A mediana representa os dias entre o vencimento e a baixa final ou o corte da extração. Reexpedição sem avanço significa que, após uma expedição do centro para o mesmo destino, não foi localizado evento operacional no destino antes da próxima expedição equivalente (ou até o fim do histórico). Isso identifica ausência de evidência de avanço, não prova que o veículo não saiu ou que a carga não viajou. '+(top?'Maior volume nesta seleção: <b>'+esc(top.centro)+'</b>, com '+nf(top.quantidade)+' objetos.':'');
+  $('notaPerdasCTCE').innerHTML='<b>Critério de leitura:</b> foram considerados objetos cujo prazo venceu enquanto o último evento cronológico até a data máxima estava classificado como TRATAMENTO e localizado em um centro de tratamento. O percentual é a participação de cada centro no total dessas perdas. A mediana representa os dias entre o vencimento e a baixa final ou o corte da extração. Neste indicador, cada expedição sem avanço é aquela sem evento operacional no destino antes da próxima saída equivalente ou, na última/única tentativa, até o fim do histórico. O total conta ocorrências, não objetos únicos; nem toda ocorrência é uma reexpedição literal. Isso identifica ausência de evidência de avanço, não prova que o veículo não saiu ou que a carga não viajou. '+(top?'Maior volume nesta seleção: <b>'+esc(top.centro)+'</b>, com '+nf(top.quantidade)+' objetos.':'');
+}
+
+function abasCTCE(D,arr){
+  const porCodigo=new Map(arr.map(o=>[o.obj,o]));
+  const linhasObjetos=D.rows.flatMap(g=>[...g.objs.values()].map(o=>[
+    o.obj,g.centro,o.cat,dh(o.post),dh(o.dmeE),dh(o.evV?.t),o.evV?.cod||'',o.evV?.sit||'',o.opStage||'',o.respConfirmada?'Sim':'Não',
+    o.fim?'Sim':'Não',o.fim?dh(o.fimT):'',o.fimSit||'',o.late?Number(o.atraso.toFixed(2)):'',o.uni,o.sit,o.n,D.porObjeto.get(o.obj)||0
+  ]));
+  return [
+    {nome:'Recorte CTCE',colunas:['Indicador','Valor'],linhas:[
+      ['Período de expedição',periodoRelatorio(arr)],['Filtros',filtroAtivo()||'Nenhum'],['Referência histórica',dh(REF)],
+      ['Objetos no recorte',arr.length],['Objetos vencidos no tratamento',D.total],['Objetos com expedição sem avanço',D.objetosReincidentes],['Ocorrências sem avanço',D.totalReexp],['Máximo de ocorrências por objeto',D.max],
+      ['Critério','Mesmo objeto/centro/destino, sem leitura operacional até próxima expedição equivalente ou fim do histórico. Inclui tentativa única/final. Não comprova ausência física.']
+    ]},
+    {nome:'Centros de tratamento',colunas:['Centro','Objetos vencidos no tratamento','Participação (%)','Mediana atraso (dias)','Objetos com expedição sem avanço','Ocorrências sem avanço','Máximo por objeto'],linhas:D.rows.map(g=>[
+      g.centro,g.quantidade,Number(g.percentual.toFixed(2)),g.medianaAtraso==null?'':Number(g.medianaAtraso.toFixed(2)),g.reexpIds.size,g.reexpSemAvanco,g.maxSemAvanco
+    ])},
+    {nome:'Objetos vencidos CTCE',colunas:['Objeto','Centro no vencimento','Serviço','Postagem','Data máxima','Evento no vencimento','Código evento','Situação no vencimento','Etapa operacional','Responsabilidade confirmada','Baixa final','Data baixa','Tipo baixa','Atraso (dias)','Última unidade','Última situação','Eventos','Ocorrências sem avanço'],linhas:linhasObjetos},
+    {nome:'Expedições sem avanço',colunas:['Objeto','Centro expedidor','Destino','Expedições registradas na rota','Ocorrências sem avanço','Última expedição na rota','Situação na extração','Prazo','Atraso (dias)','Última unidade','Baixa final'],linhas:D.reincidencias.map(x=>{
+      const o=porCodigo.get(x.obj);return [x.obj,x.centro,x.dst,x.nExp,x.semAvanco,dh(x.ultima),x.sit,dh(o?.dmeE),o?.late?Number(o.atraso.toFixed(2)):'',o?.uni||'',o?.fim?'Sim':'Não'];
+    })},
+    {nome:'Ocorrências individuais',colunas:['Objeto','Centro expedidor','Destino','Expedição sem avanço','Próxima expedição equivalente','Limite de observação'],linhas:D.reincidencias.flatMap(x=>x.ocorrencias.map(e=>[x.obj,x.centro,x.dst,dh(e.t),e.proxima?dh(e.proxima):'',e.proxima?dh(e.proxima):dh(REF)]))}
+  ];
+}
+async function exportarCTCE(){
+  const botao=$('btnXlsxCTCE'), aviso=$('ctceExportInfo');
+  const arr=VIEW, D=memoArr('ctce',dadosPerdasCTCE,arr);
+  if(!D.total){alert('Nenhum objeto vencido em centro de tratamento no recorte.');return;}
+  botao.disabled=true; aviso.textContent='Gerando Excel com todos os objetos e ocorrências…';
+  try{const blob=await gerarXlsx(abasCTCE(D,arr)); baixar(blob,'Perdas_CTCE_SE_Para_'+dataArquivo()+'.xlsx');
+    aviso.textContent='Excel gerado: '+nf(D.total)+' objetos · '+nf(D.totalReexp)+' ocorrências sem avanço.';
+  }catch(e){console.error(e);aviso.textContent='Não foi possível gerar o Excel. Tente novamente.';}
+  finally{botao.disabled=!VIEW.length||!memoArr('ctce',dadosPerdasCTCE,VIEW).total;}
 }
 
 function renderTransferencias(arr){
@@ -3551,7 +3603,7 @@ function renderTransferencias(arr){
   $('grafTransferencias').innerHTML=fs.length?fs.map(x=>'<div class="transf-row" data-transf-from="'+esc(x.from)+'" data-transf-to="'+esc(x.to)+'" title="Clique para ver os objetos desta transferência"><div class="transf-label"><b>'+esc(x.from)+'</b><span>→</span><b>'+esc(x.to)+'</b></div><div class="transf-track"><i style="width:'+(x.n/maxF*100).toFixed(1)+'%"></i></div><div class="transf-value"><b>'+nf(x.n)+'</b><small>mediana '+horas(mediana(x.horas))+'</small></div></div>').join(''):'<div class="mini">Nenhuma transferência com chegada confirmada nesta seleção.</div>';
   $('grafPermanencia').innerHTML=ps.length?ps.map(x=>'<div class="transf-row" data-permuni="'+esc(x.uni)+'" title="Clique para ver os objetos com leituras consecutivas nesta unidade"><div class="transf-label"><b>'+esc(x.uni)+'</b><small>'+nf(x.ids.size)+' objetos</small></div><div class="transf-track"><i style="width:'+((mediana(x.horas)||0)/maxP*100).toFixed(1)+'%"></i></div><div class="transf-value"><b>'+horas(mediana(x.horas))+'</b><small>mediana acumulada</small></div></div>').join(''):'<div class="mini">Sem intervalos consecutivos na mesma unidade nesta seleção.</div>';
   $('tagTransf').textContent=nf(D.confirmadas)+' chegadas confirmadas';
-  $('notaTransferencias').innerHTML='<b>Leitura e limite:</b> foram identificadas '+nf(D.expedidas)+' expedições com destino informado; '+nf(D.confirmadas)+' tiveram leitura CMT de desembarque posterior na unidade de destino; '+nf(D.semCmt)+' têm evidência de tratamento no destino, mas sem CMT; e '+nf(D.semChegada)+' não têm evidência operacional de chegada localizada no histórico. '+nf(D.ambiguas)+' transferências tiveram empate de horário e ficaram sem confirmação. O tempo de transferência é calculado entre a leitura de expedição e a leitura CMT posterior na unidade de destino. O tempo na unidade soma somente intervalos entre eventos consecutivos com o mesmo nome de unidade. <b>Isso não prova permanência física contínua</b> e não atribui automaticamente responsabilidade: para concluir a responsabilidade no vencimento, é necessário confrontar a sequência com a data máxima e os eventos de saída/recebimento.';
+  $('notaTransferencias').innerHTML='<b>Leitura e limite:</b> foram identificadas '+nf(D.expedidas)+' combinações únicas objeto/origem/destino; '+nf(D.confirmadas)+' tiveram leitura CMT de desembarque posterior na unidade de destino; '+nf(D.semCmt)+' têm evidência de tratamento no destino, mas sem CMT; e '+nf(D.semChegada)+' não têm evidência operacional de chegada localizada no histórico. '+nf(D.ambiguas)+' transferências tiveram empate de horário e ficaram sem confirmação. O tempo de transferência é calculado entre a leitura de expedição e a leitura CMT posterior na unidade de destino. O tempo na unidade soma somente intervalos entre eventos consecutivos com o mesmo nome de unidade. <b>Isso não prova permanência física contínua</b> e não atribui automaticamente responsabilidade: para concluir a responsabilidade no vencimento, é necessário confrontar a sequência com a data máxima e os eventos de saída/recebimento.';
 }
 
 /* ============================================================
@@ -3779,10 +3831,11 @@ function renderTabela(){
       '<td data-l="Prazo no evento (macro)">'+(e.macro===null?'<span class="pill p-sit">Sem informação</span>':(e.macro?'<span class="pill p-fora">Fora do prazo</span>':'<span class="pill p-ok">Dentro do prazo</span>'))+'</td></tr>').join('')
       : '<tr><td colspan="8" style="text-align:center;padding:26px;color:#6b7d94">Nenhum evento com os filtros atuais.</td></tr>';
   }
+  $('btnLimparDetalhe').hidden=!TABONLY;
   $('pagerInfo').textContent = total? ('Mostrando '+(ini+1)+'–'+Math.min(ini+PORPAG,total)+' de '+nf(total)+' '+(MODO==='obj'?'objetos':'eventos')) : '0 registros';
   $('pgPrev').disabled = pagina<=1;
   $('pgNext').disabled = pagina>=paginas;
-  $('tagTotal').textContent = (MODO==='obj'? nf(arr.length)+' objetos' : nf(arr.length)+' eventos') + (MODO==='obj'&&TABONLY? ' · '+(TABONLY.tipo==='card'?TABONLY.titulo:TABONLY.tipo==='exp'?('expedição do CTCE'+(FOCO?' para '+FOCO:'')):(TABONLY.tipo==='resp'?('sem baixa parado em '+TABONLY.uni):(TABONLY.tipo==='atraso'?('vencido e parado em '+TABONLY.uni):(TABONLY.tipo==='cmp'?('expedido para '+TABONLY.uni):('perdeu o prazo em '+TABONLY.uni))))) : '');
+  $('tagTotal').textContent = (MODO==='obj'? nf(arr.length)+' objetos' : nf(arr.length)+' eventos') + (TABONLY&&(MODO==='obj'||TABONLY.tipo==='card')? ' · '+(TABONLY.tipo==='card'?TABONLY.titulo:TABONLY.tipo==='exp'?('expedição do CTCE'+(FOCO?' para '+FOCO:'')):(TABONLY.tipo==='resp'?('sem baixa parado em '+TABONLY.uni):(TABONLY.tipo==='atraso'?('vencido e parado em '+TABONLY.uni):(TABONLY.tipo==='cmp'?('expedido para '+TABONLY.uni):('perdeu o prazo em '+TABONLY.uni))))) : '');
   $('objChip').className='objchip'+(OBJF?' on':'');
   if(OBJF) $('objChipTxt').textContent='Objeto '+OBJF;
 }
@@ -3790,6 +3843,61 @@ function renderTabela(){
 /* ============================================================
    RELATORIO
    ============================================================ */
+function periodoRelatorio(arr){
+  const rec=recorteExpedicao(), de=$('expDe')?.value||'', ate=$('expAte')?.value||'';
+  if(rec.periodo) return (de?brDia(de):(rec.de?dbr(rec.de):'início'))+' a '+(ate?brDia(ate):(rec.ate?dbr(rec.ate):'fim'));
+  if(de||ate) return (de?brDia(de):'início')+' a '+(ate?brDia(ate):'fim')+' (todo o período de expedição)';
+  // Sem datas escolhidas, não usar o primeiro evento de rastreamento de toda a base.
+  let min=0,max=0;
+  for(const o of arr) for(const e of (o.exps||[])) if(e.t){if(!min||e.t<min)min=e.t;if(e.t>max)max=e.t;}
+  return min?dbr(min)+' a '+dbr(max)+' (expedições do recorte, sem filtro de data)':'Todo o período (sem filtro de expedição)';
+}
+function contarPor(lista,fn){
+  const m=new Map();for(const o of lista){const k=fn(o)||'Não informado';m.set(k,(m.get(k)||0)+1);}return [...m].sort((a,b)=>b[1]-a[1]||String(a[0]).localeCompare(String(b[0]),'pt-BR'));
+}
+function linhasPerfilRelatorio(arr){
+  const R=resumo(arr), late=arr.filter(o=>o.late), pend=arr.filter(o=>!o.fim), pendLate=pend.filter(o=>o.late), L=[];
+  const comPrazo=arr.filter(o=>!!o.dmeE), entPrazo=arr.filter(o=>o.ent&&o.dmeE);
+  const nForaEnt=entPrazo.filter(o=>o.late).length;
+  L.push('• Entregas com prazo informado: '+nf(entPrazo.length)+'; no prazo: '+nf(R.ok)+' ('+pc(R.ok,entPrazo.length)+'); fora do prazo: '+nf(nForaEnt)+' ('+pc(nForaEnt,entPrazo.length)+'). Entregues sem prazo: '+nf(R.ent-entPrazo.length)+'.');
+  L.push('• Perdas históricas: '+nf(late.filter(o=>o.fim).length)+' com baixa final; '+nf(pendLate.length)+' sem baixa. Objetos sem prazo informado: '+nf(arr.length-comPrazo.length)+'.');
+  const porServ=new Map();
+  for(const o of arr){const k=o.cat||'Não informado';let x=porServ.get(k);if(!x){x={n:0,l:0,p:0,e:0,ok:0};porServ.set(k,x);}x.n++;if(o.late)x.l++;if(!o.fim)x.p++;if(o.ent&&o.dmeE){x.e++;if(!o.late)x.ok++;}}
+  L.push('• Desempenho por serviço (volume | perdas % do próprio serviço | pendentes | entregas no prazo com DME):');
+  [...porServ].sort((a,b)=>b[1].n-a[1].n).forEach(([k,x])=>L.push('   – '+k+': '+nf(x.n)+' objetos | '+nf(x.l)+' vencidos ('+pc(x.l,x.n)+') | '+nf(x.p)+' sem baixa | '+nf(x.ok)+'/'+nf(x.e)+' ('+(x.e?pc(x.ok,x.e):'sem base')+').'));
+  L.push('• Abrangência: '+(contarPor(arr,o=>o.abrang).map(([k,n])=>k+' '+nf(n)+' ('+pc(n,R.obj)+')').join(' | ')||'sem dados')+'.');
+  L.push('• Situações na extração (top 12):');
+  contarPor(arr,o=>o.sit).slice(0,12).forEach(([k,n])=>L.push('   – '+k+': '+nf(n)+' ('+pc(n,R.obj)+')'));
+  L.push('• Distribuição do atraso histórico (todos os vencidos):');
+  const faixas=[['Até 1 dia',o=>o.atraso<=1],['Mais de 1 até 3 dias',o=>o.atraso>1&&o.atraso<=3],['Mais de 3 até 7 dias',o=>o.atraso>3&&o.atraso<=7],['Mais de 7 dias',o=>o.atraso>7]];
+  faixas.forEach(([k,fn])=>{const l=late.filter(fn);L.push('   – '+k+': '+nf(l.length)+' ('+pc(l.length,late.length)+'), '+nf(l.filter(o=>!o.fim).length)+' sem baixa.');});
+  const r=pend.map(o=>({o,r:respDe(o)})), confirmados=r.filter(x=>x.r.confirmada&&!x.r.enc), transito=r.filter(x=>x.r.enc), nao=r.filter(x=>!x.r.confirmada&&!x.r.enc);
+  L.push('• Localização das pendências na referência da extração: '+nf(confirmados.length)+' com recebimento comprovado; '+nf(transito.length)+' encaminhadas sem confirmação posterior; '+nf(nao.length)+' sem recebimento comprovado.');
+  contarPor(confirmados.filter(x=>x.o.late),x=>x.r.u).slice(0,10).forEach(([k,n])=>L.push('   – '+k+': '+nf(n)+' pendências vencidas com recebimento comprovado.'));
+  const dias=new Map();
+  for(const o of entPrazo){const k=diaISO(o.entT||o.fimT);let x=dias.get(k);if(!x){x={n:0,ok:0};dias.set(k,x);}x.n++;if(!o.late)x.ok++;}
+  if(dias.size){L.push('• Entregas com prazo por data da baixa (últimos 15 dias com registros, não necessariamente consecutivos):');[...dias].sort((a,b)=>a[0].localeCompare(b[0])).slice(-15).forEach(([k,x])=>L.push('   – '+brDia(k)+': '+nf(x.n)+' entregas | '+nf(x.ok)+' no prazo | '+nf(x.n-x.ok)+' fora | '+pc(x.ok,x.n)+' no prazo.'));}
+  const dev=arr.filter(o=>o.dev);
+  L.push('• Falhas/devoluções identificadas: '+nf(dev.length)+' objetos; '+nf(dev.filter(o=>o.dev==='unidade').length)+' com última leitura fora do CTCE; '+nf(dev.filter(o=>o.dev==='ctce').length)+' com retorno confirmado ao CTCE; '+nf(dev.filter(o=>o.dev==='remetente').length)+' encerrados ao remetente.');
+  contarPor(dev,o=>o.dmot).slice(0,8).forEach(([k,n])=>L.push('   – '+k+': '+nf(n)+' objetos.'));
+  L.push('• Qualidade: '+nf(arr.filter(o=>o.n===1).length)+' históricos com evento único; '+nf(arr.reduce((n,o)=>n+o.evs.filter(e=>!e.uni).length,0))+' eventos sem unidade; '+nf(arr.filter(o=>o.evVAmbiguo).length)+' objetos com vencimento ambíguo; '+nf(arr.reduce((n,o)=>n+(o.baixasCanceladas||0),0))+' baixas canceladas por estorno.');
+  const ciclos=arr.filter(o=>{const seq=[];for(const e of o.evs){const u=uniKey(e.uni);if(u&&seq[seq.length-1]!==u)seq.push(u);}return new Set(seq).size<seq.length;});
+  L.push('• Reincidência de passagem (leituras em uma unidade após passagem por outra): '+nf(ciclos.length)+' objetos ('+pc(ciclos.length,arr.length)+'), '+nf(ciclos.filter(o=>o.late).length)+' vencidos; não equivale necessariamente a retrabalho físico.');
+  if(pendLate.length){L.push('• Última cidade registrada nas pendências vencidas (top 8, não comprova posição física):');contarPor(pendLate,o=>cidKey(o.evs[o.evs.length-1]?.cid)).slice(0,8).forEach(([k,n])=>L.push('   – '+k+': '+nf(n)+' objetos ('+pc(n,pendLate.length)+')'));}
+  if(pendLate.length){L.push('• Prioridade de conferência (até 15 pendências com maior atraso histórico):');pendLate.slice().sort((a,b)=>b.atraso-a.atraso).slice(0,15).forEach(o=>{const r=respDe(o);L.push('   – '+o.obj+' | '+o.cat+' | '+d1(o.atraso)+' d | prazo '+dbr(o.dmeE)+' | '+(r.enc?'encaminhado a '+r.para:r.confirmada?r.u:'sem recebimento comprovado')+' | último evento '+dh(o.last)+' | '+o.sit);});}
+  return L;
+}
+function linhasCTCERelatorio(D){
+  const L=[];
+  L.push('• '+nf(D.total)+' objetos com centro de tratamento identificado no vencimento; '+nf(D.objetosReincidentes)+' com expedição sem avanço ('+pc(D.objetosReincidentes,D.total)+' das perdas no tratamento); '+nf(D.totalReexp)+' ocorrências, máximo de '+nf(D.max)+' por objeto.');
+  const porRota=new Map();for(const x of D.reincidencias){const k=x.centro+' → '+x.dst;let v=porRota.get(k);if(!v){v={ids:new Set(),n:0};porRota.set(k,v);}v.ids.add(x.obj);v.n+=x.semAvanco;}
+  if(D.rows.length) L.push('• Por centro (inclui todas as unidades):');
+  D.rows.forEach(g=>L.push('   – '+g.centro+': '+nf(g.quantidade)+' vencidos ('+pc(g.quantidade,D.total)+'), '+nf([...g.objs.values()].filter(o=>!o.fim).length)+' sem baixa, '+nf(g.reexpIds.size)+' objetos com '+nf(g.reexpSemAvanco)+' ocorrências; mediana de atraso '+(g.medianaAtraso==null?'—':d1(g.medianaAtraso)+' d')+'.'));
+  if(porRota.size){L.push('• Rotas com maior volume de ocorrências (até 10):');[...porRota].sort((a,b)=>b[1].n-a[1].n).slice(0,10).forEach(([k,v])=>L.push('   – '+k+': '+nf(v.n)+' ocorrências em '+nf(v.ids.size)+' objetos.'));}
+  if(D.reincidencias.length){L.push('• Objetos/rotas para apuração (até 10; exportação CTCE contém todos):');D.reincidencias.slice(0,10).forEach(x=>L.push('   – '+x.obj+' | '+x.centro+' → '+x.dst+' | '+nf(x.semAvanco)+' sem avanço de '+nf(x.nExp)+' expedições | última '+dh(x.ultima)+' | '+x.sit));}
+  L.push('• O critério inclui uma expedição única/final sem leitura operacional posterior; ausência de evidência não comprova reexpedição literal, ausência física ou responsabilidade. Conferir eventos no Detalhamento.');
+  return L;
+}
 function textoRelatorio(arr){
   const R=resumo(arr), Fs=porFase(arr), totalLate=R.late||1;
   const totalUnLate=arr.filter(o=>o.late && !o.fim).length||1;
@@ -3818,17 +3926,19 @@ function textoRelatorio(arr){
   const L=[];
   L.push('PAINEL DE PRAZO — MONITOR EXECUTIVO');
   L.push('Superintendência Estadual do Pará · GERAE | GEOPE');
-  L.push('Período dos eventos: '+dbr(DATAMIN)+' a '+dh(REF));
+  L.push('Período filtrado (expedição): '+periodoRelatorio(arr));
+  if(F.de||F.ate) L.push('Filtro adicional por postagem: '+(F.de?brDia(F.de):'início')+' a '+(F.ate?brDia(F.ate):'fim'));
+  L.push('Referência da extração: '+dh(REF)+' (histórico dos objetos do recorte, inclusive eventos anteriores à expedição).');
   L.push('Perdas históricas: referência no último evento da extração. Vencendo agora: relógio do computador.');
   L.push('Entregues sem prazo informado: '+nf(arr.filter(o=>o.ent&&!o.dmeE).length)+'. Não entram como entregues no prazo.');
   L.push('Base analisada: '+nf(R.ev)+' eventos · '+nf(R.obj)+' objetos'+(filtroAtivo()?' · filtros: '+filtroAtivo():'')+'.');
   L.push('');
   L.push('1. LEITURA EXECUTIVA');
   L.push('• '+nf(R.obj)+' objetos monitorados: '+nf(R.fim)+' com baixa final ('+nf(R.ent)+' entregues, '+nf(R.distribuido)+' distribuídos e '+nf(R.devRem)+' distribuídos ao remetente) e '+nf(R.pend)+' sem baixa.');
-  L.push('• '+nf(R.late)+' objetos perderam o prazo ('+pc(R.late,R.obj)+' da base). Entre as entregas concluídas, '+nf(R.ok)+' foram entregues no prazo ('+pc(R.ok,R.ent)+' das entregas).');
+  L.push('• '+nf(R.late)+' objetos perderam o prazo ('+pc(R.late,R.obj)+' da base). Entre todas as entregas concluídas, '+nf(R.ok)+' foram entregues no prazo ('+pc(R.ok,R.ent)+' das entregas); considerando somente as entregas com DME conhecida, '+pc(R.ok,arr.filter(o=>o.ent&&o.dmeE).length)+'.');
   if(atrMed!=null) L.push('• O atraso mediano entre os vencidos é de '+d1(atrMed)+' dia, com média de '+d1(atrM)+' dias.');
   if(topTempo) L.push('• O trecho que mais consome tempo na mediana é '+topTempo.nome+' ('+horas(topTempo.v)+').');
-  if(topUn[0]) L.push('• A unidade com maior volume de prazo vencido ainda com maior concentração de registros pendentes é '+topUn[0].nome+' com '+nf(topUn[0].n)+' objetos ('+pc(topUn[0].n,totalUnLate)+' das pendências vencidas abertas).');
+  if(topUn[0]) L.push('• A maior concentração de pendências vencidas com responsabilidade confirmada no vencimento é '+topUn[0].nome+' com '+nf(topUn[0].n)+' objetos ('+pc(topUn[0].n,totalUnLate)+' das pendências vencidas abertas).');
   L.push('');
   L.push('2. GARGALOS E PERDAS POR ETAPA');
   [['A','Postagem → chegada ao CTCE','A2'],['B','Dentro do CTCE','B'],['C','CTCE → unidade de entrega','C'],['D','Na unidade de entrega','D']].forEach(x=>{
@@ -3836,7 +3946,7 @@ function textoRelatorio(arr){
     L.push('• '+x[1]+': '+nf(lista.length)+' objetos ('+pc(lista.length,totalLate)+')'+(med!=null?' · tempo típico associado: '+horas(med):''));
   });
   if(folgaB!=null) L.push('• Quando o objeto vence dentro do CTCE, ele chega ao centro com apenas '+horas(folgaB)+' de prazo restante na mediana.');
-  L.push('• Etapas 1 e 2 somadas respondem por '+nf(Fs.A.length+Fs.B.length)+' objetos ('+pc(Fs.A.length+Fs.B.length,totalLate)+'), mostrando que a maior parte da perda acontece antes da saída do centro ou ainda no seu processamento.');
+  L.push('• Etapas 1 e 2 somadas: '+nf(Fs.A.length+Fs.B.length)+' objetos ('+pc(Fs.A.length+Fs.B.length,totalLate)+') das perdas; '+(Fs.A.length+Fs.B.length>R.late/2?'mais da metade':'até metade')+' do total.');
   L.push('');
   const opCont=new Map(OPSTAGE_ORDER.map(x=>[x[0],0])); arr.filter(o=>o.late).forEach(o=>{const k=o.opStage||'NÃO DETERMINADA'; opCont.set(k,(opCont.get(k)||0)+1);});
   const opLista=Array.from(opCont.entries()).filter(x=>x[1]>0).sort((a,b)=>b[1]-a[1]);
@@ -3848,15 +3958,10 @@ function textoRelatorio(arr){
   L.push('• A etapa descreve a natureza do último registro; não prova que o objeto permaneceu naquela unidade até o vencimento. Lacunas de leitura exigem validação no Detalhamento.');
   L.push('');
   L.push('4. PERDAS NO TRATAMENTO POR CENTRO DE TRATAMENTO');
-  if(dCT.rows.length){
-    L.push('• '+nf(dCT.total)+' objetos venceram no tratamento, com centro identificado no instante do vencimento.');
-    dCT.rows.slice(0,5).forEach((g,i)=>L.push((i+1)+'. '+g.centro+' — '+nf(g.quantidade)+' objetos ('+g.percentual.toFixed(1).replace('.',',')+'% das perdas no tratamento)'+(g.medianaAtraso!=null?' · mediana de '+d1(g.medianaAtraso)+' dia(s) vencidos':'')+(g.reexpIds.size?' · '+nf(g.reexpIds.size)+' com reexpedição sem avanço':'')+'.'));
-    L.push('• Reexpedições sem evidência de avanço: '+nf(dCT.totalReexp)+' em '+nf(dCT.objetosReincidentes)+' objetos (máximo por objeto: '+nf(dCT.max)+').');
-  } else L.push('• Nenhum objeto venceu em centro de tratamento no recorte atual.');
-  L.push('• O centro em que o prazo venceu não comprova, sozinho, responsabilidade pela perda; conferir o histórico no Detalhamento.');
+  L.push(...linhasCTCERelatorio(dCT));
   L.push('');
   L.push('5. TRANSFERÊNCIAS E TEMPO OBSERVADO NA MESMA UNIDADE');
-  L.push('• '+nf(dTr.expedidas)+' expedições com destino informado: '+nf(dTr.confirmadas)+' com chegada confirmada por CMT, '+nf(dTr.semCmt)+' com evidência de tratamento no destino sem CMT e '+nf(dTr.semChegada)+' sem evidência de chegada.');
+  L.push('• '+nf(dTr.expedidas)+' combinações únicas objeto/origem/destino: '+nf(dTr.confirmadas)+' com chegada confirmada por CMT, '+nf(dTr.semCmt)+' com evidência operacional sem CMT, '+nf(dTr.semChegada)+' sem evidência de chegada e '+nf(dTr.ambiguas)+' com horário ambíguo sem confirmação.');
   dTr.fluxos.filter(x=>x.horas.length).slice(0,5).forEach((x,i)=>L.push((i+1)+'. '+x.from+' → '+x.to+' — '+nf(x.n)+' objetos · mediana de '+horas(mediana(x.horas))+' entre saída e chegada'));
   const permTop=dTr.permanencias.filter(x=>x.horas.length).slice(0,5);
   if(permTop.length){ L.push('• Maior tempo observado na mesma unidade (mediana entre leituras consecutivas):'); permTop.forEach(x=>L.push('   – '+x.uni+': '+horas(mediana(x.horas))+' ('+nf(x.ids.size)+' objetos)')); }
@@ -3866,7 +3971,7 @@ function textoRelatorio(arr){
   if(topUn.length){
     topUn.forEach((x,i)=>{
       const fases=Object.keys(x.fases).sort().map(p=>'etapa '+ETAPAS[p].n).join(' / ');
-      L.push((i+1)+'. '+x.nome+' — '+nf(x.n)+' objetos ('+pc(x.n,totalLate)+'), concentração em '+fases+'.');
+      L.push((i+1)+'. '+x.nome+' — '+nf(x.n)+' objetos ('+pc(x.n,totalUnLate)+' das pendências vencidas), concentração em '+fases+'.');
     });
   } else L.push('• Não há unidades com perda de prazo no recorte atual.');
   L.push('');
@@ -3875,8 +3980,8 @@ function textoRelatorio(arr){
   else L.push('• Sem intervalos relevantes no recorte atual.');
   L.push('');
   L.push('8. SEM BAIXA E RISCO IMEDIATO');
-  L.push('• '+nf(R.pend)+' objetos ainda estão sem baixa final de entrega.');
-  L.push('• '+nf(vAt.length)+' já estão vencidos e seguem sem baixa; '+nf(vH.length)+' vencem hoje e '+nf(vA.length)+' vencem amanhã, conforme a data do computador.');
+  L.push('• '+nf(R.pend)+' objetos estão sem baixa final válida na extração; '+nf(pend.filter(o=>o.late).length)+' vencidos na referência histórica.');
+  L.push('• Pela data do computador ('+brDia(hj)+'), '+nf(vAt.length)+' dos objetos sem baixa na extração já passaram do prazo; '+nf(vH.length)+' vencem hoje e '+nf(vA.length)+' amanhã. Atualizar a base antes de tratar como estoque atual.');
   if(vH.length) L.push('• Vencem hoje ('+brDia(hj)+'): '+nf(vH.length)+' — '+etapasDe(vH)+'.');
   if(vA.length) L.push('• Vencem amanhã ('+brDia(am)+'): '+nf(vA.length)+' — '+etapasDe(vA)+'.');
   if(vAt.length) L.push('• Já venceram e seguem sem baixa: '+nf(vAt.length)+' — '+etapasDe(vAt)+'.');
@@ -3893,22 +3998,25 @@ function textoRelatorio(arr){
   L.push('11. QUALIDADE DOS REGISTROS E CONFIRMAÇÕES');
   L.push('• '+nf(arr.filter(o=>o.ctceBlocos>1).length)+' objetos com múltiplos blocos de leituras em centros de tratamento. Não somar os intervalos entre blocos como permanência no CTCE.');
   L.push('• '+nf(arr.filter(o=>o.conflitoBaixa).length)+' objetos com baixa e evento operacional diferente no mesmo minuto, necessitando conferência manual de precedência.');
-  L.push('• '+nf(arr.filter(o=>o.retornoCTCEConfirmado).length)+' retornos ao CTCE confirmados por evento posterior a insucesso ou aguardando retirada.');
+  L.push('• '+nf(arr.filter(o=>o.retornoCTCEConfirmado).length)+' objetos com retorno ao CTCE confirmado por evento posterior a insucesso ou aguardando retirada.');
   L.push('• O local registrado no vencimento não comprova responsabilidade pela perda de prazo; validar os tempos de trânsito, tratamento e distribuição.');
   L.push('');
-  L.push('12. PONTOS PARA DISCUSSÃO EM REUNIÃO');
+  L.push('12. PERFIL, DESEMPENHO, ESTOQUE E QUALIDADE DO RECORTE');
+  L.push(...linhasPerfilRelatorio(arr));
+  L.push('');
+  L.push('13. PONTOS PARA DISCUSSÃO EM REUNIÃO');
   L.push('• Acompanhar diariamente os objetos sem baixa já vencidos, priorizando as unidades com maior estoque parado.');
   L.push('• Medir o intervalo entre expedição da origem e primeira leitura no CTCE, distinguindo tempo documentado e períodos sem informação.');
-  L.push('• Avaliar a malha entre CTCE e unidades de destino quando a etapa 3 aparecer acima da média, bem como a fila interna das unidades quando a etapa 4 crescer.');
+  L.push('• Avaliar a malha entre CTCE e unidades de destino: '+nf(Fs.C.length)+' perdas na etapa 3; revisar a fila interna das unidades: '+nf(Fs.D.length)+' perdas na etapa 4.');
   if(dCT.objetosReincidentes) L.push('• Verificar no Detalhamento os '+nf(dCT.objetosReincidentes)+' objetos com reexpedição sem avanço e a causa das saídas repetidas para o mesmo destino.');
   if(opLista[0]) L.push('• A etapa operacional mais frequente no vencimento é '+opLista[0][0]+' ('+pc(opLista[0][1],totalLate)+' das perdas): definir responsável e meta de redução.');
   L.push('• Tratar separadamente os serviços mais afetados e as unidades recorrentes para plano de ação com responsáveis e prazo.');
   L.push('');
-  L.push('13. CONCLUSÃO');
+  L.push('14. CONCLUSÃO');
   const pior=topUn.length?topUn[0]:null;
-  L.push('O painel indica que a perda de prazo não se concentra em um único ponto: ela combina trânsito até o CTCE, processamento no centro e retenção na ponta.'+
+  L.push(R.late?('O recorte registra '+nf(R.late)+' perdas de prazo; as etapas e unidades listadas apontam onde investigar os registros e fluxos.'+
     (pior?(' Na sequência, '+pior.nome+' concentra '+nf(pior.n)+' objetos vencidos, o maior volume da base.'):'')+
-    ' Na ponta, as unidades de entrega respondem por '+nf(Fs.D.length)+' casos, dos quais '+nf(Fs.D.filter(o=>o.ret).length)+' seguem aguardando retirada pelo destinatário.');
+    ' Na etapa de unidade de entrega, há '+nf(Fs.D.length)+' casos, dos quais '+nf(Fs.D.filter(o=>o.ret).length)+' seguem aguardando retirada pelo destinatário.'):'Não foram identificadas perdas de prazo no recorte.');
   if(opLista[0]) L.push('Pela leitura operacional do vencimento, '+opLista[0][0]+' concentra '+nf(opLista[0][1])+' objetos vencidos ('+pc(opLista[0][1],totalLate)+').');
   L.push('O valor gerencial do relatório está em mostrar onde o tempo se acumula, quais unidades concentram maior impacto e quais objetos exigem atuação imediata.');
   L.push('');
@@ -4575,7 +4683,7 @@ function renderVazio(porFiltro){
   const semBase=!OBJ.length;
   COHORT=[];COHORT_IDS=new Set();LINHAS_EXP_UNIDADE=[];
   if($('tagTabExp')) $('tagTabExp').textContent='0 objetos';
-  if($('textoUnidade')) $('textoUnidade').value='Sem objetos no recorte atual.';
+  if($('textoUnidade')) $('textoUnidade').value=textoRelatorioUnidade();
   ['uniKpis','uniFluxo'].forEach(id=>{ const e=$(id); if(e){ e.innerHTML=''; e.style.display='none'; } });
   if($('uniResp')) $('uniResp').style.display='none';
   if($('uniRank')) $('uniRank').innerHTML='<div class="mini">Sem perdas no recorte atual.</div>';
@@ -4627,14 +4735,17 @@ function renderVazio(porFiltro){
   if($('notaTransferencias')) $('notaTransferencias').textContent=msg;
   if($('tagTransf')) $('tagTransf').textContent='sem dados';
   if($('tagSankeyPostagem')) $('tagSankeyPostagem').textContent='POSTAGEM → CTCE: — · chegada CMT confirmada';
+  renderPerdasCTCE(VIEW);
+  if($('grafSankey')) $('grafSankey').innerHTML='<div class="mini">'+esc(msg)+'</div>';
   ['tabTempo','tabResp'].forEach(id=>{
     const t=$(id); if(t) t.querySelector('tbody').innerHTML='<tr><td colspan="6" style="text-align:center;padding:22px;color:#6b7d94">'+msg+'</td></tr>';
   });
-  if($('textoRelatorio')) $('textoRelatorio').value='';
+  if($('textoRelatorio')) $('textoRelatorio').value=textoRelatorio(VIEW);
   if($('relAviso')) $('relAviso').textContent=msg;
   ['tbodyObj','tbodyEvt'].forEach(id=>{
     if($(id)) $(id).innerHTML='<tr><td colspan="'+(id==='tbodyEvt'?8:10)+'" style="text-align:center;padding:22px;color:#6b7d94">'+msg+'</td></tr>';
   });
+  if($('btnLimparDetalhe')) $('btnLimparDetalhe').hidden=true;
   if($('pagerInfo')) $('pagerInfo').textContent='0 registros';
   if($('pgPrev')) $('pgPrev').disabled=true;
   if($('pgNext')) $('pgNext').disabled=true;
@@ -4956,10 +5067,7 @@ function periodoPadrao(){
   PER_PADRAO={mn:mn,mx:mx};
   return PER_PADRAO;
 }
-function dataInput(t){
-  const d=new Date(t), p2=n=>String(n).padStart(2,'0');
-  return d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate());
-}
+function dataInput(t){ return diaISO(t); }
 function preencherPeriodo(){
   const de=$('expDe'), ate=$('expAte'); if(!de||!ate) return;
   if(de.value && ate.value) return;
@@ -4988,7 +5096,7 @@ function preencherFoco(){
 function periodoExpedicao(){
   const deEl=$('expDe'), ateEl=$('expAte');
   const de=deEl&&deEl.value?ts(deEl.value.split('-').reverse().join('/')+' 00:00'):0;
-  const ate=ateEl&&ateEl.value?ts(ateEl.value.split('-').reverse().join('/')+' 23:59'):0;
+  const ate=ateEl&&ateEl.value?ts(ateEl.value.split('-').reverse().join('/')+' 23:59:59'):0;
   return {de:de,ate:ate};
 }
 /* ============================================================
@@ -5002,7 +5110,7 @@ function recorteExpedicao(){
   const deEl=$('expDe'), ateEl=$('expAte');
   const pd=periodoPadrao();
   const deVal=deEl&&deEl.value?ts(deEl.value.split('-').reverse().join('/')+' 00:00'):0;
-  const ateVal=ateEl&&ateEl.value?ts(ateEl.value.split('-').reverse().join('/')+' 23:59'):0;
+  const ateVal=ateEl&&ateEl.value?ts(ateEl.value.split('-').reverse().join('/')+' 23:59:59'):0;
   const minD=pd.mn?dataInput(pd.mn):'', maxD=pd.mx?dataInput(pd.mx):'';
   const periodo=!!(deEl&&ateEl) && ((!!deEl.value&&deEl.value!==minD)||(!!ateEl.value&&ateEl.value!==maxD));
   const de=periodo?((deEl&&deEl.value===minD)?pd.mn:(deVal||pd.mn||0)):0;
@@ -5049,7 +5157,8 @@ function resultadoExp(o,e){
   if(e.ambigua && !arrCMT && !arrOp) return {k:'ambigua',t:'Chegada com horário ambíguo',ord:1};
   if(!arrT) return {k:'sem',t:'Sem evidência de chegada',ord:1};
   if(!arrCMT) return {k:'semcmt',t:(o.ent?'Chegou e foi tratado · sem CMT · entregue':(o.fim?'Chegou e foi tratado · sem CMT · baixa final':'Chegou e foi tratado · sem CMT')),ord:2};
-  const noPrazo=!!(o.dmeE && arrCMT<=o.dmeE);
+  if(!o.dmeE) return {k:'semcmt',t:'Chegada CMT confirmada · sem prazo informado',ord:2};
+  const noPrazo=arrT<=o.dmeE;
   if(!noPrazo) return {k:'atras',t:(o.ent?'Chegou atrasado · entregue':(o.fim?'Chegou atrasado · baixa final':'Chegou atrasado · sem baixa')),ord:0};
   if(o.ent){
     const ok=!!(o.entT && o.dmeE && o.entT<=o.dmeE);
@@ -5114,7 +5223,8 @@ function renderUnidade(arr){
   const aOK=A.filter(x=>x.o.ent && x.o.entT && x.o.dmeE && x.o.entT<=x.o.dmeE);
   const aFora=A.filter(x=>x.o.ent && !(x.o.entT && x.o.dmeE && x.o.entT<=x.o.dmeE));
   const aDev=A.filter(x=>!x.o.ent && x.o.devRem);
-  const aAberto=A.filter(x=>!x.o.ent && !x.o.devRem);
+  const aAberto=A.filter(x=>!x.o.fim);
+  const aOutras=A.filter(x=>x.o.fim&&!x.o.ent&&!x.o.devRem);
   const atrCheg=mediana(chegou.filter(x=>x.o.dmeE && dataChegada(x)>x.o.dmeE).map(x=>(dataChegada(x)-x.o.dmeE)/86400000).filter(v=>v!=null));
   const atrEnt=mediana(aFora.map(x=>((x.o.entT||x.o.fimT||0)-x.o.dmeE)/86400000).filter(v=>v!=null));
 
@@ -5142,7 +5252,7 @@ function renderUnidade(arr){
   $('uniFluxo').innerHTML =
     barra([{l:'Chegada evidenciada até o prazo',v:A.length,c:'#1a9e5c'},{l:'Chegada evidenciada após o prazo',v:nAt,c:'#c0392b'},{l:'Chegada sem prazo disponível',v:semPrazo,c:'#d98a00'},{l:'Horário ambíguo',v:ambigua.length,c:'#8b6bb1'},{l:'Sem evidência de chegada',v:nSem,c:'#b9c6d2'}],'Chegada operacional ('+nf(tot)+' expedidos)')+
     '<div style="height:12px"></div>'+
-    barra([{l:'Entregue no prazo',v:aOK.length,c:'#1a9e5c'},{l:'Entregue fora do prazo',v:aFora.length,c:'#d98a00'},{l:'Devolvido ao remetente',v:aDev.length,c:'#0b5aa5'},{l:'Sem baixa',v:aAberto.length,c:'#7a8b9a'}],'Tratamento/resultado dos objetos que chegaram até o prazo ('+nf(A.length)+' objetos)')+
+    barra([{l:'Entregue no prazo',v:aOK.length,c:'#1a9e5c'},{l:'Entregue fora do prazo',v:aFora.length,c:'#d98a00'},{l:'Devolvido ao remetente',v:aDev.length,c:'#0b5aa5'},{l:'Outras baixas finais',v:aOutras.length,c:'#159b91'},{l:'Sem baixa',v:aAberto.length,c:'#7a8b9a'}],'Tratamento/resultado dos objetos que chegaram até o prazo ('+nf(A.length)+' objetos)')+
     (nAt?('<div class="mini" style="margin-top:10px">Dos '+nf(nAt)+' que chegaram depois do prazo: '+nf(chegou.filter(x=>x.o.dmeE && dataChegada(x)>x.o.dmeE && x.o.ent).length)+' já foram entregues e '+nf(chegou.filter(x=>x.o.dmeE && dataChegada(x)>x.o.dmeE && !x.o.fim).length)+' seguem sem baixa.'+(atrEnt!=null?(' Atraso mediano da entrega fora do prazo: '+d1(atrEnt)+' dia.'):'')+'</div>'):'');
 
   /* tabela */
@@ -5222,7 +5332,7 @@ function initUnidade(){
   });
   // Datas de expedicao: mudam o painel inteiro, nao apenas esta secao.
   ['expDe','expAte'].forEach(id=>{ const el=$(id); if(el) el.addEventListener('change',()=>{ F.expOnly=false; aplicar(); animarRecorte(); }); });
-  $('btnExpAplicar').addEventListener('click',()=>{ F.expOnly=false; aplicar(); animarRecorte(); atualizarRelatorioUnidade(true); });
+  $('btnExpAplicar').addEventListener('click',async()=>{ F.expOnly=false; await aplicar(); animarRecorte(); atualizarRelatorioUnidade(true); });
   if($('btnExpTudo')) $('btnExpTudo').addEventListener('click',()=>{
     const d=$('expDe'), a=$('expAte'); if(d) d.value=''; if(a) a.value=''; preencherPeriodo();
     F.expOnly=false; aplicar(); animarRecorte();
@@ -5266,7 +5376,7 @@ function baixarPlanilhaExpedicao(){
   const cols=['Objeto','Expedicao (CTCE)','Origem','Chegada na unidade','Tipo de confirmação','Prazo (data maxima)','Chegou','Entrega / baixa','Resultado','Etapa do vencimento','Atraso (dias)'];
   const linhas=COHORT.map(x=>{
     const o=x.o, e=x.e, r=resultadoExp(o,e), chegada=dataChegadaEvidenciada(e);
-    const chegou=chegada?(o.dmeE&&chegada<=o.dmeE?'No prazo':'Fora do prazo'):'Sem evidência';
+    const chegou=chegada?(!o.dmeE?'Sem prazo informado':(chegada<=o.dmeE?'No prazo':'Fora do prazo')):'Sem evidência';
     return [o.obj, e.t?dh(e.t):'', e.f||'', chegada?dh(chegada):'', e.arr?'CMT confirmado':(e.arrOp?'Evidência operacional sem CMT':(e.ambigua?'Horário ambíguo':'Sem evidência')), o.dmeE?dh(o.dmeE):'', chegou,
       o.ent&&o.entT?dh(o.entT):(o.fim?(o.fimSit||''):''), r.t, o.late?('Etapa '+ETAPAS[o.ph].n):'No prazo', o.late?d1(o.atraso):''];
   });
@@ -5277,7 +5387,6 @@ function baixarPlanilhaExpedicao(){
 function textoRelatorioUnidade(){
   const c=COHORT;
   const uni=FOCO||COHORT_UNI||'(todas as unidades)';
-  const p=periodoExpedicao();
   const pct=(a,b)=>b?pc(a,b):'0,0%';
   const tot=c.length;
   const chegouCMT=c.filter(x=>!!x.e.arr);
@@ -5292,14 +5401,18 @@ function textoRelatorioUnidade(){
   const aOK=A.filter(x=>x.o.ent && x.o.entT && x.o.dmeE && x.o.entT<=x.o.dmeE);
   const aFora=A.filter(x=>x.o.ent && !(x.o.entT && x.o.dmeE && x.o.entT<=x.o.dmeE));
   const aDev=A.filter(x=>!x.o.ent && x.o.devRem);
-  const aAberto=A.filter(x=>!x.o.ent && !x.o.devRem);
+  const aAberto=A.filter(x=>!x.o.fim);
+  const aOutras=A.filter(x=>x.o.fim&&!x.o.ent&&!x.o.devRem);
   const atrCheg=mediana(chegou.filter(x=>x.o.dmeE && dataChegada(x)>x.o.dmeE).map(x=>(dataChegada(x)-x.o.dmeE)/86400000).filter(v=>v!=null));
   const atrEnt=mediana(aFora.map(x=>((x.o.entT||x.o.fimT||0)-x.o.dmeE)/86400000).filter(v=>v!=null));
   const iso=d=>d?dbr(new Date(d).toISOString().slice(0,10)):'';
   const L=[];
   L.push('PAINEL DA UNIDADE — '+String(uni).toUpperCase());
   L.push('Superintendência Estadual do Pará · GERAE | GEOPE · Painel de Prazo');
-  L.push('Expedição do CTCE: '+((p.de||p.ate)?((p.de?iso(p.de):'início')+' a '+(p.ate?iso(p.ate):'hoje')):'toda a base')+' · atualizado em '+dh(REF));
+  L.push('Período filtrado (expedição): '+periodoRelatorio(VIEW));
+  if(F.de||F.ate)L.push('Filtro adicional por postagem: '+(F.de?brDia(F.de):'início')+' a '+(F.ate?brDia(F.ate):'fim'));
+  L.push('Referência da extração: '+dh(REF)+' · '+nf(VIEW.length)+' objetos no recorte geral · '+nf(VIEW.reduce((n,o)=>n+o.n,0))+' eventos.');
+  L.push('Filtros: '+(filtroAtivo()||'nenhum')+'. O relatório distingue todo o recorte da coorte expedida para o destino.');
   L.push('Objetos expedidos para a unidade: '+nf(tot)+(c.length?(' ('+txtOrigens(c)+')'):'')+'.');
   L.push('');
   L.push('1. CHEGADA NA UNIDADE');
@@ -5314,6 +5427,7 @@ function textoRelatorioUnidade(){
   L.push('• Entregues no prazo: '+nf(aOK.length)+' ('+pct(aOK.length,A.length)+').');
   L.push('• Entregues fora do prazo: '+nf(aFora.length)+' ('+pct(aFora.length,A.length)+')'+(atrEnt!=null?(' · atraso mediano de '+d1(atrEnt)+' dia depois do prazo'):'')+'.');
   L.push('• Devolvidos ao remetente: '+nf(aDev.length)+' ('+pct(aDev.length,A.length)+').');
+  L.push('• Outras baixas finais: '+nf(aOutras.length)+' ('+pct(aOutras.length,A.length)+').');
   L.push('• Sem baixa: '+nf(aAberto.length)+' ('+pct(aAberto.length,A.length)+').');
   if(nAt){
     const eAt=chegou.filter(x=>x.o.dmeE && dataChegada(x)>x.o.dmeE && x.o.ent).length;
@@ -5334,22 +5448,23 @@ function textoRelatorioUnidade(){
   L.push('');
   L.push('5. SEM BAIXA NA UNIDADE (até 40)');
   const abertos=aAberto.slice().sort((a,b)=>b.o.atraso-a.o.atraso).slice(0,40);
-  if(abertos.length) abertos.forEach(x=>L.push('• '+x.o.obj+' — chegou '+(x.e.arr?dh(x.e.arr):'sem registro')+' · prazo '+dh(x.o.dmeE)+' · '+(x.o.sit||'sem situação')));
+  if(abertos.length) abertos.forEach(x=>L.push('• '+x.o.obj+' — chegou '+(dataChegada(x)?dh(dataChegada(x)):'sem registro')+' · prazo '+dh(x.o.dmeE)+' · '+(x.o.sit||'sem situação')));
   else L.push('• Nenhum objeto sem baixa no recorte.');
   L.push('');
   L.push('6. QUEM RESPONDE PELO QUE ESTÁ SEM BAIXA (todo o recorte)');
   const semB=VIEW.filter(o=>!o.fim), alvoR=FOCO||'';
   const rrS=semB.map(o=>({o:o,r:respDe(o)}));
-  const comU=alvoR?rrS.filter(x=>x.r.u===alvoR && !x.r.enc):[];
-  const emOutra=alvoR?rrS.filter(x=>x.r.u!==alvoR && !x.r.enc):[];
-  const saiu=alvoR?rrS.filter(x=>x.r.enc && x.r.para!==alvoR):[];
-  const emTransito=alvoR?rrS.filter(x=>x.r.enc && x.r.para===alvoR && x.r.u!==alvoR):[];
+  const comU=alvoR?rrS.filter(x=>x.r.confirmada&&uniEq(x.r.u,alvoR) && !x.r.enc):[];
+  const emOutra=alvoR?rrS.filter(x=>x.r.confirmada&&!uniEq(x.r.u,alvoR) && !x.r.enc):[];
+  const saiu=alvoR?rrS.filter(x=>x.r.enc && !uniEq(x.r.para,alvoR)):[];
+  const emTransito=alvoR?rrS.filter(x=>x.r.enc && uniEq(x.r.para,alvoR)):[];
   L.push('Total sem baixa no recorte: '+nf(semB.length)+' objetos.');
   if(alvoR){
     L.push('• Com a unidade, ainda não encaminhados: '+nf(comU.length)+' ('+pct(comU.length,semB.length)+' do total) · '+nf(comU.filter(x=>x.o.late).length)+' já vencidos. É esta a pendência que cabe à unidade.');
     L.push('• Em outra unidade (agência, centro de entrega ou CTCE): '+nf(emOutra.length)+' — não somam à pendência da unidade.');
     L.push('• Já saíram para outra unidade: '+nf(saiu.length)+' — também não somam.');
     L.push('• Em trânsito para a unidade, ainda sem leitura: '+nf(emTransito.length)+'.');
+    L.push('• Sem recebimento comprovado: '+nf(rrS.filter(x=>!x.r.confirmada&&!x.r.enc).length)+'. Não atribuir automaticamente à unidade.');
     const porU={}; rrS.filter(x=>x.r.u!==alvoR).forEach(x=>{ porU[x.r.u]=(porU[x.r.u]||0)+1; });
     const top=Object.entries(porU).sort((a,b)=>b[1]-a[1]).slice(0,5);
     if(top.length) L.push('Onde estão os que não são da unidade: '+top.map(([u,n])=>u+' '+nf(n)).join(' · ')+'.');
@@ -5369,7 +5484,7 @@ function textoRelatorioUnidade(){
   L.push('8. PERDAS NO TRATAMENTO DOS OBJETOS DA UNIDADE');
   const dCU=dadosPerdasCTCE(objsU);
   if(dCU.rows.length){
-    L.push('• '+nf(dCU.total)+' objetos venceram dentro de centro de tratamento antes de chegar à unidade.');
+    L.push('• '+nf(dCU.total)+' objetos da coorte venceram com centro de tratamento identificado no último evento até o prazo.');
     dCU.rows.slice(0,5).forEach((g,i)=>L.push((i+1)+'. '+g.centro+' — '+nf(g.quantidade)+' objetos ('+g.percentual.toFixed(1).replace('.',',')+'%)'+(g.medianaAtraso!=null?' · mediana de '+d1(g.medianaAtraso)+' dia(s) vencidos':'')+(g.reexpIds.size?' · '+nf(g.reexpIds.size)+' com reexpedição sem avanço':'')+'.'));
     const reU=FOCO?dCU.reincidencias.filter(r=>uniEq(r.dst,FOCO)):dCU.reincidencias;
     if(reU.length) L.push('• Reexpedições do CTCE para '+(FOCO||'as unidades')+' sem evidência de avanço: '+nf(reU.reduce((a,r)=>a+r.semAvanco,0))+' em '+nf(new Set(reU.map(r=>r.obj)).size)+' objetos.');
@@ -5377,22 +5492,29 @@ function textoRelatorioUnidade(){
   L.push('');
   L.push('9. TRANSFERÊNCIA DO CTCE E TEMPO OBSERVADO NA UNIDADE');
   const dTU=dadosTransferencias(objsU), fluxU=dTU.fluxos.filter(f=>!FOCO||uniEq(f.to,FOCO));
-  if(fluxU.length) fluxU.slice(0,6).forEach(f=>L.push('• '+f.from+' → '+f.to+': '+nf(f.n)+' chegadas confirmadas por CMT'+(f.horas.length?' · mediana de '+horas(mediana(f.horas))+' entre saída e chegada':'')+(f.sem?' · '+nf(f.sem)+' sem evidência de chegada':'')+'.'));
+  if(fluxU.length) fluxU.slice(0,6).forEach(f=>L.push('• '+f.from+' → '+f.to+': '+nf(f.n)+' objetos com chegada confirmada por CMT'+(f.horas.length?' · mediana de '+horas(mediana(f.horas))+' entre saída e chegada':'')+(f.sem?' · '+nf(f.sem)+' sem evidência de chegada':'')+'.'));
   else L.push('• Sem transferências com chegada confirmada para a unidade no recorte.');
   const pU=FOCO?dTU.permanencias.find(x=>uniEq(x.uni,FOCO)):null;
   if(pU&&pU.horas.length) L.push('• Tempo observado na própria unidade entre leituras consecutivas: mediana de '+horas(mediana(pU.horas))+' em '+nf(pU.ids.size)+' objetos. Períodos sem leitura não são estimados.');
   L.push('');
-  L.push('10. CONCLUSÃO DA UNIDADE');
-  L.push('De cada 100 objetos que o CTCE expediu para a unidade, '+pct(A.length,tot).replace(',','.')+' chegaram dentro do prazo. '+
-    'Dos que chegaram no prazo, '+pct(aOK.length,A.length)+' foram entregues também no prazo; '+nf(aFora.length)+' foram entregues depois e '+nf(aAberto.length)+' seguem sem baixa.');
+  L.push('10. PERFIL E RISCOS DA COORTE EXPEDIDA');
+  L.push(...linhasPerfilRelatorio(objsU));
+  L.push('');
+  L.push(...linhasCTCERelatorio(dCU));
+  L.push('');
+  L.push('11. CONCLUSÃO DA UNIDADE');
+  L.push('Dos '+nf(tot)+' objetos expedidos, '+nf(A.length)+' ('+pct(A.length,tot)+') chegaram dentro do prazo. '+
+    'Dos que chegaram no prazo, '+pct(aOK.length,A.length)+' foram entregues também no prazo; '+nf(aFora.length)+' foram entregues depois, '+nf(aDev.length+aOutras.length)+' tiveram outras baixas definitivas e '+nf(aAberto.length)+' seguem sem baixa.');
   L.push('Ação sugerida: priorizar a fila de entrega dos '+nf(aAberto.length)+' objetos que chegaram no prazo e ainda não têm baixa, revisar a distribuição interna da unidade e acompanhar semanalmente a chegada do CTCE para reduzir o volume que já chega vencido.');
   L.push('');
   L.push('Painel de Prazo · Relatório da unidade');
   return L.join('\n');
 }
+let REL_UNI_GERADO=false;
 function atualizarRelatorioUnidade(force){
   const ta=$('textoUnidade'); if(!ta) return;
-  if(!FOCO && !force){ ta.value=''; if($('relUniTag')) $('relUniTag').textContent='escolha a unidade em foco'; return; }
+  if(force||FOCO) REL_UNI_GERADO=true;
+  if(!FOCO && !REL_UNI_GERADO){ ta.value=''; if($('relUniTag')) $('relUniTag').textContent='escolha a unidade em foco'; return; }
   ta.value=textoRelatorioUnidade();
   if($('relUniTag')) $('relUniTag').textContent=(FOCO||'todas as unidades')+' · '+nf(COHORT.length)+' objetos';
   if($('relUniAviso')) $('relUniAviso').textContent='Somente os objetos desta unidade. Recalculado a cada mudança de recorte.';
@@ -5565,7 +5687,7 @@ function xmlAba(a){
     }
     if(cels.length) x+='<row r="'+rn+'">'+cels.join('')+'</row>';
   });
-  return x+'</sheetData><autoFilter ref="A1:'+colLetra(cols.length)+'1"/></worksheet>';
+  return x+'</sheetData><autoFilter ref="A1:'+colLetra(cols.length)+(a.linhas.length+1)+'"/></worksheet>';
 }
 async function gerarXlsx(abas){
   const enc=new TextEncoder();
@@ -5599,13 +5721,14 @@ async function gerarXlsx(abas){
 async function exportarExcel(){
   if(!VIEW.length){ alert('Nao ha objetos na selecao atual para exportar.'); return; }
   // A planilha inclui o historico completo do recorte; prepara-o sob demanda.
-  montarEventosVisiveis(false);
+  const eventosExportacao=montarEventosVisiveis(false);
+  if(MODO==='evt') montarEventosVisiveis();
   await new Promise(resolve=>setTimeout(resolve,0));
   const objCols=['Objeto','Categoria','UF de postagem','UF do destinatário','Abrangência','Postagem','Prazo (data maxima)','Eventos','Etapa em que venceu','Fase','Unidade no vencimento','Tempo ate a saida (h)','Tempo ate o CTCE (h)','Tempo no CTCE (h)','Tempo CTCE-unidade (h)','Tempo na unidade (h)','Tempo total (h)','Situacao atual','Unidade atual','Entregue','Fora do prazo','Atraso (dias)','Baixa final'];
   const objRows=VIEW.map(o=>[o.obj,o.cat,o.ufPost||'',o.ufDest||'',o.abrang,dh(o.post),dbr(o.dmax),o.n,o.late?('Etapa '+ETAPAS[o.ph].n):(!o.dmeE?'sem prazo informado':(o.ent?'entregue no prazo':(o.fim?'baixa até o prazo':'sem perda até a referência'))),o.late?ETAPAS[o.ph].t:'',o.late?o.phu:'',
     n2(dur(o,'A1')),n2(dur(o,'A')),n2(dur(o,'B')),n2(dur(o,'C')),n2(dur(o,'D')),n2(o.total/3600000),o.sit,o.uni,o.ent?'Sim':'Nao',o.late?'Sim':'Nao',o.late?d1(o.atraso):'',o.fim?(dh(o.fimT)+' · '+(o.fimSit||'')):'sem baixa']);
   const evCols=['Objeto','Data e hora','Codigo','Descricao do evento','Unidade','Cidade','UF','Situacao','Prazo no evento (macro)'];
-  const evRows=VIEWEV.map(e=>[e.obj,dh(e.t),e.cod,e.des,e.uni,e.cid,e.uf,e.sit,e.macro===null?'Sem informação':(e.macro?'Fora do prazo':'Dentro do prazo')]);
+  const evRows=eventosExportacao.map(e=>[e.obj,dh(e.t),e.cod,e.des,e.uni,e.cid,e.uf,e.sit,e.macro===null?'Sem informação':(e.macro?'Fora do prazo':'Dentro do prazo')]);
   const u=porUnidade(VIEW);
   const resCols=['Unidade','Etapa','Objetos vencidos','Tempo mediano na etapa (h)','Atraso medio (dias)','Participacao (%)'];
   const tot=VIEW.filter(o=>o.late && !o.fim).length||1;
@@ -5624,6 +5747,7 @@ async function exportarExcel(){
     ['Mediana dentro do CTCE (h)',d1(mediana(VIEW.map(o=>dur(o,'B')).filter(x=>x!=null)))],
     ['Mediana CTCE-unidade (h)',d1(mediana(VIEW.map(o=>dur(o,'C')).filter(x=>x!=null)))],
     ['Mediana na unidade (h)',d1(mediana(VIEW.map(o=>dur(o,'D')).filter(x=>x!=null)))],
+    ['Período filtrado (expedição)',periodoRelatorio(VIEW)],
     ['Filtro aplicado',filtroAtivo()||'nenhum'],
     ['Referencia',dh(REF)]
   ];
@@ -5632,7 +5756,8 @@ async function exportarExcel(){
       {nome:'Resumo',colunas:sumCols,linhas:sumRows},
       {nome:'Objetos',colunas:objCols,linhas:objRows},
       {nome:'Historico de eventos',colunas:evCols,linhas:evRows},
-      {nome:'Unidades',colunas:resCols,linhas:resRows}
+      {nome:'Unidades',colunas:resCols,linhas:resRows},
+      ...abasCTCE(memoArr('ctce',dadosPerdasCTCE,VIEW),VIEW)
     ]);
     baixar(dado,'Painel_Prazo_SEPA_'+dataArquivo()+'.xlsx');
   }catch(e){ alert('Nao foi possivel gerar a planilha neste navegador.'); }
@@ -5663,11 +5788,11 @@ async function exportarPNG(){
   const u=porUnidade(base);
   const z=zeroHoje();
   const vAt=base.filter(o=>!o.fim && o.dmeE && o.dmeE<z);
-  const cv=document.createElement('canvas'); cv.width=1080; cv.height=1800;
+  const cv=document.createElement('canvas'); cv.width=1080; cv.height=2240;
   const c=cv.getContext('2d'), W=cv.width, H=cv.height;
   const round=(x,y,w,h,r,fill,stroke)=>{ c.beginPath(); c.moveTo(x+r,y); c.arcTo(x+w,y,x+w,y+h,r); c.arcTo(x+w,y+h,x,y+h,r); c.arcTo(x,y+h,x,y,r); c.arcTo(x,y,x+w,y,r); if(fill){ c.fillStyle=fill; c.fill(); } if(stroke){ c.strokeStyle=stroke; c.lineWidth=1; c.stroke(); } };
   const drawText=(txt,x,y,maxw,lh,color,font)=>{ c.fillStyle=color||'#22475f'; c.font=font||'22px Arial'; let line=''; const words=String(txt).split(/\s+/); for(const w of words){ const t=line?line+' '+w:w; if(c.measureText(t).width>maxw && line){ c.fillText(line,x,y); y+=lh; line=w; } else line=t; } if(line) c.fillText(line,x,y); return y+lh; };
-  const barRow=(label,val,total,y,cor,sub)=>{ round(48,y,984,92,18,'#ffffff','#dde8f1'); c.fillStyle='#0b3b63'; c.font='bold 24px Arial'; c.textAlign='left'; c.fillText(label,72,y+31); c.fillStyle='#e8eff5'; round(72,y+46,640,18,10,'#e8eff5'); round(72,y+46,Math.max(8,(val/Math.max(1,total))*640),18,10,cor); c.fillStyle='#0b3b63'; c.font='bold 34px Arial'; c.textAlign='right'; c.fillText(nf(val),985,y+39); c.font='18px Arial'; c.fillStyle='#6a7e8f'; c.fillText(pc(val,total),985,y+66); c.textAlign='left'; if(sub){ c.fillStyle='#6a7e8f'; c.font='15px Arial'; c.fillText(sub,72,y+76); } };
+  const barRow=(label,val,total,y,cor,sub)=>{ round(48,y,984,92,18,'#ffffff','#dde8f1'); c.fillStyle='#0b3b63'; c.font='bold 24px Arial'; c.textAlign='left'; c.fillText(label,72,y+31); c.fillStyle='#e8eff5'; round(72,y+46,640,18,10,'#e8eff5'); round(72,y+46,Math.max(8,(val/Math.max(1,total))*640),18,10,cor); c.fillStyle='#0b3b63'; c.font='bold 34px Arial'; c.textAlign='right'; c.fillText(nf(val),985,y+39); c.font='18px Arial'; c.fillStyle='#6a7e8f'; c.fillText(pc(val,totalLate),985,y+66); c.textAlign='left'; if(sub){ c.fillStyle='#6a7e8f'; c.font='15px Arial'; c.fillText(sub,72,y+76); } };
   c.fillStyle='#eef3f7'; c.fillRect(0,0,W,H);
   const topo=WA_TOPO_IMAGEM;
   try{ if(topo && typeof topo.decode==='function') await topo.decode(); }catch(e){}
@@ -5680,14 +5805,14 @@ async function exportarPNG(){
   c.fillStyle='#ffffff'; c.fillRect(0,180,W,246);
   round(26,180,1028,98,20,'#0b5aa5');
   round(26,300,1028,78,20,'#0b5aa5');
-  c.textAlign='center'; c.fillStyle='#ffffff'; c.font='bold 46px Arial'; c.fillText('PAINEL DE PRAZO - MONITOR EXECUTIVO',540,242);
-  c.font='bold 31px Arial'; c.fillText('Gargalos operacionais, perdas por etapa e unidades críticas',540,350);
-  c.textAlign='left'; c.fillStyle='#6a7e8f'; c.font='20px Arial'; c.fillText('Atualizado em '+dh(REF),46,414);
-  const rec=filtroAtivo()||'';
-  if(rec){ c.font='bold 19px Arial'; const maxW=1034-(46+c.measureText('Atualizado em '+dh(REF)).width+26);
-    let t='Recorte: '+rec;
+  c.textAlign='center'; c.fillStyle='#ffffff'; c.font='bold 46px Arial'; c.fillText('PAINEL DE PRAZO - MONITOR EXECUTIVO',540,242,960);
+  c.font='bold 31px Arial'; c.fillText('Gargalos operacionais, perdas por etapa e unidades críticas',540,350,970);
+  c.textAlign='left'; c.fillStyle='#6a7e8f'; c.font='20px Arial'; c.fillText('Extração: '+dh(REF),46,414);
+  const rec=periodoRelatorio(base).split(' (')[0];
+  if(rec){ c.font='bold 19px Arial'; const maxW=1034-(46+c.measureText('Extração: '+dh(REF)).width+26);
+    let t='Expedição: '+rec;
     while(c.measureText(t).width>maxW && t.length>14){ t=t.slice(0,-2); }
-    if(t!=='Recorte: '+rec){ t=t.replace(/[ ,·]+$/,'')+'…'; }
+    if(t!=='Expedição: '+rec){ t=t.replace(/[ ,·]+$/,'')+'…'; }
     c.textAlign='right'; c.fillStyle='#0b5aa5'; c.fillText(t,1034,414); c.textAlign='left'; }
   const kpis=[
     ['Objetos monitorados',nf(R.obj),nf(R.ev)+' eventos na base','#0b4b7e'],
@@ -5708,16 +5833,24 @@ async function exportarPNG(){
   const stageRows=[['Postagem → CTCE',Fs.A.length,'#c0392b','tempo se perde antes da leitura no centro'],['Dentro do CTCE',Fs.B.length,'#d98a00','objeto vence durante o tratamento'],['CTCE → unidade',Fs.C.length,'#0b5aa5','deslocamento entre centro e unidade'],['Na unidade',Fs.D.length,'#1a9e5c','retenção na ponta até a baixa']];
   const maxStage=Math.max(1,...stageRows.map(x=>x[1]));
   let y=804; stageRows.forEach(s=>{ barRow(s[0],s[1],maxStage,y,s[2],s[3]); y+=106; });
-  c.fillStyle='#0a3f69'; c.font='bold 28px Arial'; c.fillText('Unidades mais prejudicadas',46,1258);
-  c.fillStyle='#6a7e8f'; c.font='16px Arial'; c.textAlign='right'; c.fillText('barras na escala da maior unidade',1034,1258); c.textAlign='left';
+  c.fillStyle='#0a3f69'; c.font='bold 28px Arial'; c.fillText('Pendências vencidas por unidade',46,1258);
+  c.fillStyle='#6a7e8f'; c.font='16px Arial'; c.textAlign='right'; c.fillText('% sobre pendências vencidas',1034,1258); c.textAlign='left';
   const units=u.slice(0,5); const maxU=Math.max(1,...units.map(x=>x.n));
-  y=1282; units.forEach((un,i)=>{ round(48,y,984,76,16,'#ffffff','#dde8f1'); c.fillStyle='#0b5aa5'; c.font='bold 20px Arial'; c.fillText((i+1)+'. '+un.nome,72,y+27); c.fillStyle='#6a7e8f'; c.font='15px Arial'; c.fillText('prazo venceu em '+Object.keys(un.fases).sort().map(p=>ETAPAS[p].n).join(' / ')+' · atraso médio '+d1(media(un.atr))+' d',72,y+48); round(72,y+55,620,11,10,'#e8eff5'); round(72,y+55,Math.max(8,un.n/maxU*620),11,10,'#0b5aa5'); c.fillStyle='#0b3b63'; c.font='bold 26px Arial'; c.textAlign='right'; c.fillText(nf(un.n),980,y+31); c.font='16px Arial'; c.fillStyle='#6a7e8f'; c.fillText(pc(un.n,totalLate),980,y+53); c.textAlign='left'; y+=82; });
-  round(40,1700,1000,58,16,'#fff9dc','#f1dd83');
-  const concl=(topTempo?('Maior consumo de tempo: '+topTempo.nome+' ('+horas(topTempo.v)+'). '):'')+'Prioridades: atacar objetos sem baixa vencidos, atuar nas unidades críticas e monitorar as perdas nas etapas 1 e 2.';
-  drawText(concl,58,1732,960,22,'#6f5600','bold 17px Arial');
+  y=1282; units.forEach((un,i)=>{ round(48,y,984,76,16,'#ffffff','#dde8f1'); c.fillStyle='#0b5aa5'; c.font='bold 20px Arial'; c.fillText((i+1)+'. '+un.nome,72,y+27); c.fillStyle='#6a7e8f'; c.font='15px Arial'; c.fillText('prazo venceu em '+Object.keys(un.fases).sort().map(p=>ETAPAS[p].n).join(' / ')+' · atraso médio '+d1(media(un.atr))+' d',72,y+48); round(72,y+55,620,11,10,'#e8eff5'); round(72,y+55,Math.max(8,un.n/maxU*620),11,10,'#0b5aa5'); c.fillStyle='#0b3b63'; c.font='bold 26px Arial'; c.textAlign='right'; c.fillText(nf(un.n),980,y+31); c.font='16px Arial'; c.fillStyle='#6a7e8f'; c.fillText(pc(un.n,base.filter(o=>o.late&&!o.fim).length),980,y+53); c.textAlign='left'; y+=82; });
+  const D=memoArr('ctce',dadosPerdasCTCE,base);
+  c.fillStyle='#0a3f69';c.font='bold 28px Arial';c.fillText('Perdas no tratamento por centro',46,1730);
+  const cks=[['Venceram no tratamento',D.total],['Objetos sem avanço',D.objetosReincidentes],['Ocorrências sem avanço',D.totalReexp]];
+  cks.forEach((k,i)=>{const x=40+i*340;round(x,1750,320,100,16,'#ffffff','#dde8f1');c.font='bold 18px Arial';c.fillStyle='#526d82';c.fillText(k[0],x+14,1779);c.font='bold 36px Arial';c.fillStyle='#0b4b7e';c.fillText(nf(k[1]),x+14,1827);});
+  y=1880;
+  D.rows.slice(0,4).forEach(g=>{c.fillStyle='#0b3b63';c.font='bold 21px Arial';c.fillText(g.centro,48,y,540);c.textAlign='right';c.fillText(nf(g.quantidade)+' vencidos · '+nf(g.reexpSemAvanco)+' ocorrências',1032,y,450);c.textAlign='left';y+=40;});
+  if(!D.rows.length){c.fillStyle='#6a7e8f';c.font='20px Arial';c.fillText('Nenhuma perda no tratamento identificada no recorte.',48,y);}
+  drawText('Ocorrências incluem tentativas únicas/finais sem evidência posterior. Não comprovam permanência ou responsabilidade.',46,2055,984,22,'#526d82','18px Arial');
+  round(40,2110,1000,100,16,'#fff9dc','#f1dd83');
+  const concl=(topTempo?('Maior consumo de tempo: '+topTempo.nome+' ('+horas(topTempo.v)+'). '):'')+'Prioridades: conferir '+nf(vAt.length)+' objetos sem baixa com prazo vencido pelo relógio; validar os casos de tratamento com ausência de leitura.';
+  drawText(concl,58,2142,960,22,'#6f5600','bold 17px Arial');
   cv.toBlob(b=>{
     const m=$('relAviso');
-    if(b){ baixar(b,'Correios_Prazo_'+dataArquivo()+'.png'); if(m) m.textContent='Imagem do resumo gerada (1080 x 1800).'; }
+    if(b){ baixar(b,'Correios_Prazo_'+dataArquivo()+'.png'); if(m) m.textContent='Imagem do resumo gerada (1080 x 2240).'; }
     else if(m) m.textContent='Falha ao converter a imagem. Tente novamente.';
   },'image/png');
   }catch(e){
@@ -6330,6 +6463,8 @@ async function init(){
   $('tabResp').addEventListener('click',e=>{const r=e.target.closest('tr[data-univenc]');if(!r)return;TABONLY={tipo:'univenc',uni:r.dataset.univenc};setModo('obj');renderTabela();irPara('secTab');});
   $('grafTransferencias').addEventListener('click',e=>{const r=e.target.closest('[data-transf-from]');if(!r)return;TABONLY={tipo:'transf',from:r.dataset.transfFrom,to:r.dataset.transfTo};setModo('obj');renderTabela();irPara('secTab');});
   $('grafSankey').addEventListener('click',e=>{const r=e.target.closest('[data-sankey-from]');if(!r)return;TABONLY={tipo:r.dataset.sankeyKind==='postagem'?'sankeyPost':'sankey',from:r.dataset.sankeyFrom,to:r.dataset.sankeyTo};setModo('obj');renderTabela();irPara('secTab');});
+  $('btnXlsxCTCE').addEventListener('click',exportarCTCE);
+  $('btnLimparDetalhe').addEventListener('click',()=>{TABONLY=null;setModo('obj');});
   $('tabPerdasCTCE').addEventListener('click',e=>{const r=e.target.closest('tr[data-ctce]'); if(!r||!CTCE_DADOS) return; const g=CTCE_DADOS.rows.find(x=>x.centro===r.dataset.ctce); if(!g) return; const sub=e.target.closest('[data-sub]'); const lista=sub?[...g.reexpObjs.values()]:[...g.objs.values()]; if(!lista.length) return; abrirCardObjetos(lista,(sub?'Reexpedição sem avanço · ':'Venceram no tratamento · ')+g.centro);});
   $('tabReexpCTCE').addEventListener('click',e=>{const r=e.target.closest('tr[data-ctce-obj]'); if(!r) return; OBJF=r.dataset.ctceObj; MODO='evt'; aplicar().then(()=>{setModo('evt');irPara('secTab');});});
   $('grafPermanencia').addEventListener('click',e=>{const r=e.target.closest('[data-permuni]');if(!r)return;TABONLY={tipo:'permuni',uni:r.dataset.permuni};setModo('obj');renderTabela();irPara('secTab');});
