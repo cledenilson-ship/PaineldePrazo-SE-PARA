@@ -13,6 +13,7 @@
   --bg:#eef3f7; --card:#ffffff; --txt:#17324a; --mut:#6a7e8f; --line:#dbe5ee;
   --verde:#3eaf7c; --ambar:#d5a700; --vermelho:#ef4444;
   --shadow:0 6px 20px rgba(8,58,103,.07);
+  --soft:#eef3f8; --blue:#0b5aa5;
 }
 *{box-sizing:border-box}
 html,body{margin:0;background:var(--bg);color:var(--txt);font-family:Arial,Helvetica,'Segoe UI',sans-serif}
@@ -6259,121 +6260,161 @@ const CARTOES_PNG = [
 const ICONE_PNG = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4"></path><path d="m7 9 5-5 5 5"></path><path d="M5 15v3a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-3"></path></svg>';
 
 /* Copia um bloco com o estilo ja calculado (o SVG nao le a folha de estilo). */
-/* ---------- modo celular: o cartao e montado num quadro estreito ---------- */
+/* ---------- formato celular: cartao montado com 420 px de largura ---------- */
 const LARGURA_CELULAR = 420;
 
-/* Regras que valem so dentro do quadro. No celular o painel transforma cada
-   tabela em "cartao" e esconde o nome das colunas; na imagem a tabela
-   continua tabela, apenas menor. */
-const CSS_QUADRO_CELULAR = [
-  '*{box-sizing:border-box;max-width:100%}',
-  'html,body{margin:0;padding:0;background:#eef3f7;color:#17324a;font-family:Arial,Helvetica,"Segoe UI",sans-serif}',
-  'body{width:' + LARGURA_CELULAR + 'px;overflow-x:hidden}',
-  'table{width:100%!important;table-layout:fixed!important}',
-  'table td,table th{min-width:0!important}',
-  '.tw{max-height:none!important;overflow:visible!important}',
-  'thead{display:table-header-group!important}',
-  'tbody tr{display:table-row!important;border:0!important;margin:0!important;padding:0!important;background:none!important;box-shadow:none!important}',
-  'tbody td{display:table-cell!important;border:0!important;border-bottom:1px solid #eef2f7!important;padding:5px 4px!important;background:none!important;font-size:10.4px!important;line-height:1.28!important;white-space:normal!important;overflow-wrap:anywhere!important;word-break:break-word!important}',
-  'tbody td::before{content:none!important;display:none!important}',
-  'th{font-size:9.2px!important;padding:5px 4px!important;letter-spacing:0!important;white-space:normal!important;line-height:1.2!important;overflow-wrap:anywhere!important}',
-  'table.png-muitas-colunas th,table.png-muitas-colunas td{font-size:9px!important;padding:4px 3px!important}',
-  'table.png-muitas-colunas th:first-child,table.png-muitas-colunas td:first-child{width:32%!important}'
+/* Ajustes que so valem dentro do cartao. O painel usa colunas lado a lado na
+   tela larga; aqui tudo vira uma coluna, com letra de celular. */
+const CSS_CARTAO_CELULAR = [
+  '.pcel{width:' + LARGURA_CELULAR + 'px;background:#eef3f7;color:#17324a;font-family:Arial,Helvetica,"Segoe UI",sans-serif}',
+  '.pcel *{box-sizing:border-box;max-width:100%}',
+  '.pcel section{margin:0;border-radius:16px;padding:14px}',
+  '.pcel h2{font-size:15px;line-height:1.25;margin:0 0 6px}',
+  '.pcel h3.sub-h{font-size:12px;margin:14px 0 5px}',
+  '.pcel h4{font-size:12px}',
+  '.pcel p.lead{font-size:11.4px;line-height:1.45}',
+  '.pcel .nota{font-size:10.4px;line-height:1.45;padding:9px 10px}',
+  '.pcel .mini{font-size:9.8px}',
+  '.pcel .tag{font-size:9.4px;padding:2px 7px}',
+  '.pcel .opstage-wrap{padding:14px;margin:0}',
+  '.pcel .opstage-head{gap:8px;align-items:flex-start}',
+  '.pcel .opstage-list{gap:9px;margin-top:10px}',
+  '.pcel .opstage-row{grid-template-columns:minmax(0,1fr) 58px;gap:5px 8px}',
+  '.pcel .opstage-track{grid-column:1/-1;grid-row:2;height:10px}',
+  '.pcel .opstage-val{grid-column:2;grid-row:1;font-size:11px}',
+  '.pcel .opstage-val small{font-size:9px}',
+  '.pcel .opstage-name{font-size:11px}',
+  '.pcel .opstage-desc{font-size:9.6px;line-height:1.3}',
+  '.pcel .opstage-note{font-size:10px;line-height:1.45;margin-top:10px;padding-top:9px}',
+  '.pcel .fase-lista{gap:8px}',
+  '.pcel .fase-row{grid-template-columns:26px minmax(0,1fr);gap:6px 9px;padding:10px 11px}',
+  '.pcel .fase-badge{width:26px;height:26px;font-size:12px}',
+  '.pcel .fase-num{grid-column:2;display:flex;align-items:baseline;gap:8px;text-align:left}',
+  '.pcel .fase-num b{font-size:18px}',
+  '.pcel .fase-top{font-size:11.4px;gap:6px}',
+  '.pcel .fase-top .fase-onde{font-size:8.8px;padding:2px 7px}',
+  '.pcel .fase-desc{font-size:10.2px}',
+  '.pcel .fase-barra{height:8px;margin-top:7px}',
+  '.pcel .perda-grid{grid-template-columns:1fr;gap:10px}',
+  '.pcel .perda-card{padding:10px 10px 8px}',
+  '.pcel .perda-sub{font-size:9.6px;min-height:0;margin-bottom:6px}',
+  '.pcel .perda-row{font-size:10.6px;padding:5px 7px}',
+  '.pcel .perda-row .p{width:42px;font-size:10px}',
+  '.pcel .perda-tab{font-size:10px}',
+  '.pcel .perda-tab th{font-size:8.8px}',
+  '.pcel .perda-tab td{padding:4px 5px}',
+  '.pcel .top12{grid-template-columns:1fr;gap:8px}',
+  '.pcel .t12{grid-template-columns:22px minmax(0,1fr) 52px;padding:9px 10px}',
+  '.pcel .t12-pos{width:22px;height:22px;font-size:10px}',
+  '.pcel .t12-nome{font-size:10.8px;white-space:normal;overflow:visible;text-overflow:clip}',
+  '.pcel .t12-num{font-size:14px}',
+  '.pcel .tw{max-height:none!important;overflow:visible!important}',
+  '.pcel table{width:100%!important;table-layout:fixed!important;border-collapse:collapse}',
+  '.pcel table td,.pcel table th{min-width:0!important}',
+  '.pcel .hide-m{display:none!important}',
+  '.pcel thead{display:table-header-group!important}',
+  '.pcel tbody{display:table-row-group!important}',
+  '.pcel tbody tr{display:table-row!important;border:0!important;margin:0!important;padding:0!important;background:none!important;box-shadow:none!important}',
+  '.pcel tbody td{display:table-cell!important}',
+  '.pcel tbody td::before{content:none!important;display:none!important}',
+  '.pcel th{font-size:8.5px!important;padding:4px 3px!important;letter-spacing:0!important;white-space:normal!important;line-height:1.2!important}',
+  '.pcel td{font-size:9.4px!important;padding:4px 3px!important;white-space:normal!important;overflow-wrap:anywhere;line-height:1.25}',
+  '.pcel .tab-fase th:first-child,.pcel .tab-fase td:first-child{width:30%}',
+  '.pcel #tabResp th:nth-child(3),.pcel #tabResp td:nth-child(3){width:15%!important}',
+  '.pcel #tabResp th:nth-child(4),.pcel #tabResp td:nth-child(4){width:15%!important}',
+  '.pcel #tabResp th:nth-child(5),.pcel #tabResp td:nth-child(5){width:16%!important}',
+  '.pcel #tabResp th:nth-child(6),.pcel #tabResp td:nth-child(6){width:23%!important}',
+  '.pcel #tabResp .tbmini{height:4px}',
+  '.pcel #tabResp .mini{font-size:8.4px!important;line-height:1.2!important;white-space:nowrap;margin-top:2px!important}',
+  '.pcel .tbmini{width:100%;min-width:0}',
+  '.pcel .transf-grid{grid-template-columns:1fr;gap:10px}',
+  '.pcel .transf-row{grid-template-columns:minmax(0,1fr) 80px;gap:3px 8px;padding:8px 4px}',
+  '.pcel .transf-label{grid-column:1;grid-row:1}',
+  '.pcel .transf-track{grid-column:1/-1;grid-row:2;height:8px}',
+  '.pcel .transf-value{grid-column:2;grid-row:1;align-self:start}',
+  '.pcel .transf-label{font-size:9.8px}',
+  '.pcel .transf-label small,.pcel .transf-value small{font-size:8.8px}',
+  '.pcel .transf-value{font-size:10.5px}',
+  '.pcel .grid2{grid-template-columns:1fr}',
+  '.pcel .perfil-grid{gap:14px}',
+  '.pcel .pf-stats{grid-template-columns:1fr 1fr;gap:7px}',
+  '.pcel .pf-stat{padding:7px 8px}',
+  '.pcel .pf-stat .lbl{font-size:9px}',
+  '.pcel .pf-stat .val{font-size:17px}',
+  '.pcel .pf-stat .obs{font-size:9.4px}',
+  '.pcel .barra{flex-wrap:wrap;gap:4px 7px;align-items:flex-start;font-size:11.5px}',
+  '.pcel .barra .nome{width:100%!important;order:1}',
+  '.pcel .barra .trilho{order:2;min-width:40px}',
+  '.pcel .barra .qtd{width:auto!important;margin-left:auto;order:3;font-size:11px}',
+  '.pcel #listaCategoria .barra .nome{width:100%!important}',
+  '.pcel #listaCategoria .barra .qtd{width:auto!important}',
+  '.pcel .pf-barra{flex-wrap:wrap;gap:4px 7px}',
+  '.pcel .pf-barra .nome{width:100%!important}',
+  '.pcel .pf-barra .qtd{width:auto!important;margin-left:auto}',
+  '.pcel .pf-rodape{font-size:10.4px}'
 ].join('\n');
 
-function cssDoDocumento(){
-  let css = '';
-  document.querySelectorAll('style').forEach(n => { css += '\n' + n.textContent; });
-  return css;
+function tarjaCelular(cfg){
+  return '<div style="font-size:16.5px;font-weight:800;line-height:1.25">' + cfg.rotulo + '</div>' +
+    '<div style="font-size:10.4px;color:#cfe2f3;margin-top:4px;line-height:1.3">Painel de Prazo \u00b7 CTCE Bel\u00e9m \u00b7 Superintend\u00eancia Estadual do Par\u00e1</div>' +
+    '<div style="font-size:9.8px;color:#ffe27a;margin-top:3px;line-height:1.3">' +
+    (REF ? 'Base de ' + dh(REF) : 'Base sem data de refer\u00eancia') +
+    ((typeof filtroAtivo === 'function' && filtroAtivo()) ? ' \u00b7 Recorte: ' + filtroAtivo() : '') + '</div>';
 }
 
-function tarjaHTML(cfg){
-  const base = (REF ? 'Base de ' + dh(REF) : 'Base sem data de refer\u00eancia') +
-    ((typeof filtroAtivo === 'function' && filtroAtivo()) ? ' \u00b7 Recorte: ' + filtroAtivo() : '');
-  return '<div style="background:#083a67;color:#fff;border-radius:12px;padding:11px 13px;margin:0 0 11px">' +
-    '<div style="font-size:16.5px;font-weight:800;line-height:1.25">' + cfg.rotulo + '</div>' +
-    '<div style="font-size:10.5px;color:#cfe2f3;margin-top:4px;line-height:1.3">Painel de Prazo \u00b7 CTCE Bel\u00e9m \u00b7 Superintend\u00eancia Estadual do Par\u00e1</div>' +
-    '<div style="font-size:10px;color:#ffe27a;margin-top:3px;line-height:1.3">' + base + '</div>' +
-    '</div>';
+function montarCaixaCelular(cfg, partes){
+  const caixa = document.createElement('div');
+  caixa.className = 'pcel';
+  caixa.style.cssText = 'width:' + LARGURA_CELULAR + 'px;box-sizing:border-box;background:#eef3f7;padding:12px;' +
+    'font-family:Arial,Helvetica,"Segoe UI",sans-serif;color:#17324a;';
+
+  const folha = document.createElement('style');
+  folha.textContent = CSS_CARTAO_CELULAR;
+  caixa.appendChild(folha);
+
+  const tarja = document.createElement('div');
+  tarja.style.cssText = 'background:#083a67;color:#fff;border-radius:12px;padding:11px 13px;margin:0 0 11px;';
+  tarja.innerHTML = tarjaCelular(cfg);
+  caixa.appendChild(tarja);
+
+  partes.forEach((no, i) => {
+    const copia = no.cloneNode(true);
+    const lixo = copia.querySelectorAll('.png-btn,.png-barra');
+    Array.prototype.forEach.call(lixo, b => { if (b.parentNode) b.parentNode.removeChild(b); });
+    if (copia.style) copia.style.margin = i === partes.length - 1 ? '0' : '0 0 11px';
+    caixa.appendChild(copia);
+  });
+  return caixa;
 }
 
-/* Cria um quadro invisivel com a largura de um celular. Como ele e estreito,
-   as regras de celular do proprio painel passam a valer la dentro. */
-function criarQuadroCelular(largura){
-  const ifr = document.createElement('iframe');
-  ifr.setAttribute('aria-hidden', 'true');
-  ifr.setAttribute('tabindex', '-1');
-  ifr.style.cssText = 'position:fixed;left:-30000px;top:0;width:' + largura +
-    'px;height:1600px;border:0;opacity:0;pointer-events:none;';
-  document.body.appendChild(ifr);
-  const doc = ifr.contentDocument;
-  if (!doc) throw new Error('nao consegui preparar a area de desenho');
-  if (!doc.head || !doc.body){
-    doc.open(); doc.write('<!DOCTYPE html><html><head></head><body></body></html>'); doc.close();
-  }
-  const folha = doc.createElement('style');
-  folha.textContent = cssDoDocumento();
-  doc.head.appendChild(folha);
-  const folha2 = doc.createElement('style');
-  folha2.textContent = CSS_QUADRO_CELULAR;
-  doc.head.appendChild(folha2);
-  return ifr;
-}
-
-function esperarQuadro(ifr){
+function esperarQuadros(n){
   return new Promise(ok => {
-    const janela = ifr.contentWindow;
-    const passo = n => {
-      if (n <= 0) return ok();
-      if (janela && janela.requestAnimationFrame) janela.requestAnimationFrame(() => passo(n - 1));
-      else setTimeout(() => passo(n - 1), 30);
+    let feito = false;
+    const fim = () => { if (!feito){ feito = true; ok(); } };
+    setTimeout(fim, 400);
+    const passo = k => {
+      if (k <= 0) return fim();
+      if (typeof requestAnimationFrame === 'function') requestAnimationFrame(() => passo(k - 1));
+      else setTimeout(() => passo(k - 1), 30);
     };
-    setTimeout(() => passo(2), 45);
+    passo(n);
   });
-}
-
-/* O SVG nao le a folha de estilo: cada elemento recebe o estilo ja calculado. */
-const IGNORAR_CSS = { transition:1, animation:1, 'animation-name':1, 'animation-duration':1,
-  'animation-delay':1, 'animation-timing-function':1, cursor:1, 'will-change':1,
-  'pointer-events':1, 'user-select':1, '-webkit-tap-highlight-color':1, 'scroll-behavior':1,
-  'content-visibility':1, 'transition-property':1, 'transition-duration':1 };
-
-function inlinearEstilos(raiz, janela){
-  const nos = [raiz].concat(Array.from(raiz.querySelectorAll('*')));
-  nos.forEach(no => {
-    if (!no.style || typeof janela.getComputedStyle !== 'function') return;
-    let cs;
-    try { cs = janela.getComputedStyle(no); } catch (e) { return; }
-    let css = '';
-    for (let i = 0; i < cs.length; i++){
-      const nome = cs[i];
-      if (IGNORAR_CSS[nome]) continue;
-      const valor = cs.getPropertyValue(nome);
-      if (!valor) continue;
-      css += nome + ':' + valor + ';';
-    }
-    no.setAttribute('style', css);
-  });
-}
-
-function serializarNo(no, janela){
-  const Ser = (janela && janela.XMLSerializer) || XMLSerializer;
-  return new Ser().serializeToString(no);
 }
 
 /* SVG -> imagem -> canvas -> PNG */
 async function desenharSVG(svg, w, h){
-  /* resolucao do arquivo: quanto mais alto o bloco, menor o fator para o PNG
-     nao ficar pesado demais para o WhatsApp */
+  /* resolucao: quanto mais alto o bloco, menor o fator, para o arquivo nao ficar
+     pesado demais para o WhatsApp */
   let escala = 3;
   if (h > 3000) escala = 2.5;
   if (h > 4000) escala = 2;
   if (h > 8000 || w > 1200) escala = 1;
-  let url = null;
-  try { url = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml;charset=utf-8' })); } catch (e) { url = null; }
-  const fonte = url || ('data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg));
+
+  const img = new Image();
+  /* sempre data URI: um blob: em pagina aberta por file:// deixa o canvas
+     "sujo" e o navegador proibe salvar o PNG */
+  const fonte = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
   try {
-    const img = new Image();
     await new Promise((ok, falha) => {
       img.onload = ok;
       img.onerror = () => falha(new Error('o navegador nao desenhou o bloco'));
@@ -6391,56 +6432,33 @@ async function desenharSVG(svg, w, h){
     if (!blob) throw new Error('o navegador nao devolveu o arquivo');
     return { blob: blob, w: cv.width, h: cv.height };
   } finally {
-    if (url) setTimeout(() => { URL.revokeObjectURL(url); }, 1000);
+    img.src = '';
   }
 }
 
 async function rasterizarCartaoCelular(cfg, partes){
-  const largura = LARGURA_CELULAR;
-  const ifr = criarQuadroCelular(largura);
+  const palco = document.createElement('div');
+  palco.style.cssText = 'position:fixed;left:-20000px;top:0;width:' + LARGURA_CELULAR + 'px;z-index:-1;pointer-events:none;';
+  const caixa = montarCaixaCelular(cfg, partes);
+  palco.appendChild(caixa);
+  document.body.appendChild(palco);
   try {
-    const doc = ifr.contentDocument;
-    const caixa = doc.createElement('div');
-    caixa.setAttribute('style', 'width:' + largura + 'px;box-sizing:border-box;background:#eef3f7;padding:12px;' +
-      'font-family:Arial,Helvetica,"Segoe UI",sans-serif;color:#17324a;');
-    caixa.innerHTML = tarjaHTML(cfg);
-
-    partes.forEach((no, i) => {
-      const copia = doc.importNode(no, true);
-      const lixo = copia.querySelectorAll ? copia.querySelectorAll('.png-btn,.png-barra') : [];
-      Array.prototype.forEach.call(lixo, b => { if (b.parentNode) b.parentNode.removeChild(b); });
-      if (copia.style) copia.style.margin = i === partes.length - 1 ? '0' : '0 0 11px';
-      caixa.appendChild(copia);
-    });
-    doc.body.appendChild(caixa);
-
-    /* tabelas com muitas colunas recebem letra menor para caber na largura do celular */
-    Array.prototype.forEach.call(caixa.querySelectorAll('table'), tab => {
-      const cab = tab.querySelector('thead tr') || tab.querySelector('tr');
-      if (cab && cab.children.length >= 5) tab.classList.add('png-muitas-colunas');
-    });
-
-    /* espera a altura parar de mudar (fonte, quebra de linha, tabelas) */
-    let alturaAnterior = -1;
-    for (let k = 0; k < 6; k++){
-      await esperarQuadro(ifr);
-      const alt = caixa.getBoundingClientRect().height;
-      if (alt > 0 && Math.abs(alt - alturaAnterior) < 1) break;
-      alturaAnterior = alt;
-    }
-    inlinearEstilos(caixa, ifr.contentWindow);
-
+    await esperarQuadros(2);
     const w = Math.ceil(caixa.getBoundingClientRect().width);
     const h = Math.ceil(caixa.getBoundingClientRect().height);
     if (!w || !h) throw new Error('o bloco ficou sem tamanho');
-    if (caixa.scrollWidth > w + 2) console.warn('Cartao ' + cfg.id + ': conteudo passou ' + (caixa.scrollWidth - w) + 'px da largura do quadro');
+    if (caixa.scrollWidth > w + 2) console.warn('Cartao ' + cfg.id + ': conteudo passou ' + (caixa.scrollWidth - w) + 'px da largura');
+
+    /* o SVG nao le a folha de estilo: copia com o estilo ja calculado */
+    const desenho = clonarComEstilo(caixa);
+    Array.prototype.forEach.call(desenho.querySelectorAll('style'), e => { if (e.parentNode) e.parentNode.removeChild(e); });
 
     const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="' + w + '" height="' + h + '">' +
       '<foreignObject x="0" y="0" width="' + w + '" height="' + h + '">' +
-      serializarNo(caixa, ifr.contentWindow) + '</foreignObject></svg>';
+      new XMLSerializer().serializeToString(desenho) + '</foreignObject></svg>';
     return await desenharSVG(svg, w, h);
   } finally {
-    if (ifr.parentNode) ifr.parentNode.removeChild(ifr);
+    if (palco.parentNode) palco.parentNode.removeChild(palco);
   }
 }
 
@@ -6462,10 +6480,11 @@ function clonarComEstilo(origem){
   return copia;
 }
 
-function pngNome(cfg){
+function pngNome(cfg, larguraPx){
   const d = new Date();
   const p = n => (n < 10 ? '0' : '') + n;
-  return 'Painel_Prazo_' + cfg.id + '_' + d.getFullYear() + p(d.getMonth()+1) + p(d.getDate()) + '_' + p(d.getHours()) + p(d.getMinutes()) + '.png';
+  return 'Painel_Prazo_' + cfg.id + '_' + d.getFullYear() + p(d.getMonth()+1) + p(d.getDate()) + '_' +
+    p(d.getHours()) + p(d.getMinutes()) + (larguraPx ? '_' + larguraPx + 'px' : '') + '.png';
 }
 
 function imagemSemConteudo(cv){
@@ -6479,6 +6498,12 @@ function imagemSemConteudo(cv){
     }
     return true;
   } catch (e) { return false; }
+}
+
+function cssDoDocumento(){
+  let css = '';
+  document.querySelectorAll('style').forEach(n => { css += '\n' + n.textContent; });
+  return css;
 }
 
 function clonarSimples(origem){
@@ -6573,9 +6598,16 @@ async function exportarCartao(indice){
   for (let t = 0; t < tentativas.length; t++){
     try {
       const r = await tentativas[t].rodar();
-      baixar(r.blob, pngNome(cfg));
+      baixar(r.blob, pngNome(cfg, r.w));
       const aviso = document.getElementById('relAviso');
       if (aviso) aviso.textContent = 'Imagem de "' + cfg.rotulo + '" gerada (' + r.w + ' x ' + r.h + ' px).';
+      /* se o formato de celular nao deu certo, avisa em vez de entregar calado
+         uma imagem na largura da tela larga */
+      if (t > 0){
+        console.warn('Formato celular falhou; gerado na largura da tela larga.', ultimoErro);
+        alert('Gerei a imagem, mas o formato de celular falhou.\n\nMotivo: ' + ((ultimoErro && ultimoErro.message) || 'erro do navegador') +
+          '\n\nA imagem saiu na largura da tela larga (' + r.w + ' px). Me manda esse motivo para eu corrigir.');
+      }
       return;
     } catch (e) {
       ultimoErro = e;
