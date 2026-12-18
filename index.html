@@ -1469,6 +1469,20 @@ body.recorte-on #secIntel{scroll-margin-top:172px}
 @media print{.ctce-export{display:none}}
 @media print{.tw.tw-ctce{overflow:visible}}
 </style>
+<style>
+[data-drill]{cursor:pointer}.evo .b.sp{background:#9aabb9}.evo .bw:has(.b.sp) .n{color:#718292}
+[data-drill]:hover{outline:1px solid #77acd1;outline-offset:-1px}
+[data-drill]:focus-visible{outline:2px solid #0b5aa5!important;outline-offset:2px}
+td[data-drill]:hover,th[data-drill]:hover{background:#eaf4fc;text-decoration:underline}
+svg [data-drill]:hover{outline:none;filter:brightness(1.12);opacity:.95}
+svg [data-drill]:focus-visible{outline:none;stroke:#e4a00a;stroke-width:3px}
+.drill-hint{margin:8px 0 12px;padding:9px 12px;background:#edf6fc;border:1px solid #d5e9f6;border-radius:9px;color:#174a72;font-size:12px}
+.drill-status{margin-bottom:10px;padding:10px 12px;background:#ecf6fc;border:1px solid #cadfed;border-radius:9px;font-size:12px;color:#174a72}
+.drill-table-num{padding:0 3px;display:inline-block;border-radius:4px}
+[data-drill] .drill-table-num{cursor:pointer}
+.tl-pick{fill:transparent;stroke:transparent;stroke-width:1;pointer-events:all}
+.tl-pick:hover,.tl-pick:focus-visible{fill:#0b5aa510;stroke:#0b5aa5}
+</style>
 </head>
 <body>
 <header class="topbar">
@@ -1624,6 +1638,7 @@ body.recorte-on #secIntel{scroll-margin-top:172px}
 </div>
 <div class="faixa-dest" id="faixaDest"></div>
 <div class="cards" id="cards"></div>
+<div class="drill-hint"><b>Detalhamento interativo:</b> clique nas quantidades, cartões, barras, pontos ou células de dados para consultar os objetos correspondentes. O recorte geral permanece aplicado.</div>
 <section id="secUnidade">
 <p class="mini" style="line-height:1.5;margin-bottom:12px">Referência: último evento da extração para perdas, gestão e inteligência operacional. “Vencendo agora” e “risco atual” usam o relógio do computador. Atualize a base para confirmar a situação dos objetos.</p>
 <h2>Painel da unidade <span class="tag" id="tagUnidade">expedição do CTCE e resultado na ponta</span></h2>
@@ -1917,8 +1932,8 @@ body.recorte-on #secIntel{scroll-margin-top:172px}
 </section>
 <section id="secEvo">
 <h2>Entregas por dia <span class="tag" id="tagEvo"></span></h2>
-<p class="lead">Data da baixa de entrega. Verde são as entregas dentro do prazo, vermelho as que saíram depois do prazo. Serve para mostrar o efeito do acúmulo: quanto mais atraso entra, mais vermelho aparece nos dias seguintes.</p>
-<div class="legenda-mini"><span><i style="background:#1a9e5c"></i>Entregue no prazo</span><span><i style="background:#c0392b"></i>Entregue fora do prazo</span></div>
+<p class="lead">Data da baixa de entrega. Verde são as entregas dentro do prazo, vermelho as que saíram depois do prazo e cinza as entregas sem prazo informado. Serve para mostrar o efeito do acúmulo: quanto mais atraso entra, mais vermelho aparece nos dias seguintes.</p>
+<div class="legenda-mini"><span><i style="background:#1a9e5c"></i>Entregue no prazo</span><span><i style="background:#c0392b"></i>Entregue fora do prazo</span><span><i style="background:#7a8b9a"></i>Sem prazo informado</span></div>
 <div id="evoScope"></div>
 <div class="evo" id="evo"></div>
 </section>
@@ -1957,13 +1972,13 @@ body.recorte-on #secIntel{scroll-margin-top:172px}
 <div aria-live="polite" class="mini" id="relUniAviso" style="margin-top:7px">Somente os objetos da unidade escolhida.</div>
 </section>
 <section id="secTab">
-<h2>Detalhamento <span class="tag" id="tagTotal"></span></h2>
-<p class="lead">Na visão <b>objetos</b> aparece um registro por objeto, com as horas de cada etapa. Na visão <b>histórico</b> aparecem todos os eventos, <b>do mais recente para o mais antigo</b>, inclusive ocorrências com o mesmo horário — é o percurso completo, sem eliminar eventos distintos. A coluna <b>Prazo no evento (macro)</b> compara a data e a hora do evento com a data máxima de entrega do objeto: tudo que aconteceu depois do prazo aparece como <b>Fora do prazo</b>, do primeiro evento vencido até a baixa final.</p>
+<h2>Detalhamento <span class="tag" id="tagTotal"></span></h2><div class="drill-status" id="drillStatus" hidden aria-live="polite"></div>
+<p class="lead">Clique em um indicador para abrir a seleção correspondente, sem alterar os filtros gerais. Use <b>Voltar a todos do recorte</b> para limpar apenas essa seleção. Na visão <b>objetos</b> aparece um registro por objeto, com os dados operacionais. Na visão <b>histórico</b> aparecem todos os eventos, <b>do mais recente para o mais antigo</b>, inclusive ocorrências com o mesmo horário — é o percurso completo, sem eliminar eventos distintos. A coluna <b>Prazo no evento (macro)</b> compara a data e a hora do evento com a data máxima de entrega do objeto: tudo que aconteceu depois do prazo aparece como <b>Fora do prazo</b>, do primeiro evento vencido até a baixa final.</p>
 <div class="toolbar-exec" style="align-items:center;gap:10px">
 <div class="modo" id="modo"><button class="on" data-modo="obj">Objetos</button><button data-modo="evt">Histórico de eventos</button></div>
 <span class="objchip" id="objChip"><span id="objChipTxt"></span><button id="objChipX" title="Voltar">×</button></span><button type="button" class="btn btn-report-alt" id="btnLimparDetalhe" hidden>Voltar a todos do recorte</button>
 <span style="flex:1"></span>
-<button class="btn-out" id="btnExportarCompleto">⭳ Exportar planilha</button>
+<button type="button" class="btn btn-report-alt" id="btnVoltarLista" hidden>‹ Voltar à lista</button><button class="btn-out" id="btnExportarCompleto">⭳ Exportar detalhamento</button>
 </div>
 <div class="tw">
 <table id="tabObj">
@@ -2806,7 +2821,7 @@ function filtroAtivo(){
   return p.join(' · ');
 }
 function aplicarInterno(){
-  pagina=1;
+  pagina=1;TABONLY=null;DET_OBJ="";DRILL_SCOPES.clear();
   const de=F.de?ts(F.de.split('-').reverse().join('/')+' 00:00'):0;
   const ate=F.ate?ts(F.ate.split('-').reverse().join('/')+' 23:59:59'):0;
   const rec=recorteExpedicao();
@@ -2860,8 +2875,9 @@ function aplicarInterno(){
 function montarEventosVisiveis(somenteBusca=true){
   const eventos=[];
   for(const o of (somenteBusca?(TABONLY?.tipo==='card'?TABONLY.lista:(VIEW_TABELA||VIEW)):VIEW)){
+    if(somenteBusca&&DET_OBJ&&o.obj!==DET_OBJ)continue;
     const lista=o.evs||[];
-    for(const e of lista){ if(!F.uni || e.uni===F.uni) eventos.push(e); }
+    for(const e of lista){ if((somenteBusca&&TABONLY?.tipo==='card')||!F.uni || e.uni===F.uni) eventos.push(e); }
   }
   eventos.sort((a,b)=>b.t-a.t || b.k-a.k);
   VIEWEV=eventos;
@@ -3063,6 +3079,8 @@ function renderCards(arr){
       '<div class="lbl">'+esc(c.lbl)+'</div><div class="val">'+esc(c.val)+'</div>'+(c.qtd?'<div class="card-count">'+esc(c.qtd)+'</div>':'')+
       '<div class="obs">'+esc(c.obs)+'</div><div class="card-exp"><b>Como ler:</b> '+esc(comoLerCard[c.id]||'Consulte o histórico do objeto para validar a classificação.')+'</div><span class="seta">›</span></div>').join('');
 
+  const segmentos=p=>arr.filter(o=>o.seg[p]&&!o.seg[p].ab&&dur(o,p)!=null);
+  vincularCards('cards',[arr,{lista:arr,qtd:R.ev,unidade:'eventos'},arr,arr.filter(o=>o.late),arr.filter(o=>o.ent),arr.filter(o=>o.devRem),arr.filter(o=>o.fim),arr.filter(o=>o.ent&&o.dmeE&&!o.late),arr.filter(o=>!o.fim),arr.filter(o=>o.ret),arr.filter(o=>o.fim&&o.total>0),segmentos('A'),segmentos('B'),segmentos('C'),segmentos('D'),arr.filter(o=>o.late),arr.filter(o=>o.late&&etapaTopPerda&&(o.proc||'SEM UNIDADE')===etapaTopPerda.nome),arr.filter(o=>o.late&&!o.fim&&o.respConfirmada&&uniTop&&o.phu===uniTop.nome),devCards.filter(o=>o.dev==='unidade'),devCards.filter(o=>o.dev==='ctce')]);
   const faixa=[
     {cls:'r', h:'Perda histórica de prazo', big:pc(R.late,R.obj)+' do total', sub:nf(R.late)+' objetos venceram o prazo; baixas concluídas não são pendências atuais'},
     {cls:'a', h:'Maior consumo de tempo', big:horas(cA)+' até o CTCE', sub:'sair da unidade leva pouco; o trânsito consome o resto'},
@@ -3071,12 +3089,17 @@ function renderCards(arr){
   $('faixaDest').innerHTML=faixa.map(f=>
     '<div class="dest '+f.cls+'"><h5>'+esc(f.h)+'</h5><div class="big">'+esc(f.big)+'</div><div class="sub">'+esc(f.sub)+'</div></div>').join('');
 
+  vincularCards('faixaDest',[arr.filter(o=>o.late),segmentos('A'),arr.filter(o=>o.ent&&o.dmeE&&!o.late)]);
+  drillReset('topo');
+  drillElement($('chipObj'),'topo',arr,'Objetos no recorte');
+  drillElement($('chipBase'),'topo',arr,'Histórico dos objetos',R.ev,'eventos');
+  drillElement($('chipPrazo'),'topo',arr.filter(o=>o.late),'Perdas de prazo');
   $('chipBase').textContent=(recAtivo?('Recorte: '+nf(R.ev)+' de '+nf(AUD.eventos)+' eventos'):('Base: '+nf(AUD.eventos)+' eventos'));
   $('chipObj').textContent='Objetos: '+nf(R.obj)+(recAtivo?(' de '+nf(OBJ.length)):'');
   $('chipPrazo').innerHTML='Fora do prazo: <b>'+nf(R.late)+'</b>';
   $('navFora').textContent=nf(R.late);
-  $('tagFases').textContent=nf(R.late)+' objetos fora do prazo';
-  $('tagPerfil').textContent=nf(R.obj)+' objetos';
+  $('tagFases').textContent=nf(R.late)+' objetos fora do prazo';drillElement($('tagFases'),'topo',arr.filter(o=>o.late),'Perdas de prazo');
+  $('tagPerfil').textContent=nf(R.obj)+' objetos';drillElement($('tagPerfil'),'topo',arr,'Objetos no perfil da base');
 }
 
 function porUnidade(arr){
@@ -3094,20 +3117,22 @@ function porUnidade(arr){
    FUNIL DE ETAPAS
    ============================================================ */
 function renderEtapasOperacionais(arr){
+  drillReset('renderEtapasOperacionais');
   const perdas=arr.filter(o=>o.late);
   const cont=new Map(OPSTAGE_ORDER.map(x=>[x[0],0]));
   perdas.forEach(o=>cont.set(o.opStage||'NÃO DETERMINADA',(cont.get(o.opStage||'NÃO DETERMINADA')||0)+1));
   const total=perdas.length, max=Math.max(1,...Array.from(cont.values()));
   $('listaEtapasOperacionais').innerHTML=OPSTAGE_ORDER.map(([nome,desc])=>{
     const n=cont.get(nome)||0;
-    return '<div class="opstage-row opstage-click" data-opstage="'+esc(nome)+'" title="Clique para ver os objetos desta etapa"><div><div class="opstage-name">'+esc(nome)+'</div><div class="opstage-desc">'+esc(desc)+'</div></div><div class="opstage-track"><div class="opstage-fill" style="width:'+((n/max)*100).toFixed(1)+'%"></div></div><div class="opstage-val">'+nf(n)+'<small>'+pc(n,total)+'</small></div></div>';
+    return '<div class="opstage-row opstage-click"'+drill('renderEtapasOperacionais',drillGrupo(perdas,o=>o.opStage||'NÃO DETERMINADA',nome),'Etapa operacional · '+nome)+' data-opstage="'+esc(nome)+'" title="Clique para ver os objetos desta etapa"><div><div class="opstage-name">'+esc(nome)+'</div><div class="opstage-desc">'+esc(desc)+'</div></div><div class="opstage-track"><div class="opstage-fill" style="width:'+((n/max)*100).toFixed(1)+'%"></div></div><div class="opstage-val">'+nf(n)+'<small>'+pc(n,total)+'</small></div></div>';
   }).join('');
   const ind=cont.get('NÃO DETERMINADA')||0;
-  $('tagEtapasOperacionais').textContent=nf(total)+' perdas · 6 etapas + não determinada';
+  $('tagEtapasOperacionais').textContent=nf(total)+' perdas · 6 etapas + não determinada';drillElement($('tagEtapasOperacionais'),'renderEtapasOperacionais',perdas,'Perdas por etapa operacional');
   $('notaEtapasOperacionais').innerHTML='<b>Como interpretar:</b> classificação baseada no último evento com data/hora até o fim da Data Máxima de Entrega. O mesmo objeto entra em uma única etapa. <b>Ressalva:</b> esta classificação identifica a natureza/local do último registro conhecido, não prova que o objeto permaneceu naquela unidade até o vencimento; lacunas de leitura, eventos simultâneos e transferências sem confirmação precisam de validação no histórico. '+nf(ind)+' objeto(s) ficaram sem etapa operacional determinada.';
 }
 
 function renderFases(arr){
+  drillReset('renderFases');
   const Fs=porFase(arr), tot=arr.filter(o=>o.late).length;
   const ordem=['A','B','C','D'];
   const max=Math.max(1,...ordem.map(p=>Fs[p].length));
@@ -3126,7 +3151,7 @@ function renderFases(arr){
       const ret=Fs[p].filter(o=>o.ret).length;
       if(ret) extras.push(nf(ret)+' aguardando retirada na unidade');
     }
-    return '<div class="fase-row f-'+p.toLowerCase()+'" data-fase="'+p+'" title="Clique para ver os objetos desta etapa">'+
+    return '<div class="fase-row f-'+p.toLowerCase()+'"'+drill('renderFases',Fs[p],'Perda na etapa '+E.n+' · '+E.t)+' data-fase="'+p+'" title="Clique para ver os objetos desta etapa">'+
       '<div class="fase-badge">'+E.n+'</div>'+
       '<div><div class="fase-top">'+esc(E.t)+'<span class="fase-onde">'+esc(E.o)+'</span></div>'+
         '<div class="fase-desc">'+esc(E.d)+(extras.length?' <b>·</b> '+esc(extras.join(' · ')):'')+'</div>'+
@@ -3156,10 +3181,11 @@ function renderFases(arr){
    TEMPO POR ETAPA
    ============================================================ */
 function renderPerda(arr){
+  drillReset('renderPerda');
   if(!$('perdaProc')) return;
   const late=arr.filter(o=>o.late);
   const tot=late.length;
-  if($('tagPerda')) $('tagPerda').textContent=nf(tot)+' objetos';
+  if($('tagPerda')){$('tagPerda').textContent=nf(tot)+' objetos';drillElement($('tagPerda'),'renderPerda',late,'Perdas no panorama');}
   if(!tot){
     ['perdaProc','perdaServ','perdaTipo','perdaEvt'].forEach(id=>{ if($(id)) $(id).innerHTML='<div class="mini">Nenhum objeto fora do prazo na seleção atual.</div>'; });
     if($('notaPerda')) $('notaPerda').textContent='Sem perdas no recorte atual.';
@@ -3177,7 +3203,7 @@ function renderPerda(arr){
     });
     const max=itens[0]?itens[0][1]:1;
     const selV = tipo==='proc'?F.proc : (tipo==='tipo'?F.tipoUni : (tipo==='cat'?F.cat:''));
-    return itens.map(x=>'<div class="perda-row'+(x[0]===selV?' sel':'')+'" data-f="'+tipo+'" data-v="'+esc(x[0])+'" style="--w:'+Math.max(6,x[1]/max*100).toFixed(1)+'%">'+
+    return itens.map(x=>'<div class="perda-row'+(x[0]===selV?' sel':'')+'"'+drill('renderPerda',drillGrupo(late,o=>(tipo==='proc'?o.proc:tipo==='cat'?o.cat:o.tipoVenc)||'SEM UNIDADE',x[0]),'Perdas · '+x[0])+' data-f="'+tipo+'" data-v="'+esc(x[0])+'" style="--w:'+Math.max(6,x[1]/max*100).toFixed(1)+'%">'+
       '<span class="n">'+esc(x[0])+'</span><span class="q">'+nf(x[1])+'</span><span class="p">'+pc(x[1],tot)+'</span></div>').join('');
   };
 
@@ -3194,13 +3220,13 @@ function renderPerda(arr){
   let resto=null;
   if(itEv.length>8){
     const cauda=itEv.slice(7);
-    resto={n:cauda.reduce((s,x)=>s+x[1],0), q:cauda.length};
+    resto={n:cauda.reduce((s,x)=>s+x[1],0), q:cauda.length,keys:new Set(cauda.map(x=>x[0]))};
     itEv=itEv.slice(0,7);
   }
   const cab='<table class="perda-tab"><thead><tr><th>Evento</th><th class="r">Qtd.</th><th class="r">%</th></tr></thead><tbody>';
-  const corpo=itEv.map(x=>'<tr><td class="ev" title="'+esc(x[0])+'">'+esc(x[0])+'</td><td class="r q">'+nf(x[1])+'</td><td class="r p">'+pc(x[1],tot)+'</td></tr>').join('')
-    + (resto?'<tr><td class="ev" style="color:#6b7d94">+ '+nf(resto.q)+' eventos menores</td><td class="r q">'+nf(resto.n)+'</td><td class="r p">'+pc(resto.n,tot)+'</td></tr>':'');
-  $('perdaEvt').innerHTML='<div class="perda-scroll">'+cab+corpo+'<tr class="tot"><td>Total</td><td class="r">'+nf(tot)+'</td><td class="r">100,0%</td></tr></tbody></table></div>';
+  const corpo=itEv.map(x=>'<tr'+drill('renderPerda',drillGrupo(late,o=>o.evDes||'(sem descrição)',x[0]),'Perdas · evento '+x[0])+'><td class="ev" title="'+esc(x[0])+'">'+esc(x[0])+'</td><td class="r q">'+nf(x[1])+'</td><td class="r p">'+pc(x[1],tot)+'</td></tr>').join('')
+    + (resto?'<tr'+drill('renderPerda',()=>late.filter(o=>resto.keys.has(o.evDes||'(sem descrição)')),'Outros eventos de perda')+'><td class="ev" style="color:#6b7d94">+ '+nf(resto.q)+' eventos menores</td><td class="r q">'+nf(resto.n)+'</td><td class="r p">'+pc(resto.n,tot)+'</td></tr>':'');
+  $('perdaEvt').innerHTML='<div class="perda-scroll">'+cab+corpo+'<tr class="tot"'+drill('renderPerda',late,'Todas as perdas no panorama')+'><td>Total</td><td class="r">'+nf(tot)+'</td><td class="r">100,0%</td></tr></tbody></table></div>';
 
   if($('notaPerda')){
     const topP=Array.from(mProc.entries()).sort((a,b)=>b[1]-a[1])[0];
@@ -3213,10 +3239,11 @@ function renderPerda(arr){
 }
 
 function renderDevolucao(base){
+  drillReset('renderDevolucao');
   const el=$('devCard'); if(!el) return;
   const ids=(base||[]).filter(o=>o.dev);
   const tot=ids.length;
-  if($('tagDev')) $('tagDev').textContent=nf(tot)+' identificados';
+  if($('tagDev')){$('tagDev').textContent=nf(tot)+' identificados';drillElement($('tagDev'),'renderDevolucao',ids,'Devoluções identificadas');}
   if(!tot){
     el.innerHTML='<div class="dev-vazio">Nenhum objeto em devolução no recorte atual. Zere os filtros para ver o total da base.</div>';
     return;
@@ -3232,7 +3259,7 @@ function renderDevolucao(base){
     const bars=['unidade','ctce','remetente'].map(s=>{
       const v=conta(g.k,s);
       const h=v? Math.max(12,Math.round(v/maxv*H)) : 0;
-      return '<button type="button" class="dev-b'+(F.dev===s?' sel':'')+'" data-dev="'+s+'" title="Clique para filtrar: '+esc(DEV_NOME[s])+'">'+
+      return '<button type="button" class="dev-b'+(F.dev===s?' sel':'')+'"'+drill('renderDevolucao',()=>ids.filter(o=>o.dgrp===g.k&&o.dev===s),g.n+' · '+DEV_NOME[s])+' data-dev="'+s+'" title="Clique para detalhar: '+esc(DEV_NOME[s])+'">'+
         '<span class="dv">'+nf(v)+'</span>'+
         '<span class="plot"><i class="bar dv-'+COR[s]+(v?'':' zero')+'" style="display:block;flex:none;width:100%;height:'+h+'px;min-height:'+(v?3:0)+'px;background-color:'+COR_HEX[s]+'"></i></span>'+
         '<span class="lb">'+DEV_LABEL[s]+'</span>'+
@@ -3240,15 +3267,15 @@ function renderDevolucao(base){
     }).join('');
     return '<div class="dev-grp'+(n?'':' vazio')+'">'+
       '<div class="dev-gt">'+g.n+'</div><div class="dev-gs">'+g.sub+'</div>'+
-      '<div class="dev-gtot">Total: <b>'+nf(n)+'</b> <span class="dev-gpc">'+pc(n,tot)+' dos identificados</span></div>'+
+      '<div class="dev-gtot"'+drill('renderDevolucao',()=>ids.filter(o=>o.dgrp===g.k),g.n+' · total de devoluções')+'>Total: <b>'+nf(n)+'</b> <span class="dev-gpc">'+pc(n,tot)+' dos identificados</span></div>'+
       '<div class="dev-bars">'+bars+'</div>'+
-      '<div class="dev-share"><b>'+(n?pc(n,tot):'—')+'</b> do total identificado</div></div>';
+      '<div class="dev-share"'+drill('renderDevolucao',()=>ids.filter(o=>o.dgrp===g.k),g.n+' · total de devoluções')+'><b>'+(n?pc(n,tot):'—')+'</b> do total identificado</div></div>';
   }).join('');
   el.innerHTML='<div class="dev-card">'+
     '<div class="dev-top"><div>'+
       '<div class="dev-tt">Objetos que a unidade de destino não conseguiu entregar</div>'+
       '<div class="dev-tx">Total e percentual por situação, separando o que é estadual e o que é nacional. O percentual de cada barra é calculado dentro do respectivo grupo; o percentual abaixo do total de cada bloco mostra sua participação no conjunto identificado. Clique em uma barra para consultar os objetos.</div>'+
-    '</div><div class="dev-geral"><span>Identificados</span><b>'+nf(tot)+'</b></div></div>'+
+    '</div><div class="dev-geral"'+drill('renderDevolucao',ids,'Devoluções identificadas')+'><span>Identificados</span><b>'+nf(tot)+'</b></div></div>'+
     '<div class="dev-grupos">'+gHtml+'</div>'+
     '<div class="dev-leg"><span><i class="dv-u"></i>Na unidade de destino</span><span><i class="dv-c"></i>No CTCE, para devolver</span><span><i class="dv-r"></i>Seguiu ao remetente</span></div>'+
     '<div class="dev-foot">Universo: <b>'+nf(tot)+'</b> objetos que a unidade de destino não conseguiu entregar — passaram por falha de entrega (endereço, ausente, não procurado, mudou-se) ou por aguardando retirada, inclusive os já encaminhados ao CTCE para devolver. '+
@@ -3257,6 +3284,7 @@ function renderDevolucao(base){
 }
 
 function renderTempo(arr){
+  drillReset('renderTempo');
   const linhas=[
     {p:'A1', rot:'1a', nome:'Postagem → saída da unidade', mede:'Registro da postagem até a expedição na unidade de origem', cls:'f-a'},
     {p:'A2', rot:'1b', nome:'Saída da unidade → chegada ao CTCE', mede:'Trânsito e recebimento no centro de tratamento', cls:'f-a'},
@@ -3267,20 +3295,20 @@ function renderTempo(arr){
   const base=arr.filter(o=>o.seg.A);
   const dados=linhas.map(l=>{
     const vs=base.filter(o=>o.seg[l.p]&&!o.seg[l.p].ab).map(o=>dur(o,l.p)).filter(x=>x!=null&&x>=0);
-    return {l:l, n:vs.length, med:mediana(vs), mean:media(vs)};
+    return {l:l, n:vs.length, med:mediana(vs), mean:media(vs),lista:()=>base.filter(o=>o.seg[l.p]&&!o.seg[l.p].ab&&dur(o,l.p)!=null&&dur(o,l.p)>=0)};
   });
   const soma=dados.reduce((s,d)=>s+(d.med||0),0)||1;
   const temposFinais=arr.filter(o=>o.fim && o.total>0).map(o=>o.total/3600000);
   const totMed=mediana(temposFinais);
   $('tabTempo').querySelector('tbody').innerHTML=dados.map(d=>
-    '<tr><td class="et"><i style="background:'+(d.l.p[0]==='A'?'#c0392b':d.l.p==='B'?'#d98a00':d.l.p==='C'?'#0b5aa5':'#1a9e5c')+'"></i>'+esc(d.l.nome)+'</td>'+
+    '<tr'+drill('renderTempo',d.lista,'Tempo · '+d.l.nome)+'><td class="et"><i style="background:'+(d.l.p[0]==='A'?'#c0392b':d.l.p==='B'?'#d98a00':d.l.p==='C'?'#0b5aa5':'#1a9e5c')+'"></i>'+esc(d.l.nome)+'</td>'+
     '<td class="hide-m mini">'+esc(d.l.mede)+'</td>'+
     '<td class="tbnum">'+nf(d.n)+'</td>'+
     '<td class="tbnum"><b>'+horas(d.med)+'</b></td>'+
     '<td class="tbnum">'+horas(d.mean)+'</td>'+
     '<td><div class="tbmini '+d.l.cls+'"><span style="width:'+Math.max(2,(d.med||0)/soma*100).toFixed(1)+'%"></span></div>'+
       '<div class="mini" style="margin-top:4px">'+pc((d.med||0),soma)+' da soma das medianas (ilustrativo)</div></td></tr>').join('')+
-    '<tr style="background:#f7fafc"><td class="et">Percurso finalizado</td><td class="hide-m mini">Postagem até a baixa definitiva</td>'+
+    '<tr style="background:#f7fafc"'+drill('renderTempo',()=>arr.filter(o=>o.fim&&o.total>0),'Percurso finalizado')+'><td class="et">Percurso finalizado</td><td class="hide-m mini">Postagem até a baixa definitiva</td>'+
     '<td class="tbnum">'+nf(temposFinais.length)+'</td><td class="tbnum"><b>'+horas(totMed)+'</b></td><td class="tbnum">—</td><td><div class="mini">somente objetos com baixa final</div></td></tr>';
 
   const a1=dados[0].med, a2=dados[1].med, b=dados[2].med;
@@ -3300,13 +3328,14 @@ function renderTempo(arr){
    UNIDADES
    ============================================================ */
 function renderResp(arr){
+  drillReset('renderResp');
   const u=porUnidade(arr), tot=arr.filter(o=>o.late && !o.fim).length||1;
   const max=u.length?u[0].n:1;
   if(!u.length){ $('tabResp').querySelector('tbody').innerHTML='<tr><td colspan="6" style="text-align:center;padding:22px;color:#6b7d94">Sem objetos vencidos e ainda sem baixa definitiva na seleção atual.</td></tr>'; $('notaResp').innerHTML=''; return; }
   $('tabResp').querySelector('tbody').innerHTML=u.slice(0,15).map(d=>{
     const fases=Object.keys(d.fases).sort().map(p=>ETAPAS[p].n).join(' e ');
     const med=mediana(d.dur);
-    return '<tr class="resp-click" data-univenc="'+esc(d.nome)+'" title="Clique para ver os códigos destes objetos"><td class="et">'+esc(d.nome)+'</td>'+
+    return '<tr class="resp-click"'+drill('renderResp',()=>arr.filter(o=>o.late&&!o.fim&&o.respConfirmada&&o.phu===d.nome),'Pendências vencidas · '+d.nome)+' data-univenc="'+esc(d.nome)+'" title="Clique para ver os códigos destes objetos"><td class="et">'+esc(d.nome)+'</td>'+
       '<td class="hide-m">Etapa '+fases+'</td>'+
       '<td class="tbnum"><b>'+nf(d.n)+'</b></td>'+
       '<td class="tbnum">'+horas(med)+'</td>'+
@@ -3454,11 +3483,13 @@ function dadosSankey(arr){
   const visible=links.filter(x=>keep.has(x.from)&&keep.has(x.to));
   const types=['POSTAGEM','CTCE','CDD','CEE','AC','OUTROS'];
   const nodes=Array.from(new Set(visible.flatMap(x=>[x.from,x.to])));
-  return {links:visible,types,nodes,totals:rank,postagemTotal};
+  return {links:visible,allLinks:links,types,nodes,totals:rank,postagemTotal};
 }
 function renderSankey(arr){
+  drillReset('renderSankey');
   const el=$('grafSankey'); if(!el)return;
   const D=dadosSankey(arr), links=D.links;
+  drillElement($('tagSankeyPostagem'),'renderSankey',()=>drillUniaoIds(arr,new Set(D.allLinks.filter(x=>x.tipo==='postagem').flatMap(x=>[...x.ids]))),'Postagens com chegada CMT no CTCE');
   if($('tagSankeyPostagem')) $('tagSankeyPostagem').textContent='POSTAGEM → CTCE: '+nf(D.postagemTotal)+' objetos · chegada CMT confirmada';
   if(!links.length){el.innerHTML='<div class="mini">Não há transferências com chegada confirmada entre as unidades nesta seleção.</div>';return;}
   const W=1400, colX={'POSTAGEM':20,'CTCE':250,'CDD':490,'CEE':730,'AC':970,'OUTROS':1200};
@@ -3477,12 +3508,12 @@ function renderSankey(arr){
     const x1=xOf(x.from)+nodeW,x2=xOf(x.to),y1=nodeY.get(x.from)+nodeH/2,y2=nodeY.get(x.to)+nodeH/2;
     const bend=Math.max(22,(x2-x1)*.45),sw=Math.max(1.5,Math.sqrt(x.n/max)*12);
     const postagem=x.tipo==='postagem';
-    paths+='<path class="sankey-link" data-sankey-kind="'+(postagem?'postagem':'transferencia')+'" data-sankey-from="'+esc(x.from)+'" data-sankey-to="'+esc(x.to)+'" fill="none" stroke="'+(postagem?'#7b8794':(colors[x.fromType]||'#8798a8'))+'" stroke-opacity="'+(postagem?'.58':'.48')+'" '+(postagem?'stroke-dasharray="5 3"':'')+' stroke-width="'+sw.toFixed(1)+'" d="M '+x1+' '+y1+' C '+(x1+bend)+' '+y1+', '+(x2-bend)+' '+y2+', '+x2+' '+y2+'"><title>'+esc(x.from)+' → '+esc(x.to)+': '+nf(x.n)+' objetos únicos'+(postagem?' · postagem registrada e chegada CMT no CTCE (sem presumir evento de expedição)':' · expedição e chegada confirmadas')+'</title></path>';
+    paths+='<path class="sankey-link"'+drill('renderSankey',()=>drillUniaoIds(arr,x.ids),x.from+' → '+x.to)+' data-sankey-kind="'+(postagem?'postagem':'transferencia')+'" data-sankey-from="'+esc(x.from)+'" data-sankey-to="'+esc(x.to)+'" fill="none" stroke="'+(postagem?'#7b8794':(colors[x.fromType]||'#8798a8'))+'" stroke-opacity="'+(postagem?'.58':'.48')+'" '+(postagem?'stroke-dasharray="5 3"':'')+' stroke-width="'+sw.toFixed(1)+'" d="M '+x1+' '+y1+' C '+(x1+bend)+' '+y1+', '+(x2-bend)+' '+y2+', '+x2+' '+y2+'"><title>'+esc(x.from)+' → '+esc(x.to)+': '+nf(x.n)+' objetos únicos'+(postagem?' · postagem registrada e chegada CMT no CTCE (sem presumir evento de expedição)':' · expedição e chegada confirmadas')+'</title></path>';
   });
   let nodes='';
   groups.forEach((a,t)=>a.forEach(n=>{
     const x=xOf(n),y=nodeY.get(n),color=colors[t]||'#8798a8';
-    nodes+='<g class="sankey-node"><rect x="'+x+'" y="'+y+'" width="'+nodeW+'" height="'+nodeH+'" rx="4" fill="'+color+'"/><text x="'+(x+nodeW+5)+'" y="'+(y+13)+'" font-size="11">'+esc(n)+'</text><text class="sub" x="'+(x+nodeW+5)+'" y="'+(y+25)+'" font-size="9">'+nf(D.totals.get(n)||0)+' passagens</text></g>';
+    nodes+='<g class="sankey-node"'+drill('renderSankey',()=>drillUniaoIds(arr,new Set(D.allLinks.filter(l=>l.from===n||l.to===n).flatMap(l=>[...l.ids]))),'Passagens em '+n,D.totals.get(n)||0,'passagens')+'><rect x="'+x+'" y="'+y+'" width="'+nodeW+'" height="'+nodeH+'" rx="4" fill="'+color+'"/><text x="'+(x+nodeW+5)+'" y="'+(y+13)+'" font-size="11">'+esc(n)+'</text><text class="sub" x="'+(x+nodeW+5)+'" y="'+(y+25)+'" font-size="9">'+nf(D.totals.get(n)||0)+' passagens</text></g>';
   }));
   const heads=D.types.map(t=>'<text x="'+colX[t]+'" y="30" font-size="13" font-weight="700" fill="'+(colors[t]||'#555')+'">'+t+'</text>').join('');
   el.innerHTML='<div style="overflow-x:auto"><svg class="sankey-svg" style="min-width:1000px" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Fluxo Sankey entre unidades individuais CDD, CEE, CTCE e AC">'+heads+paths+nodes+'</svg></div><div class="mini" style="margin:4px 2px 0">Os nós CTCE, CDD, CEE, AC e OUTROS representam unidades individuais. A faixa tracejada POSTAGEM → CTCE exige registro de postagem (PO ou Postado/etiqueta emitida) e posterior desembarque CMT em CTCE; ela comprova a chegada após a postagem, mas não afirma uma expedição física que não esteja registrada. As demais faixas exigem expedição com destino e chegada CMT correspondente. Clique em uma faixa para abrir os objetos. Para legibilidade, o desenho mostra as unidades de maior volume; um mesmo objeto pode aparecer em mais de uma ligação.</div>';
@@ -3538,6 +3569,7 @@ function dadosPerdasCTCE(arr){
   return {rows,reincidencias,total,objetosReincidentes:porObjeto.size,totalReexp:reincidencias.reduce((s,x)=>s+x.semAvanco,0),max:[...porObjeto.values()].reduce((m,n)=>Math.max(m,n),0),porObjeto};
 }
 function renderPerdasCTCE(arr){
+  drillReset('renderPerdasCTCE');
   const D=CTCE_DADOS=memoArr('ctce',dadosPerdasCTCE,arr), tbody=$('tabPerdasCTCE')?.querySelector('tbody'), tb2=$('tabReexpCTCE')?.querySelector('tbody');
   if(!tbody||!tb2)return;
   const top=D.rows[0];
@@ -3549,17 +3581,12 @@ function renderPerdasCTCE(arr){
   ].join('');
   const todos=D.rows.flatMap(g=>[...g.objs.values()]);
   const comReexp=todos.filter(o=>D.porObjeto.has(o.obj));
-  const itens=[{lista:todos,titulo:'Venceram no tratamento'},{lista:comReexp,titulo:'Objetos com expedições sem evidência de avanço'},{lista:comReexp,titulo:'Expedições sem avanço: '+nf(D.totalReexp)+' ocorrências em '+nf(D.objetosReincidentes)+' objetos únicos'}];
-  [...$('ctceResumo').children].forEach((b,i)=>{
-    const item=itens[i]; b.tabIndex=0; b.setAttribute('role','button');
-    b.title='Abrir '+nf(item.lista.length)+' objetos no Detalhamento'; b.setAttribute('aria-label',b.querySelector('h4').textContent+' — '+b.querySelector('.ctce-kpi-value').textContent+'. Ver detalhamento');
-    const abrir=()=>abrirCardObjetos(item.lista,item.titulo);
-    b.onclick=abrir; b.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();abrir();}};
-  });
+  const porCodigo=new Map(todos.map(o=>[o.obj,o]));
+  vincularCards('ctceResumo',[{lista:todos,titulo:'Venceram no tratamento'},{lista:comReexp,titulo:'Objetos com expedições sem evidência de avanço'},{lista:comReexp,titulo:'Expedições sem evidência de avanço',qtd:D.totalReexp,unidade:'ocorrências'}]);
   $('btnXlsxCTCE').disabled=!D.total;
   $('ctceExportInfo').textContent=nf(D.total)+' objetos · '+nf(D.reincidencias.length)+' linhas objeto/centro/destino · '+nf(D.totalReexp)+' ocorrências. Exportação completa.'+(D.reincidencias.length>200?' A segunda tabela exibe até 200 linhas.':'');
-  tbody.innerHTML=D.rows.length?D.rows.map(g=>'<tr class="ctce-click" data-ctce="'+esc(g.centro)+'" title="Clique para listar os objetos no Detalhamento"><td><b>'+esc(g.centro)+'</b></td><td class="tbnum">'+nf(g.quantidade)+'</td><td class="tbnum">'+g.percentual.toFixed(1).replace('.',',')+'%</td><td class="tbnum">'+(g.medianaAtraso==null?'—':d1(g.medianaAtraso)+' d')+'</td><td class="tbnum" data-sub="reexp" title="Clique para listar só os objetos com reexpedição sem avanço">'+nf(g.reexpIds.size)+'</td><td class="tbnum" data-sub="reexp">'+nf(g.reexpSemAvanco)+'</td><td class="tbnum" data-sub="reexp">'+nf(g.maxSemAvanco)+'</td></tr>').join(''):'<tr><td colspan="7">Nenhum objeto com prazo vencido durante o tratamento em centro identificado nesta seleção.</td></tr>';
-  tb2.innerHTML=D.reincidencias.length?D.reincidencias.slice(0,200).map(x=>'<tr class="ctce-click" data-ctce-obj="'+esc(x.obj)+'" title="Clique para ver os eventos do objeto"><td><b>'+esc(x.obj)+'</b></td><td>'+esc(x.centro)+'</td><td>'+esc(x.dst)+'</td><td class="tbnum">'+nf(x.semAvanco)+'</td><td>'+dh(x.ultima)+'</td><td>'+esc(x.sit||'Sem baixa final')+'</td></tr>').join(''):'<tr><td colspan="6">Nenhuma reexpedição sem evidência intermediária de avanço identificada nesta seleção.</td></tr>';
+  tbody.innerHTML=D.rows.length?D.rows.map(g=>'<tr class="ctce-click"'+drill('renderPerdasCTCE',[...g.objs.values()],'Venceram no tratamento · '+g.centro)+' data-ctce="'+esc(g.centro)+'" title="Clique para listar os objetos no Detalhamento"><td><b>'+esc(g.centro)+'</b></td><td class="tbnum">'+nf(g.quantidade)+'</td><td class="tbnum">'+g.percentual.toFixed(1).replace('.',',')+'%</td><td class="tbnum">'+(g.medianaAtraso==null?'—':d1(g.medianaAtraso)+' d')+'</td><td class="tbnum"'+drill('renderPerdasCTCE',[...g.reexpObjs.values()],'Objetos sem avanço · '+g.centro)+' data-sub="reexp" title="Clique para listar só os objetos com reexpedição sem avanço">'+nf(g.reexpIds.size)+'</td><td class="tbnum"'+drill('renderPerdasCTCE',[...g.reexpObjs.values()],'Ocorrências sem avanço · '+g.centro,g.reexpSemAvanco,'ocorrências')+' data-sub="reexp">'+nf(g.reexpSemAvanco)+'</td><td class="tbnum"'+drill('renderPerdasCTCE',[...g.reexpObjs.values()].filter(o=>D.porObjeto.get(o.obj)===g.maxSemAvanco),'Máximo de ocorrências · '+g.centro,g.maxSemAvanco,'ocorrências por objeto')+' data-sub="reexp">'+nf(g.maxSemAvanco)+'</td></tr>').join(''):'<tr><td colspan="7">Nenhum objeto com prazo vencido durante o tratamento em centro identificado nesta seleção.</td></tr>';
+  tb2.innerHTML=D.reincidencias.length?D.reincidencias.slice(0,200).map(x=>'<tr class="ctce-click"'+drill('renderPerdasCTCE',[porCodigo.get(x.obj)],'Ocorrência CTCE · '+x.obj,x.semAvanco,'ocorrências',x.obj)+' data-ctce-obj="'+esc(x.obj)+'" title="Clique para ver os eventos do objeto"><td><b>'+esc(x.obj)+'</b></td><td>'+esc(x.centro)+'</td><td>'+esc(x.dst)+'</td><td class="tbnum">'+nf(x.semAvanco)+'</td><td>'+dh(x.ultima)+'</td><td>'+esc(x.sit||'Sem baixa final')+'</td></tr>').join(''):'<tr><td colspan="6">Nenhuma reexpedição sem evidência intermediária de avanço identificada nesta seleção.</td></tr>';
   $('notaPerdasCTCE').innerHTML='<b>Critério de leitura:</b> foram considerados objetos cujo prazo venceu enquanto o último evento cronológico até a data máxima estava classificado como TRATAMENTO e localizado em um centro de tratamento. O percentual é a participação de cada centro no total dessas perdas. A mediana representa os dias entre o vencimento e a baixa final ou o corte da extração. Neste indicador, cada expedição sem avanço é aquela sem evento operacional no destino antes da próxima saída equivalente ou, na última/única tentativa, até o fim do histórico. O total conta ocorrências, não objetos únicos; nem toda ocorrência é uma reexpedição literal. Isso identifica ausência de evidência de avanço, não prova que o veículo não saiu ou que a carga não viajou. '+(top?'Maior volume nesta seleção: <b>'+esc(top.centro)+'</b>, com '+nf(top.quantidade)+' objetos.':'');
 }
 
@@ -3597,12 +3624,14 @@ async function exportarCTCE(){
 }
 
 function renderTransferencias(arr){
+  drillReset('renderTransferencias');
   renderPerdasCTCE(arr);
   const D=memoArr('transf',dadosTransferencias,arr), fs=D.fluxos.filter(x=>x.n>0).slice(0,12), ps=D.permanencias.filter(x=>x.horas.length).slice(0,10);
   const maxF=Math.max(1,...fs.map(x=>x.n)), maxP=Math.max(1,...ps.map(x=>mediana(x.horas)||0));
-  $('grafTransferencias').innerHTML=fs.length?fs.map(x=>'<div class="transf-row" data-transf-from="'+esc(x.from)+'" data-transf-to="'+esc(x.to)+'" title="Clique para ver os objetos desta transferência"><div class="transf-label"><b>'+esc(x.from)+'</b><span>→</span><b>'+esc(x.to)+'</b></div><div class="transf-track"><i style="width:'+(x.n/maxF*100).toFixed(1)+'%"></i></div><div class="transf-value"><b>'+nf(x.n)+'</b><small>mediana '+horas(mediana(x.horas))+'</small></div></div>').join(''):'<div class="mini">Nenhuma transferência com chegada confirmada nesta seleção.</div>';
-  $('grafPermanencia').innerHTML=ps.length?ps.map(x=>'<div class="transf-row" data-permuni="'+esc(x.uni)+'" title="Clique para ver os objetos com leituras consecutivas nesta unidade"><div class="transf-label"><b>'+esc(x.uni)+'</b><small>'+nf(x.ids.size)+' objetos</small></div><div class="transf-track"><i style="width:'+((mediana(x.horas)||0)/maxP*100).toFixed(1)+'%"></i></div><div class="transf-value"><b>'+horas(mediana(x.horas))+'</b><small>mediana acumulada</small></div></div>').join(''):'<div class="mini">Sem intervalos consecutivos na mesma unidade nesta seleção.</div>';
+  $('grafTransferencias').innerHTML=fs.length?fs.map(x=>'<div class="transf-row"'+drill('renderTransferencias',()=>drillUniaoIds(arr,x.ids),'Transferência confirmada · '+x.from+' → '+x.to)+' data-transf-from="'+esc(x.from)+'" data-transf-to="'+esc(x.to)+'" title="Clique para ver os objetos desta transferência"><div class="transf-label"><b>'+esc(x.from)+'</b><span>→</span><b>'+esc(x.to)+'</b></div><div class="transf-track"><i style="width:'+(x.n/maxF*100).toFixed(1)+'%"></i></div><div class="transf-value"><b>'+nf(x.n)+'</b><small>mediana '+horas(mediana(x.horas))+'</small></div></div>').join(''):'<div class="mini">Nenhuma transferência com chegada confirmada nesta seleção.</div>';
+  $('grafPermanencia').innerHTML=ps.length?ps.map(x=>'<div class="transf-row"'+drill('renderTransferencias',()=>drillUniaoIds(arr,x.ids),'Tempo observado · '+x.uni)+' data-permuni="'+esc(x.uni)+'" title="Clique para ver os objetos com leituras consecutivas nesta unidade"><div class="transf-label"><b>'+esc(x.uni)+'</b><small>'+nf(x.ids.size)+' objetos</small></div><div class="transf-track"><i style="width:'+((mediana(x.horas)||0)/maxP*100).toFixed(1)+'%"></i></div><div class="transf-value"><b>'+horas(mediana(x.horas))+'</b><small>mediana acumulada</small></div></div>').join(''):'<div class="mini">Sem intervalos consecutivos na mesma unidade nesta seleção.</div>';
   $('tagTransf').textContent=nf(D.confirmadas)+' chegadas confirmadas';
+  drillElement($('tagTransf'),'renderTransferencias',()=>drillUniaoIds(arr,new Set(D.fluxos.flatMap(x=>[...x.ids]))),'Chegadas confirmadas',D.confirmadas,'combinações objeto/rota');
   $('notaTransferencias').innerHTML='<b>Leitura e limite:</b> foram identificadas '+nf(D.expedidas)+' combinações únicas objeto/origem/destino; '+nf(D.confirmadas)+' tiveram leitura CMT de desembarque posterior na unidade de destino; '+nf(D.semCmt)+' têm evidência de tratamento no destino, mas sem CMT; e '+nf(D.semChegada)+' não têm evidência operacional de chegada localizada no histórico. '+nf(D.ambiguas)+' transferências tiveram empate de horário e ficaram sem confirmação. O tempo de transferência é calculado entre a leitura de expedição e a leitura CMT posterior na unidade de destino. O tempo na unidade soma somente intervalos entre eventos consecutivos com o mesmo nome de unidade. <b>Isso não prova permanência física contínua</b> e não atribui automaticamente responsabilidade: para concluir a responsabilidade no vencimento, é necessário confrontar a sequência com a data máxima e os eventos de saída/recebimento.';
 }
 
@@ -3611,6 +3640,7 @@ function renderTransferencias(arr){
    ============================================================ */
 let EVO_MODO='auto';
 function renderEvo(arr){
+  drillReset('renderEvo');
   const todas=arr.filter(o=>o.ent);
   if(!FOCO) EVO_MODO='auto';
   const daUni=FOCO? todas.filter(o=>uniEq(o.uni,FOCO)) : todas;
@@ -3625,42 +3655,44 @@ function renderEvo(arr){
   const m=new Map();
   for(const o of base){
     const d=new Date(o.fimT||o.last); const k=d.getUTCFullYear()+'-'+p2(d.getUTCMonth()+1)+'-'+p2(d.getUTCDate());
-    let x=m.get(k); if(!x){x={ok:0,fo:0};m.set(k,x);}
-    if(o.late) x.fo++; else x.ok++;
+    let x=m.get(k); if(!x){x={ok:0,fo:0,sp:0,list:[]};m.set(k,x);}x.list.push(o);
+    if(!o.dmeE)x.sp++;else if(o.late) x.fo++; else x.ok++;
   }
   const dias=Array.from(m.keys()).sort();
   if(!dias.length){ $('evo').innerHTML='<div class="mini" style="padding:20px">Sem entregas na seleção atual.</div>'; $('tagEvo').textContent='—'; return; }
-  const max=Math.max(1,...dias.map(k=>m.get(k).ok+m.get(k).fo));
+  const max=Math.max(1,...dias.map(k=>m.get(k).ok+m.get(k).fo+m.get(k).sp));
+  drillElement($('tagEvo'),'renderEvo',base,'Entregas da evolução');
   $('tagEvo').textContent=nf(base.length)+' entregas · '+nf(dias.length)+' dias · '+(modo==='uni'?'feitas pela unidade':'objetos que passaram');
   $('evo').innerHTML=dias.map(k=>{
-    const v=m.get(k), h=v.ok/max*100, f=v.fo/max*100, tot=v.ok+v.fo;
-    const barra=(cls,pct,val)=>'<div class="bw"><span class="n'+(cls==='fo'?' r':'')+'">'+val+'</span>'+
+    const v=m.get(k), h=v.ok/max*100, f=v.fo/max*100, tot=v.ok+v.fo+v.sp;
+    const barra=(cls,pct,val)=>'<div class="bw"'+drill('renderEvo',()=>v.list.filter(o=>cls==='sp'?!o.dmeE:!!o.dmeE&&(cls==='fo'?o.late:!o.late)),brDia(k)+' · '+(cls==='sp'?'Sem prazo informado':cls==='fo'?'Fora do prazo':'No prazo'))+'><span class="n'+(cls==='fo'?' r':'')+'">'+val+'</span>'+
       '<div class="b '+cls+(val?'':' vazia')+'" style="height:'+(val?Math.max(1.2,pct).toFixed(2):0)+'%"></div></div>';
-    return '<div class="col" title="'+k.split('-').reverse().join('/')+': '+v.ok+' no prazo, '+v.fo+' fora do prazo ('+tot+' no total)">'+
-      '<div class="par">'+barra('ok',h,v.ok)+barra('fo',f,v.fo)+'</div>'+
-      '<div class="dt">'+esc(k.slice(8)+'/'+k.slice(5,7))+' <b>· '+tot+'</b></div></div>';
+    return '<div class="col" title="'+brDia(k)+': '+v.ok+' no prazo, '+v.fo+' fora do prazo, '+v.sp+' sem prazo ('+tot+' no total)">'+
+      '<div class="par">'+barra('ok',h,v.ok)+barra('fo',f,v.fo)+(v.sp?barra('sp',v.sp/max*100,v.sp):'')+'</div>'+
+      '<div class="dt"'+drill('renderEvo',v.list,'Entregas do dia '+brDia(k))+'>'+esc(k.slice(8)+'/'+k.slice(5,7))+' <b>· '+tot+'</b></div></div>';
   }).join('');
 }
 
 /* ============================================================
    PERFIL
    ============================================================ */
-function barrasHTML(mapa, total, limite, cores){
+function barrasHTML(mapa, total, limite, cores,grupos,escopo,titulo){
   const arr=Array.from(mapa.entries()).sort((a,b)=>b[1]-a[1]);
   const it=limite?arr.slice(0,limite):arr;
   if(!it.length) return '<div class="mini">Sem dados.</div>';
   const max=it[0][1]||1;
   return it.map((x,i)=>{
     const cor=(cores&&cores[x[0]])||['#0b5aa5','#1a9e5c','#d98a00','#8a4fb5','#c0392b','#0f9fa8','#7a8b9a'][i%7];
-    return '<div class="barra"><div class="nome" title="'+esc(x[0])+'"><span style="display:inline-block;width:9px;height:9px;border-radius:2px;background:'+cor+';margin-right:7px"></span>'+esc(x[0]||'(não informado)')+'</div>'+
+    return '<div class="barra"'+(grupos?drill(escopo,()=>grupos(x[0]),titulo+' · '+x[0]):'')+'><div class="nome" title="'+esc(x[0])+'"><span style="display:inline-block;width:9px;height:9px;border-radius:2px;background:'+cor+';margin-right:7px"></span>'+esc(x[0]||'(não informado)')+'</div>'+
       '<div class="trilho"><div class="fill" style="width:'+Math.max(3,x[1]/max*100).toFixed(1)+'%;background:linear-gradient(90deg,'+cor+'aa,'+cor+')"></div></div>'+
       '<div class="qtd"><b>'+nf(x[1])+'</b> <span class="mini">('+pc(x[1],total)+')</span></div></div>';
   }).join('');
 }
 function renderPerfil(arr){
+  drillReset('renderPerfil');
   const cat=new Map(), sit=new Map();
   for(const o of arr){ cat.set(o.cat||'—',(cat.get(o.cat||'—')||0)+1); sit.set(o.sit||'—',(sit.get(o.sit||'—')||0)+1); }
-  $('listaCategoria').innerHTML=barrasHTML(cat, arr.length, 0, {'SEDEX':'#0b5aa5','ENCOMENDA PAC':'#d98a00'});
+  $('listaCategoria').innerHTML=barrasHTML(cat, arr.length, 0, {'SEDEX':'#0b5aa5','ENCOMENDA PAC':'#d98a00'},k=>arr.filter(o=>(o.cat||'—')===k),'renderPerfil','Serviço');
   const corSit=s=>/^entregue$/i.test(s) ? '#1a9e5c'
     : /^distribu[ií]do ao remetente$/i.test(s) ? '#0f7a6b'
     : /retirada|ausente|procurado|mudou|desconhecido|remetente|mal encaminhado/i.test(s) ? '#c0392b'
@@ -3668,25 +3700,26 @@ function renderPerfil(arr){
     : /expedido|embarcado|desembarcado|saiu para entrega|tr[aâ]nsito|encaminhado/i.test(s) ? '#0b5aa5'
     : '#5d7a92';
   const coresSit={}; sit.forEach((v,k)=>{ coresSit[k]=corSit(k); });
-  $('listaSituacao').innerHTML=barrasHTML(sit, arr.length, 0, coresSit);
+  $('listaSituacao').innerHTML=barrasHTML(sit, arr.length, 0, coresSit,k=>arr.filter(o=>(o.sit||'—')===k),'renderPerfil','Situação atual');
   const semSit=sit.get('—')||0;
   if($('tagSit')) $('tagSit').textContent=nf(sit.size)+' situações';
   renderPerfilLado(arr);
   if($('notaSit')) $('notaSit').innerHTML='Somam <b>'+nf(arr.length)+'</b> objetos'+(semSit?' · '+nf(semSit)+' sem situação informada':'')+
-    ' · cores: <b style="color:#1a9e5c">entregue</b>, <b style="color:#0f7a6b">devolvido ao remetente (histórico encerrado)</b>, <b style="color:#c0392b">pendência na unidade</b>, <b style="color:#0b5aa5">em trânsito</b>, <b style="color:#7a5aa8">passagem interna</b>. Clique em uma situação no filtro lateral para ver os objetos.';
+    ' · cores: <b style="color:#1a9e5c">entregue</b>, <b style="color:#0f7a6b">devolvido ao remetente (histórico encerrado)</b>, <b style="color:#c0392b">pendência na unidade</b>, <b style="color:#0b5aa5">em trânsito</b>, <b style="color:#7a5aa8">passagem interna</b>. Clique em uma barra para ver os objetos.';
 }
 
 
-function barrasFixas(pares, total, cor){
+function barrasFixas(pares, total, cor,grupos,scope,titulo){
   const max=Math.max(1,...pares.map(x=>x[1]));
   return pares.map(x=>{
     const v=x[1];
-    return '<div class="pf-barra"><div class="nome">'+esc(x[0])+'</div>'+
+    return '<div class="pf-barra"'+(grupos?drill(scope,()=>grupos(x[0]),titulo+' · '+x[0]):'')+'><div class="nome">'+esc(x[0])+'</div>'+
       '<div class="trilho"><div class="fill" style="width:'+(v?Math.max(2,v/max*100).toFixed(1):0)+'%;background:'+cor+'"></div></div>'+
       '<div class="qtd"><b>'+nf(v)+'</b> <span style="color:#7b8fa3">'+pc(v,total)+'</span></div></div>';
   }).join('');
 }
 function renderPerfilLado(arr){
+  drillReset('renderPerfilLado');
   if(!$('perfilStats')) return;
   const R=resumo(arr);
   const noPrazo=R.ok, semBaixa=R.pend;
@@ -3697,9 +3730,9 @@ function renderPerfilLado(arr){
     ab.forEach(o=>{ const r=respDe(o); const k=r.enc?'Em trânsito':(r.u||'Sem unidade'); grupos[k]=(grupos[k]||0)+1; if(!r.enc&&uniEq(r.u,FOCO)) aquiUni++; });
     const top=Object.entries(grupos).sort((a,b)=>b[1]-a[1]).slice(0,3);
     escopo='<div class="esc"><div class="esc-t">O recorte é “passou pela unidade”, não “está na unidade”</div>'+
-      '<div class="esc-l"><span><b>'+nf(ent.length)+'</b> entregues</span><span><b>'+nf(entUni.length)+'</b> pela unidade</span><span><b>'+nf(ent.length-entUni.length)+'</b> por outras</span></div>'+
-      '<div class="esc-l"><span><b>'+nf(ab.length)+'</b> sem baixa</span><span><b>'+nf(aquiUni)+'</b> ainda na unidade</span><span><b>'+nf(ab.length-aquiUni)+'</b> fora da unidade</span></div>'+
-      (top.length?'<div class="esc-mini">Sem baixa hoje: '+top.map(([k,v])=>esc(k)+' ('+nf(v)+')').join(' · ')+'</div>':'')+'</div>';
+      '<div class="esc-l"><span'+drill('renderPerfilLado',ent,'Entregues no recorte')+'><b>'+nf(ent.length)+'</b> entregues</span><span'+drill('renderPerfilLado',entUni,'Entregues pela unidade')+'><b>'+nf(entUni.length)+'</b> pela unidade</span><span'+drill('renderPerfilLado',()=>ent.filter(o=>!uniEq(o.uni,FOCO)),'Entregues por outras unidades')+'><b>'+nf(ent.length-entUni.length)+'</b> por outras</span></div>'+
+      '<div class="esc-l"><span'+drill('renderPerfilLado',ab,'Sem baixa final')+'><b>'+nf(ab.length)+'</b> sem baixa</span><span'+drill('renderPerfilLado',()=>ab.filter(o=>{const r=respDe(o);return !r.enc&&uniEq(r.u,FOCO);}), 'Sem baixa na unidade')+'><b>'+nf(aquiUni)+'</b> ainda na unidade</span><span'+drill('renderPerfilLado',()=>ab.filter(o=>{const r=respDe(o);return r.enc||!uniEq(r.u,FOCO);}), 'Sem baixa fora da unidade')+'><b>'+nf(ab.length-aquiUni)+'</b> fora da unidade</span></div>'+
+      (top.length?'<div class="esc-mini">Sem baixa hoje: '+top.map(([k,v])=>'<span'+drill('renderPerfilLado',()=>ab.filter(o=>{const r=respDe(o);return (r.enc?'Em trânsito':(r.u||'Sem unidade'))===k;}),'Sem baixa · '+k)+'>'+esc(k)+' ('+nf(v)+')</span>').join(' · ')+'</div>':'')+'</div>';
   }
   if($('perfilEscopo')) $('perfilEscopo').innerHTML=escopo;
   $('perfilStats').innerHTML=[
@@ -3709,6 +3742,7 @@ function renderPerfilLado(arr){
     {cls:'ret',lbl:'Aguardando retirada',val:nf(R.ret),obs:'já na unidade de entrega'}
   ].map(x=>'<div class="pf-stat '+x.cls+'"><div class="lbl">'+x.lbl+'</div><div class="val">'+x.val+'</div><div class="obs">'+x.obs+'</div></div>').join('');
 
+  vincularCards('perfilStats',[arr.filter(o=>o.late),arr.filter(o=>o.ent&&o.dmeE&&!o.late),arr.filter(o=>!o.fim),arr.filter(o=>o.ret)]);
   // tempo parado (dias desde o último evento) entre os que ainda não têm baixa
   const pends=arr.filter(o=>!o.fim);
   const fx=[[3,'até 3 dias'],[7,'3 a 7 dias'],[15,'7 a 15 dias'],[30,'15 a 30 dias'],[1e9,'mais de 30 dias']];
@@ -3717,7 +3751,7 @@ function renderPerfilLado(arr){
     const n=pends.filter(o=>{ const d=(REF-o.last)/86400000; return d>lo && d<=f[0]; }).length;
     return [f[1],n];
   });
-  $('listaParado').innerHTML = pends.length ? barrasFixas(paresParado,pends.length,'linear-gradient(90deg,#8fd0ff,#0b5aa5)')
+  $('listaParado').innerHTML = pends.length ? barrasFixas(paresParado,pends.length,'linear-gradient(90deg,#8fd0ff,#0b5aa5)',k=>{const i=fx.findIndex(f=>f[1]===k),lo=i?fx[i-1][0]:-1;return pends.filter(o=>{const d=(REF-o.last)/86400000;return d>lo&&d<=fx[i][0];});},'renderPerfilLado','Tempo sem baixa')
     : '<div class="mini">Nenhum objeto sem baixa na seleção atual.</div>';
 
   // tamanho do atraso entre os vencidos
@@ -3727,7 +3761,7 @@ function renderPerfilLado(arr){
     const lo=i? af[i-1][0] : -1;
     return [f[1], atr.filter(d=>d>lo&&d<=f[0]).length];
   });
-  $('listaAtraso').innerHTML = atr.length ? barrasFixas(paresAtr,atr.length,'linear-gradient(90deg,#f0a8a0,#c0392b)')
+  $('listaAtraso').innerHTML = atr.length ? barrasFixas(paresAtr,atr.length,'linear-gradient(90deg,#f0a8a0,#c0392b)',k=>{const i=af.findIndex(f=>f[1]===k),lo=i?af[i-1][0]:-1;return arr.filter(o=>o.late&&o.atraso>lo&&o.atraso<=af[i][0]);},'renderPerfilLado','Faixa de atraso')
     : '<div class="mini">Nenhum objeto fora do prazo na seleção atual.</div>';
 
   // situações entre os vencidos
@@ -3735,7 +3769,7 @@ function renderPerfilLado(arr){
   const vencAbertos=arr.filter(o=>o.late && !o.fim);
   vencAbertos.forEach(o=>{ const k=o.sit||'—'; sv.set(k,(sv.get(k)||0)+1); });
   const svTop=Array.from(sv.entries()).sort((a,b)=>b[1]-a[1]).slice(0,5);
-  $('listaSitVenc').innerHTML = svTop.length ? barrasFixas(svTop, vencAbertos.length||1,'linear-gradient(90deg,#efa9a2,#c0392b)')
+  $('listaSitVenc').innerHTML = svTop.length ? barrasFixas(svTop, vencAbertos.length||1,'linear-gradient(90deg,#efa9a2,#c0392b)',k=>vencAbertos.filter(o=>(o.sit||'—')===k),'renderPerfilLado','Vencidos sem baixa · situação')
     : '<div class="mini">Nenhum objeto vencido segue sem baixa na seleção atual.</div>';
 
   const mPar=mediana(pends.map(o=>(REF-o.last)/86400000));
@@ -3754,6 +3788,7 @@ function renderPerfilLado(arr){
    DIAGNOSTICO LATERAL
    ============================================================ */
 function atualizarDiag(arr){
+  drillReset('atualizarDiag');
   const R=resumo(arr);
   $('diag').innerHTML='<div class="mini" style="color:#9db0bc;line-height:1.5">Exibindo <b style="color:#ffcf19">'+nf(R.obj)+'</b> objetos e <b style="color:#ffcf19">'+nf(R.ev)+'</b> eventos'+(filtroAtivo()?' · filtro: '+esc(filtroAtivo()):'')+'</div>';
   $('confer').innerHTML=[
@@ -3762,6 +3797,7 @@ function atualizarDiag(arr){
     ['Média por objeto', d1(R.obj?R.ev/R.obj:0)],
     ['Fora do prazo', nf(R.late)]
   ].map(x=>'<div class="pill2"><span class="audit-label">'+esc(x[0])+'</span><span class="audit-value">'+esc(x[1])+'</span></div>').join('');
+  vincularCards('confer',[arr,{lista:arr,qtd:R.ev,unidade:'eventos'},arr,arr.filter(o=>o.late)]);
   $('fonteTxt').textContent='Base: '+AUD.fonte+' · '+nf(AUD.eventos)+' eventos de '+nf(AUD.objetos)+' objetos';
   $('stamp').textContent=(PUBLICACAO ? 'Cópia salva em '+(PUBLICACAO?.data?brDia(PUBLICACAO.data[0]+'-'+p2(PUBLICACAO.data[1]+1)+'-'+p2(PUBLICACAO.data[2])):brDia(hojeISO()))+' · ' : '')+'Referência: '+dh(REF);
 }
@@ -3769,11 +3805,74 @@ function atualizarDiag(arr){
 /* ============================================================
    TABELA
    ============================================================ */
-function vincularCards(id, grupos){
- const el=$(id); if(!el)return;
- [...el.children].forEach((b,i)=>{if(!grupos[i])return; const lista=grupos[i]; b.tabIndex=0; b.setAttribute('role','button'); b.style.cursor='pointer'; b.title='Ver detalhamento dos objetos'; const abrir=()=>abrirCardObjetos(lista,b.querySelector('small,.l')?.textContent||'Detalhamento'); b.onclick=abrir; b.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();abrir();}};});
+const DRILL_SCOPES=new Map();
+let DET_OBJ='';
+function drillReset(scope){DRILL_SCOPES.set(scope,[]);}
+function drillReg(scope,lista,titulo,qtd=null,unidade='objetos',hist=''){
+  if(!DRILL_SCOPES.has(scope))drillReset(scope);
+  const itens=DRILL_SCOPES.get(scope), key=scope+':'+itens.length;
+  itens.push({lista,titulo,qtd,unidade,hist});
+  return key;
 }
-function abrirCardObjetos(lista,titulo){ TABONLY={tipo:'card',lista:[...new Map(lista.map(o=>[o.obj,o])).values()],titulo}; F.expOnly=false; setModo('obj'); irPara('secTab'); }
+function drill(scope,lista,titulo,qtd=null,unidade='objetos',hist=''){
+  return ' data-drill="'+drillReg(scope,lista,titulo,qtd,unidade,hist)+'" tabindex="0" role="button" aria-label="'+esc(titulo+' — abrir Detalhamento')+'"';
+}
+function drillElement(el,scope,lista,titulo,qtd=null,unidade='objetos'){
+  if(!el)return;
+  el.setAttribute('data-drill',drillReg(scope,lista,titulo,qtd,unidade));el.setAttribute('tabindex','0');if(el.tagName!=='BUTTON')el.setAttribute('role','button');
+  el.setAttribute('aria-label',titulo+' — abrir Detalhamento');el.title=titulo+' · clique para ver os objetos';
+}
+function drillItem(key){const [scope,i]=String(key||'').split(':');return DRILL_SCOPES.get(scope)?.[Number(i)];}
+function drillAbrir(key){
+  const d=drillItem(key);if(!d)return;
+  const lista=typeof d.lista==='function'?d.lista():d.lista;
+  abrirCardObjetos(lista||[],d.titulo,d.qtd,d.unidade);
+  if(d.hist)verHistoricoLocal(d.hist);
+}
+function drillClick(e){
+  const el=e.target.closest?.('[data-drill]');if(!el)return;
+  // Botões de ação/controles dentro de um cartão (imagem, filtros) continuam independentes.
+  const controle=e.target.closest('button,a,input,select,textarea,summary,[data-export-card]');
+  if(controle&&controle!==el&&el.contains(controle)&&!controle.hasAttribute('data-drill'))return;
+  e.preventDefault();e.stopImmediatePropagation();
+  if($('work')?.getAttribute('aria-busy')==='true'||!drillItem(el.getAttribute('data-drill')))return;
+  drillAbrir(el.getAttribute('data-drill'));
+}
+function initDrill(){
+  document.addEventListener('click',drillClick,true);
+  document.addEventListener('keydown',e=>{
+    if(e.key!=='Enter'&&e.key!==' ')return;
+    if(e.target.matches?.('[data-drill]'))drillClick(e);
+    else if(e.target.matches?.('tr[data-obj]')){e.preventDefault();verHistoricoLocal(e.target.dataset.obj);}
+  },true);
+}
+function vincularCards(id,grupos){
+  const el=$(id);if(!el)return;const scope='cards-'+id;drillReset(scope);
+  [...el.children].forEach((b,i)=>{
+    const g=grupos[i];if(!g)return;
+    const lista=Array.isArray(g)||typeof g==='function'?g:g.lista;
+    const titulo=(!Array.isArray(g)&&g.titulo)||b.querySelector('small,.l,.lbl,h4,h5')?.textContent||'Detalhamento';
+    drillElement(b,scope,lista,titulo,g.qtd??null,g.unidade||'objetos');
+  });
+}
+function vincularSeletores(scope,root,selector,grupos){
+  const el=$(root);if(!el)return;drillReset(scope);
+  [...el.querySelectorAll(selector)].forEach((b,i)=>{const g=grupos[i];if(g)drillElement(b,scope,g.lista,g.titulo,g.qtd??null,g.unidade||'objetos');});
+}
+function drillUniaoIds(arr,ids){return arr.filter(o=>ids.has(o.obj));}
+function drillGrupo(arr,fn,k){return ()=>arr.filter(o=>fn(o)===k);}
+function drillPendKey(o){const r=respDe(o);return r.enc?'EM TRÂNSITO PARA '+(r.para||'DESTINO NÃO IDENTIFICADO'):(r.confirmada?r.u:'SEM RECEBIMENTO COMPROVADO');}
+function abrirCardObjetos(lista,titulo,qtd=null,unidade='objetos'){
+  DET_OBJ='';TABONLY={tipo:'card',lista:[...new Map(lista.filter(Boolean).map(o=>[o.obj,o])).values()],titulo,qtd,unidade};
+  setModo('obj');irPara('secTab');
+}
+function verHistoricoLocal(obj){
+  const lista=TABONLY?.tipo==='card'?TABONLY.lista:(VIEW_TABELA||VIEW);
+  const o=lista.find(x=>x.obj===obj);if(!o)return;
+  if(TABONLY?.tipo!=='card')TABONLY={tipo:'card',lista,titulo:'Objetos do recorte'};
+  DET_OBJ=obj;setModo('evt');irPara('secTab');
+}
+function limparDetalhamento(){TABONLY=null;DET_OBJ='';setModo('obj');}
 
 function renderTabela(){
   let arr = MODO==='obj'? (VIEW_TABELA || VIEW) : VIEWEV;
@@ -3806,7 +3905,7 @@ function renderTabela(){
       const et=o.late? (ETAPAS[o.ph]?'Etapa '+ETAPAS[o.ph].n+' · '+ETAPAS[o.ph].t:'Etapa não determinada') : '— no prazo';
       const pill = o.devRem? '<span class="pill p-dev" title="'+(o.fimSit?esc(o.fimSit):'devolução ao remetente')+'">Devolvido · encerrado</span>'
         : (!o.dmeE?'<span class="pill p-sit">Sem prazo informado</span>':(o.late? '<span class="pill p-fora">'+esc(et)+'</span>' : '<span class="pill p-ok">No prazo</span>'));
-      return '<tr class="linha-obj" data-obj="'+esc(o.obj)+'">'+
+      return '<tr class="linha-obj" tabindex="0" title="Clique para consultar o histórico completo" data-obj="'+esc(o.obj)+'">'+
         '<td class="mono" data-l="Objeto">'+esc(o.obj)+'</td>'+
         '<td data-l="Categoria">'+esc(o.cat)+'</td>'+
         '<td data-l="Postagem">'+dh(o.post)+'</td>'+
@@ -3832,6 +3931,12 @@ function renderTabela(){
       : '<tr><td colspan="8" style="text-align:center;padding:26px;color:#6b7d94">Nenhum evento com os filtros atuais.</td></tr>';
   }
   $('btnLimparDetalhe').hidden=!TABONLY;
+  $('btnVoltarLista').hidden=!DET_OBJ;
+  const ds=$('drillStatus');if(ds){ds.hidden=!TABONLY; if(TABONLY?.tipo==='card'){
+    const n=TABONLY.lista.length,q=TABONLY.qtd;
+    ds.textContent=TABONLY.titulo+' · '+(q!=null&&TABONLY.unidade!=='objetos'?nf(q)+' '+TABONLY.unidade+' · ':'')+nf(n)+' objetos únicos'+(DET_OBJ?' · histórico de '+DET_OBJ:'')+' · filtros gerais preservados.';
+  }else if(TABONLY)ds.textContent='Seleção do detalhamento · filtros gerais preservados.';}
+
   $('pagerInfo').textContent = total? ('Mostrando '+(ini+1)+'–'+Math.min(ini+PORPAG,total)+' de '+nf(total)+' '+(MODO==='obj'?'objetos':'eventos')) : '0 registros';
   $('pgPrev').disabled = pagina<=1;
   $('pgNext').disabled = pagina>=paginas;
@@ -4073,6 +4178,7 @@ function recorteVazioMsg(){
   return m+'. Amplie o período, escolha outra unidade ou clique em "Limpar recorte".';
 }
 function renderRecorte(){
+  drillReset('renderRecorte');
   const strip=$('recorteStrip'); if(!strip) return;
   const rec=recorteExpedicao();
   const laterais=filtrosLateraisAtivos();
@@ -4089,7 +4195,7 @@ function renderRecorte(){
   if(rec.periodo) chips.push('<button type="button" class="rs-chip rs-dt" data-rs="periodo" title="Voltar ao período completo da base">Expedição: <b>'+dbr(rec.de)+' a '+dbr(rec.ate)+'</b><i>×</i></button>');
   if(laterais.length) chips.push('<button type="button" class="rs-chip rs-fl" data-rs="filtros" title="'+esc(laterais.join(' · '))+'"'+'>Filtros laterais: <b>'+laterais.length+'</b><i>×</i></button>');
   $('recorteChips').innerHTML=chips.join('');
-  $('recorteNum').innerHTML='<b>'+nf(R.obj)+'</b> de '+nf(OBJ.length)+' objetos<br><span>'+nf(R.ev)+' de '+nf(AUD.eventos)+' eventos</span>';
+  $('recorteNum').innerHTML='<span'+drill('renderRecorte',VIEW,'Objetos do recorte')+'><b>'+nf(R.obj)+'</b> de '+nf(OBJ.length)+' objetos</span><br><span'+drill('renderRecorte',VIEW,'Eventos do recorte',R.ev,'eventos')+'>'+nf(R.ev)+' de '+nf(AUD.eventos)+' eventos</span>';
   document.body.classList.toggle('recorte-on',true);
   if(chip){
     const nome=rec.uni||([...TIPOS_FOCO].join(', '))||(rec.periodo?('expedição '+dbr2(rec.de)+'–'+dbr2(rec.ate)):'filtros laterais');
@@ -4141,6 +4247,7 @@ function cmpJanela(){
 }
 
 function renderComparativo(){
+  drillReset('renderComparativo');
   const body=$('cmpBody'); if(!body) return;
   const w=cmpJanela(), rec=recorteExpedicao();
   const mapa=new Map();
@@ -4152,13 +4259,13 @@ function renderComparativo(){
       const g = e.t<=w.div? 'A':'B';
       const k = uniKey(e.to);
       if(vistos.has(g+'|'+k)) continue; vistos.add(g+'|'+k);
-      let d=mapa.get(k); if(!d){ d={nome:e.to,A:{n:0,ok:0,sem:0,atr:[]},B:{n:0,ok:0,sem:0,atr:[]}}; mapa.set(k,d); }
-      const x=d[g]; x.n++;
+      let d=mapa.get(k); if(!d){ d={nome:e.to,A:{n:0,ok:0,sem:0,atr:[],lista:[],okLista:[]},B:{n:0,ok:0,sem:0,atr:[],lista:[],okLista:[]}}; mapa.set(k,d); }
+      const x=d[g]; x.n++;x.lista.push(o);
       const chegada=dataChegadaEvidenciada(e);
       if(!chegada){ x.sem++; continue; }
-      if(o.dmeE && chegada<=o.dmeE) x.ok++;
+      if(o.dmeE && chegada<=o.dmeE){x.ok++;x.okLista.push(o);}
       else if(o.dmeE) x.atr.push((chegada-o.dmeE)/86400000);
-      else x.ok++;
+      // Chegada sem DME não comprova chegada no prazo.
     }
   }
   let rows=[...mapa.values()].map(function(d){
@@ -4180,8 +4287,8 @@ function renderComparativo(){
     '<div class="ges-kpi ruim"><small>Pioraram</small><b>'+nf(pior)+'</b><span>Só unidades com base confiável</span></div>'+
     '<div class="ges-kpi neutro"><small>Estáveis</small><b>'+nf(conf.length-melhor-pior)+'</b><span>Variação entre -5 e +5 pp</span></div>';
 
-  const cmpObjs=rs=>{const ks=new Set(rs.map(r=>uniKey(r.nome)));return VIEW.filter(o=>(o.exps||[]).some(e=>e.t&&e.to&&ks.has(uniKey(e.to))&&(!rec.periodo||(e.t>=rec.de&&e.t<=rec.ate))));};
-  vincularCards('cmpKpis',[cmpObjs(validas),cmpObjs(conf.filter(r=>r.delta>=5)),cmpObjs(conf.filter(r=>r.delta<=-5)),cmpObjs(conf.filter(r=>r.delta>-5&&r.delta<5))]);
+  const cmpObjs=rs=>rs.flatMap(r=>[...r.A.lista,...r.B.lista]);
+  vincularCards('cmpKpis',[{lista:cmpObjs(validas),qtd:validas.length,unidade:'unidades'},{lista:cmpObjs(conf.filter(r=>r.delta>=5)),qtd:melhor,unidade:'unidades'},{lista:cmpObjs(conf.filter(r=>r.delta<=-5)),qtd:pior,unidade:'unidades'},{lista:cmpObjs(conf.filter(r=>r.delta>-5&&r.delta<5)),qtd:conf.length-melhor-pior,unidade:'unidades'}]);
   if(!validas.length){
     body.innerHTML='<tr><td colspan="7"><div class="ges-vazio">Sem volume suficiente nos dois períodos para comparar. Ajuste o divisor ou amplie o recorte.</div></td></tr>';
     $('notaCmp').innerHTML='';
@@ -4194,22 +4301,23 @@ function renderComparativo(){
     const cor = !ok? '#8a97a4' : (r.delta>=5? '#137a45' : (r.delta<=-5? '#a32d20':'#5a7086'));
     const sinal = ok? ((r.delta>0?'+':'')+gNum(r.delta,1)+' pp') : '–';
     const fraca = '';
-    return '<tr data-cmp="'+gEsc(r.nome)+'"><td><b>'+gEsc(r.nome)+'</b>'+fraca+'</td>'+
-      '<td class="n">'+nf(r.A.n)+'</td><td class="n">'+nf(r.B.n)+'</td>'+
-      '<td class="n">'+(r.pa==null?'–':gNum(r.pa,1)+'%')+'</td>'+
-      '<td class="n">'+(r.pb==null?'–':gNum(r.pb,1)+'%')+'</td>'+
+    return '<tr'+drill('renderComparativo',r.A.lista.concat(r.B.lista),'Comparativo · '+r.nome)+' data-cmp="'+gEsc(r.nome)+'"><td><b>'+gEsc(r.nome)+'</b>'+fraca+'</td>'+
+      '<td class="n"'+drill('renderComparativo',r.A.lista,r.nome+' · Período A')+'>'+nf(r.A.n)+'</td><td class="n"'+drill('renderComparativo',r.B.lista,r.nome+' · Período B')+'>'+nf(r.B.n)+'</td>'+
+      '<td class="n"'+drill('renderComparativo',r.A.okLista,r.nome+' · Chegaram no prazo no período A')+'>'+(r.pa==null?'–':gNum(r.pa,1)+'%')+'</td>'+
+      '<td class="n"'+drill('renderComparativo',r.B.okLista,r.nome+' · Chegaram no prazo no período B')+'>'+(r.pb==null?'–':gNum(r.pb,1)+'%')+'</td>'+
       '<td class="n" style="color:'+cor+';font-weight:800">'+sinal+'</td>'+
       '<td><span class="ges-badge '+cls+'">'+rot+'</span></td></tr>';
   }).join('');
 
   const deA=w.de, ateA=w.div, deB=w.div, ateB=w.ate;
   $('notaCmp').innerHTML='Período A: '+gData(deA)+' a '+gData(ateA)+' · Período B: '+gData(deB)+' a '+gData(ateB)+'. '
-    +'A taxa considera chegada evidenciada por CMT ou por evento operacional no destino; objetos sem qualquer evidência de chegada permanecem fora da taxa de chegada no prazo. A falta de CMT, quando há tratamento no destino, é apresentada separadamente no detalhamento. '
+    +'A taxa considera chegada evidenciada por CMT ou por evento operacional no destino; objetos sem qualquer evidência de chegada ou sem prazo informado permanecem fora do numerador da taxa de chegada no prazo. A falta de CMT, quando há tratamento no destino, é apresentada separadamente no detalhamento. '
     +'Unidades com menos de '+minimo+' expedições em um dos períodos ficam fora da tabela. A variação e os selos Melhorou/Piorou só aparecem com 3 ou mais expedições em cada período; abaixo disso a linha fica como “amostra fraca”.'+
     (minimo===1? ' <b>Atenção:</b> a base atual tem poucas expedições no segundo período, então a comparação serve como ilustração — confira com a base completa antes de cobrar resultado.':'');
 }
 
 function renderRespOp(){
+  drillReset('renderRespOp');
   const body=$('respOpBody'); if(!body) return;
   const mapa=new Map(), fluxos=new Map();
   let perdas=0, abertos=0, vencidos=0, cruzado=0;
@@ -4219,13 +4327,13 @@ function renderRespOp(){
     abertos++;
     const r=respDe(o);
     const k=r.enc? 'EM TRÂNSITO' : (r.u||'SEM UNIDADE');
-    let d=mapa.get(k); if(!d){ d={u:k,n:0,venc:0,aqui:0,veio:0,dias:[]}; mapa.set(k,d); }
-    d.n++;
+    let d=mapa.get(k); if(!d){ d={u:k,n:0,venc:0,aqui:0,veio:0,dias:[],lista:[],lv:[],la:[],lveio:[]}; mapa.set(k,d); }
+    d.n++;d.lista.push(o);
     if(o.last) d.dias.push(Math.max(0,((REF||zeroHoje())-o.last)/86400000));
     if(!o.late) continue;
-    vencidos++; d.venc++;
+    vencidos++; d.venc++;d.lv.push(o);
     if(r.confirmada && o.respConfirmada && o.phu){
-      if(uniEq(o.phu,k)) d.aqui++; else d.veio++;
+      if(uniEq(o.phu,k)){d.aqui++;d.la.push(o);}else {d.veio++;d.lveio.push(o);}
       if(!uniEq(o.phu,k)){
         cruzado++;
         if(o.phu){ const fk=o.phu+' → '+k; fluxos.set(fk,(fluxos.get(fk)||0)+1); }
@@ -4246,20 +4354,21 @@ function renderRespOp(){
     body.innerHTML = rows.slice(0,14).map(function(r){
       const med=mediana(r.dias);
       const clicavel = r.u!=='EM TRÂNSITO';
-      return '<tr '+(clicavel?'data-resp-op="'+gEsc(r.u)+'"':'')+'><td><b>'+gEsc(r.u)+'</b></td>'+
-        '<td class="n">'+nf(r.n)+'</td><td class="n" style="color:#a32d20;font-weight:800">'+nf(r.venc)+'</td>'+
-        '<td class="n">'+nf(r.aqui)+'</td><td class="n">'+nf(r.veio)+'</td>'+
+      return '<tr'+drill('renderRespOp',r.lista,'Estoque aberto · '+r.u)+' '+(clicavel?'data-resp-op="'+gEsc(r.u)+'"':'')+'><td><b>'+gEsc(r.u)+'</b></td>'+
+        '<td class="n"'+drill('renderRespOp',r.lista,r.u+' · sem baixa')+'>'+nf(r.n)+'</td><td class="n"'+drill('renderRespOp',r.lv,r.u+' · vencidos')+' style="color:#a32d20;font-weight:800">'+nf(r.venc)+'</td>'+
+        '<td class="n"'+drill('renderRespOp',r.la,r.u+' · venceu aqui')+'>'+nf(r.aqui)+'</td><td class="n"'+drill('renderRespOp',r.lveio,r.u+' · venceu em outra unidade')+'>'+nf(r.veio)+'</td>'+
         '<td class="n">'+(med==null?'–':gNum(med,1))+'</td></tr>';
     }).join('');
   }
 
   const top=[...fluxos.entries()].sort((a,b)=>b[1]-a[1]).slice(0,7);
   $('respFluxos').innerHTML = top.length? top.map(function(f){
-    return '<div class="ges-fluxo" data-fluxo-from="'+gEsc(f[0].split(' → ')[0])+'" data-fluxo-to="'+gEsc(f[0].split(' → ')[1])+'"><span class="fx">'+gEsc(f[0].split(' → ')[0])+' → <b>'+gEsc(f[0].split(' → ')[1])+'</b></span><span class="fn">'+nf(f[1])+'</span></div>';
+    return '<div class="ges-fluxo"'+drill('renderRespOp',()=>VIEW.filter(o=>{const r=respDe(o);return !o.fim&&o.late&&r.confirmada&&o.respConfirmada&&o.phu&&!uniEq(o.phu,r.u)&&o.phu+' → '+r.u===f[0];}),'Fluxo de responsabilidade · '+f[0])+' data-fluxo-from="'+gEsc(f[0].split(' → ')[0])+'" data-fluxo-to="'+gEsc(f[0].split(' → ')[1])+'"><span class="fx">'+gEsc(f[0].split(' → ')[0])+' → <b>'+gEsc(f[0].split(' → ')[1])+'</b></span><span class="fn">'+nf(f[1])+'</span></div>';
   }).join('') : '<div class="ges-vazio">Nenhum fluxo entre unidades no recorte.</div>';
 }
 
 function renderAlertas(){
+  drillReset('renderAlertas');
   const box=$('gesAlertas'); if(!box) return;
   const min=Math.max(1, parseInt(($('alertaMin')||{}).value,10)||10);
   const pctMin=Math.min(100, Math.max(1, parseInt(($('alertaPct')||{}).value,10)||50));
@@ -4285,17 +4394,17 @@ function renderAlertas(){
     '<div class="ges-kpi neutro"><small>Sem recebimento / em trânsito</small><b>'+nf(semRecebimento+emTransito)+'</b><span>'+nf(semRecebimento)+' sem CMT · '+nf(emTransito)+' em trânsito</span></div>';
 
   const alertas=VIEW.filter(o=>{const r=respDe(o);return !o.fim&&o.late&&!r.enc&&r.confirmada&&rows.some(d=>d.u===(r.u||'SEM UNIDADE'));});
-  vincularCards('alertaKpis',[alertas,alertas,VIEW.filter(o=>{const r=respDe(o);return !o.fim&&(r.enc||!r.confirmada);})]);
+  vincularCards('alertaKpis',[{lista:alertas,qtd:rows.length,unidade:'unidades'},alertas,VIEW.filter(o=>{const r=respDe(o);return !o.fim&&(r.enc||!r.confirmada);})]);
   if(!rows.length){
     box.innerHTML='<div class="ges-vazio">Nenhuma unidade atinge os dois critérios ao mesmo tempo. Reduza o mínimo de vencidos ou o percentual para ver situações de atenção.</div>';
   } else {
     box.innerHTML=rows.slice(0,9).map(function(d){
       const pct=d.venc/d.n*100, med=mediana(d.dias);
       const crit = d.venc>=min*2 || pct>=80 || d.max>=15;
-      return '<div class="ges-alerta'+(crit?' crit':'')+'"><div class="at">'+(crit?'Crítico':'Atenção')+'</div>'+
+      return '<div class="ges-alerta'+(crit?' crit':'')+'"'+drill('renderAlertas',()=>alertas.filter(o=>(respDe(o).u||'SEM UNIDADE')===d.u),'Alerta · '+d.u)+'><div class="at">'+(crit?'Crítico':'Atenção')+'</div>'+
         '<h4>'+gEsc(d.u)+'</h4><div class="an">'+nf(d.venc)+'<span>vencidos</span></div>'+
-        '<div class="am">'+gNum(pct,1)+'% dos '+nf(d.n)+' sem baixa · atraso mediano '+(med==null?'–':gNum(med,1))+' d · mais antigo '+gNum(d.max,0)+' d</div>'+
-        '<button data-alerta="'+gEsc(d.u)+'">Ver objetos</button></div>';
+        '<div class="am">'+gNum(pct,1)+'% dos <span'+drill('renderAlertas',()=>VIEW.filter(o=>{const r=respDe(o);return !o.fim&&!r.enc&&r.confirmada&&(r.u||'SEM UNIDADE')===d.u;}),'Estoque sem baixa · '+d.u)+'>'+nf(d.n)+'</span> sem baixa · atraso mediano '+(med==null?'–':gNum(med,1))+' d · mais antigo '+gNum(d.max,0)+' d</div>'+
+        '<button'+drill('renderAlertas',()=>alertas.filter(o=>(respDe(o).u||'SEM UNIDADE')===d.u),'Alerta · '+d.u)+' data-alerta="'+gEsc(d.u)+'">Ver objetos</button></div>';
     }).join('');
   }
   $('notaAlertas').innerHTML='Critério: no mínimo '+min+' objetos vencidos <b>e</b> '+pctMin+'% do estoque sem baixa da unidade. '
@@ -4305,14 +4414,16 @@ function renderAlertas(){
 
 let EXEC_LISTAS=[];
 function renderExecutivoTipos(){
+  drillReset('renderExecutivoTipos');
  const body=$('execBody'); if(!body)return; const modo=$('execPerspectiva').value, rec=recorteExpedicao(), mapa=new Map(); EXEC_LISTAS=[];
  const add=(t,o)=>{if(!mapa.has(t))mapa.set(t,new Map());mapa.get(t).set(o.obj,o);};
  for(const o of VIEW){if(modo==='destino'){const es=(o.exps||[]).filter(e=>aceitaTipo(e.to)&&(!rec.uni||uniEq(e.to,rec.uni))&&(!rec.de||e.t>=rec.de)&&(!rec.ate||e.t<=rec.ate));for(const e of es)add(tipoFoco(e.to),o);if(!es.length)add('SEM DESTINO NO RECORTE',o);}else if(modo==='perda'){if(o.late)add(o.respConfirmada&&o.phu?tipoFoco(o.phu):'SEM LOCAL CONFIRMADO',o);}else add(tipoFoco(o.uni),o);}
  const universo=[...new Map([...mapa.values()].flatMap(m=>[...m])).values()];
- const btn=(a,t)=>{const i=EXEC_LISTAS.push({a,t})-1;return '<button type="button" class="exec-num" data-exec="'+i+'">'+nf(a.length)+'</button>';};
- const cols=(a,t)=>[btn(a,t),btn(a.filter(o=>o.late),t+' · fora do prazo'),btn(a.filter(o=>!o.fim),t+' · sem baixa'),btn(a.filter(o=>o.late&&!o.fim),t+' · vencidos sem baixa'),pc(a.filter(o=>o.late).length,a.length)];
+ const btn=(a,t,rot)=>{const i=EXEC_LISTAS.push({a,t})-1;return '<button type="button" class="exec-num"'+drill('renderExecutivoTipos',a,t)+' data-exec="'+i+'">'+(rot??nf(a.length))+'</button>';};
+ const cols=(a,t)=>[btn(a,t),btn(a.filter(o=>o.late),t+' · fora do prazo'),btn(a.filter(o=>!o.fim),t+' · sem baixa'),btn(a.filter(o=>o.late&&!o.fim),t+' · vencidos sem baixa'),btn(a.filter(o=>o.late),t+' · fora do prazo',pc(a.filter(o=>o.late).length,a.length))];
  $('execKpis').innerHTML='<div class="uni-kpi"><div class="l">Objetos distintos na perspectiva</div><div class="v">'+btn(universo,'Visão executiva · total')+'</div></div><div class="uni-kpi bad"><div class="l">Vencidos sem baixa</div><div class="v">'+btn(universo.filter(o=>o.late&&!o.fim),'Visão executiva · vencidos sem baixa')+'</div></div>';
- body.innerHTML=[...mapa].sort((a,b)=>a[0].localeCompare(b[0],'pt-BR')).map(([t,m])=>'<tr><td>'+esc(t)+'</td>'+cols([...m.values()],t).map(v=>'<td>'+v+'</td>').join('')+'</tr>').join('')+'<tr><th>Total distinto</th>'+cols(universo,'Total distinto').map(v=>'<td>'+v+'</td>').join('')+'</tr>';
+ vincularCards('execKpis',[universo,universo.filter(o=>o.late&&!o.fim)]);
+ body.innerHTML=[...mapa].sort((a,b)=>a[0].localeCompare(b[0],'pt-BR')).map(([t,m])=>'<tr'+drill('renderExecutivoTipos',[...m.values()],'Tipo de unidade · '+t)+'><td>'+esc(t)+'</td>'+cols([...m.values()],t).map(v=>'<td>'+v+'</td>').join('')+'</tr>').join('')+'<tr><th>Total distinto</th>'+cols(universo,'Total distinto').map(v=>'<td>'+v+'</td>').join('')+'</tr>';
 }
 function renderGestao(){
   if(!document.getElementById('secGestao')) return;
@@ -4328,7 +4439,7 @@ function renderGestao(){
       return;
     }
     renderComparativo(); renderRespOp(); renderAlertas();
-    const t=$('tagGestao'); if(t) t.textContent=nf(VIEW.length)+' objetos no recorte';
+    const t=$('tagGestao'); if(t){t.textContent=nf(VIEW.length)+' objetos no recorte';drillReset('tagGestao');drillElement(t,'tagGestao',VIEW,'Objetos em gestão por unidade');}
   }catch(err){ console.error('gestao',err); }
 }
 
@@ -4358,11 +4469,11 @@ function intD0(t){ const d=new Date(t); return Date.UTC(d.getUTCFullYear(),d.get
 function intDM(t){ const d=new Date(t); return String(d.getUTCDate()).padStart(2,'0')+'/'+String(d.getUTCMonth()+1).padStart(2,'0'); }
 function intPct(a,b){ return b? (a/b*100):0; }
 function pctNum(a,b){ return b? (a/b*100):0; }
-function intBars(mapa,total,limite,cor){
+function intBars(mapa,total,limite,cor,grupo,scope,titulo,unidade='objetos'){
   const arr=Array.from(mapa.entries()).sort((a,b)=>b[1]-a[1]).slice(0,limite||8);
   if(!arr.length) return '<div class="mini">Sem dados no recorte.</div>';
   const max=Math.max(1,...arr.map(x=>x[1]));
-  return arr.map(x=>'<div class="int-bar"><div class="nm" title="'+esc(x[0])+'">'+esc(x[0]||'(não informado)')+'</div>'+
+  return arr.map(x=>'<div class="int-bar"'+(grupo?drill(scope,()=>grupo(x[0]),titulo+' · '+x[0],x[1],unidade):'')+'><div class="nm" title="'+esc(x[0])+'">'+esc(x[0]||'(não informado)')+'</div>'+
     '<div class="tk"><i style="width:'+Math.max(2,x[1]/max*100).toFixed(1)+'%;'+(cor?'background:'+cor:'')+'"></i></div>'+
     '<div class="vl">'+nf(x[1])+'<small>('+pc(x[1],total)+')</small></div></div>').join('');
 }
@@ -4379,6 +4490,7 @@ function intTipo(u){
   return 'OUTROS';
 }
 function renderTimeline(){
+  drillReset('renderTimeline');
   if(!$('tlChart')) return;
   const fim=intD0(intAgora()), ini=fim-29*INT_DIA;
   const pts=[];
@@ -4435,6 +4547,13 @@ function renderTimeline(){
     labs+='<text x="'+lx.toFixed(1)+'" y="'+Math.max(12,Y(p.ab)-7).toFixed(1)+'" text-anchor="'+an+'" font-size="9.5" font-weight="700" fill="#0b5aa5" stroke="#fff" stroke-width="2.6" paint-order="stroke">'+nf(p.ab)+'</text>';
     if(p.la>0 && (Y(p.ab)-Y(p.la))>30) labs+='<text x="'+lx.toFixed(1)+'" y="'+(Y(p.la)+13).toFixed(1)+'" text-anchor="'+an+'" font-size="9" font-weight="700" fill="#c0392b" stroke="#fff" stroke-width="2.6" paint-order="stroke">'+nf(p.la)+'</text>';
   });
+  const abDia=p=>()=>estoque(p.E),vencDia=p=>()=>estoque(p.E).filter(o=>o.dmeE&&o.dmeE<=Math.min(p.E+86399999,intAgora()));
+  const alvos=pts.map((p,i)=>{
+    const x=X(i),dx=(W-L-R)/(pts.length-1),ya=Y(p.ab),yl=Y(p.la),nudge=Math.abs(ya-yl)<13?7:0;
+    return '<rect class="tl-pick" x="'+Math.max(L-dx/2,x-dx/2)+'" y="'+Math.max(T,Math.min(ya,yl)-14)+'" width="'+dx+'" height="'+Math.max(1,Math.abs(ya-yl)-12)+'"'+drill('renderTimeline',abDia(p),intDM(p.E)+' · estoque aberto')+'><title>'+intDM(p.E)+' · '+nf(p.ab)+' abertos</title></rect>'+
+     '<circle cx="'+x+'" cy="'+(ya-nudge)+'" r="5" fill="#0b5aa5" fill-opacity=".7"'+drill('renderTimeline',abDia(p),intDM(p.E)+' · estoque aberto')+'><title>'+intDM(p.E)+' · '+nf(p.ab)+' abertos</title></circle>'+
+     '<circle cx="'+x+'" cy="'+(yl+nudge)+'" r="5" fill="#c0392b" fill-opacity=".7"'+drill('renderTimeline',vencDia(p),intDM(p.E)+' · estoque vencido')+'><title>'+intDM(p.E)+' · '+nf(p.la)+' vencidos</title></circle>';
+  }).join('');
   $('tlChart').innerHTML='<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Estoque aberto e vencido por dia" data-tl=\''+JSON.stringify(pts.map(p=>[p.ab,p.la]))+'\' data-l="'+L+'" data-r="'+R+'" data-w="'+W+'" data-h="'+H+'" data-t="'+T+'" data-b="'+B+'">'+
     '<defs><linearGradient id="gAb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0b5aa5" stop-opacity=".22"/><stop offset="1" stop-color="#0b5aa5" stop-opacity="0"/></linearGradient></defs>'+
     g+'<path d="'+area+'" fill="url(#gAb)"/>'+
@@ -4443,15 +4562,16 @@ function renderTimeline(){
     '<circle cx="'+X(pts.length-1).toFixed(1)+'" cy="'+Y(h.ab).toFixed(1)+'" r="3.5" fill="#0b5aa5"/>'+
     '<circle cx="'+X(pts.length-1).toFixed(1)+'" cy="'+Y(h.la).toFixed(1)+'" r="3.5" fill="#c0392b"/>'+labs+
     '<g id="tlCursor" style="display:none"><line id="tlLine" y1="'+(T)+'" y2="'+(H-B)+'" stroke="#8aa6bd" stroke-dasharray="3 3"/><circle id="tlCa" r="4" fill="#0b5aa5" stroke="#fff" stroke-width="1.5"/><circle id="tlCl" r="4" fill="#c0392b" stroke="#fff" stroke-width="1.5"/></g>'+
-    '</svg><div id="tlTip" class="tl-tip" hidden></div>'+
+    alvos+'</svg><div id="tlTip" class="tl-tip" hidden></div>'+
     '<div class="scope-bar" style="margin:2px 0 0"><span class="sb-lbl" style="color:#0b5aa5">■</span><span>Estoque aberto</span><span class="sb-lbl" style="color:#c0392b;margin-left:10px">■</span><span>Vencido no dia</span></div>';
   const det='<details class="tl-det"><summary>Ver dia a dia ('+pts.length+' dias)</summary><div class="tw"><table class="tab-fase"><thead><tr><th>Dia</th><th class="n">Estoque aberto</th><th class="n">Vencido no dia</th><th class="n">% vencido</th></tr></thead><tbody>'+
-    pts.slice().reverse().map(p=>'<tr><td>'+intDM(p.E)+'</td><td class="n">'+nf(p.ab)+'</td><td class="n" style="color:#a32d20;font-weight:700">'+nf(p.la)+'</td><td class="n">'+gNum(pctNum(p.la,p.ab),1)+'%</td></tr>').join('')+
+    pts.slice().reverse().map(p=>'<tr'+drill('renderTimeline',abDia(p),intDM(p.E)+' · estoque aberto')+'><td>'+intDM(p.E)+'</td><td class="n"'+drill('renderTimeline',abDia(p),intDM(p.E)+' · estoque aberto')+'>'+nf(p.ab)+'</td><td class="n"'+drill('renderTimeline',vencDia(p),intDM(p.E)+' · vencidos')+' style="color:#a32d20;font-weight:700">'+nf(p.la)+'</td><td class="n"'+drill('renderTimeline',vencDia(p),intDM(p.E)+' · vencidos')+'>'+gNum(pctNum(p.la,p.ab),1)+'%</td></tr>').join('')+
     '</tbody></table></div></details>';
   if($('tlTable')) $('tlTable').innerHTML=det;
   $('notaTl').innerHTML='Reconstrução a partir do primeiro evento de cada objeto. Objetos que já saíram da extração não aparecem; por isso o começo da série pode ficar abaixo do real. A linha vermelha é o vencido <b>naquele dia</b>, não o vencido de hoje.';
 }
 function renderRisk(){
+  drillReset('renderRisk');
   if(!$('riskBody')) return;
   const hoje=intD0(intAgora());
   const ab=VIEW.filter(o=>!o.fim);
@@ -4472,12 +4592,15 @@ function renderRisk(){
   rows.sort((a,b)=>b.d.v-a.d.v || b.d.n-a.d.n);
   $('riskBody').innerHTML=rows.slice(0,12).map(x=>{
     const ritmo=x.d.b/7, dias=ritmo>0? x.d.n/ritmo : null;
-    return '<tr><td><b>'+esc(x.u)+'</b></td><td class="n">'+nf(x.d.n)+'</td><td class="n" style="color:#a32d20;font-weight:800">'+nf(x.d.v)+'</td>'+
-      '<td class="n">'+nf(x.d.s)+'</td><td class="n">'+nf(x.d.b)+'</td>'+
+    const grupo=()=>ab.filter(o=>{const r=respDe(o);return (r.enc?'EM TRÂNSITO':(r.u||'SEM UNIDADE'))===x.u;});
+    const fimLista=()=>VIEW.filter(o=>o.fim&&o.ent&&o.fimT>=lim&&o.fimT<=intAgora()&&(o.uni||'—')===x.u);
+    return '<tr'+drill('renderRisk',grupo,'Estoque aberto · '+x.u)+'><td><b>'+esc(x.u)+'</b></td><td class="n"'+drill('renderRisk',grupo,x.u+' · sem baixa')+'>'+nf(x.d.n)+'</td><td class="n"'+drill('renderRisk',()=>grupo().filter(o=>o.late),x.u+' · vencidos')+' style="color:#a32d20;font-weight:800">'+nf(x.d.v)+'</td>'+
+      '<td class="n"'+drill('renderRisk',()=>grupo().filter(o=>o.dmeE&&o.dmeE>=hoje&&o.dmeE<hoje+3*INT_DIA),x.u+' · até 72 h')+'>'+nf(x.d.s)+'</td><td class="n"'+drill('renderRisk',fimLista,x.u+' · entregas nos últimos 7 dias')+'>'+nf(x.d.b)+'</td>'+
       '<td class="n">'+(dias==null? '<span class="mini">sem baixa</span>' : (dias>90?'90+':gNum(dias,0)+' d'))+'</td></tr>';
   }).join('') || '<tr><td colspan="6"><div class="ges-vazio">Sem estoque aberto no recorte.</div></td></tr>';
 }
 function renderFlow(){
+  drillReset('renderFlow');
   if(!$('flowChart')) return;
   const fim=intD0(REF||zeroHoje()), ini=fim-13*INT_DIA;
   const dias=[];
@@ -4492,19 +4615,20 @@ function renderFlow(){
     '<div class="int-kpi '+(ent>bai?'ruim':'neutro')+'"><small>Saldo</small><b>'+(ent-bai>0?'+':'')+nf(ent-bai)+'</b><span>'+(ent>bai?'acumulando':'drenando')+'</span></div>'+
     '<div class="int-kpi"><small>Estoque em dias</small><b>'+(diasEst==null?'—':gNum(diasEst,0))+'</b><span>no ritmo atual</span></div>';
   const entradas=VIEW.filter(o=>o.post&&intD0(o.post)>=ini&&intD0(o.post)<=fim), baixas=VIEW.filter(o=>o.fim&&o.ent&&intD0(o.fimT)>=ini&&intD0(o.fimT)<=fim);
-  vincularCards('flowKpis',[entradas,baixas,entradas.concat(baixas),VIEW.filter(o=>!o.fim)]);
+  vincularCards('flowKpis',[entradas,baixas,{lista:entradas.concat(baixas),titulo:'Movimentação que compõe o saldo',qtd:ent-bai,unidade:'saldo (entradas − baixas)'},VIEW.filter(o=>!o.fim)]);
   const vals=dias.map(d=>Math.max(d.ent,d.bai)).slice().sort((a,b)=>a-b);
   const corte=vals[Math.max(0,Math.floor(vals.length*0.9))]||1;
   const max=Math.max(1,corte);
   $('flowChart').innerHTML='<div style="display:flex;align-items:flex-end;gap:4px;height:150px;padding-top:6px">'+dias.map((d,i)=>{
     const he=Math.max(1,Math.min(d.ent,max)/max*118), hb=Math.max(1,Math.min(d.bai,max)/max*118);
     return '<div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:3px" title="'+intDM(d.E)+': '+d.ent+' entradas, '+d.bai+' baixas">'+
-      '<div style="display:flex;align-items:flex-end;gap:2px;height:120px"><span style="width:7px;height:'+he.toFixed(0)+'px;background:#7fb2d8;border-radius:3px 3px 0 0"></span><span style="width:7px;height:'+hb.toFixed(0)+'px;background:#1a9e5c;border-radius:3px 3px 0 0"></span></div>'+
-      '<div style="font-size:9px;color:#8a9bab;white-space:nowrap">'+(i%2===0?intDM(d.E):'')+'</div></div>';
+      '<div style="display:flex;align-items:flex-end;gap:2px;height:120px"><span'+drill('renderFlow',()=>entradas.filter(o=>intD0(o.post)===d.E),intDM(d.E)+' · Entradas')+' style="width:7px;height:'+he.toFixed(0)+'px;background:#7fb2d8;border-radius:3px 3px 0 0"></span><span'+drill('renderFlow',()=>baixas.filter(o=>intD0(o.fimT)===d.E),intDM(d.E)+' · Baixas')+' style="width:7px;height:'+hb.toFixed(0)+'px;background:#1a9e5c;border-radius:3px 3px 0 0"></span></div>'+
+      '<div'+drill('renderFlow',()=>entradas.filter(o=>intD0(o.post)===d.E).concat(baixas.filter(o=>intD0(o.fimT)===d.E)),intDM(d.E)+' · Movimentações',d.ent+d.bai,'movimentações')+' style="font-size:9px;color:#8a9bab;white-space:nowrap">'+(i%2===0?intDM(d.E):'')+'</div></div>';
   }).join('')+'</div><div class="scope-bar" style="margin:2px 0 0"><span class="sb-lbl" style="color:#7fb2d8">■</span><span>Entradas</span><span class="sb-lbl" style="color:#1a9e5c;margin-left:10px">■</span><span>Baixas</span></div>';
   $('notaFlow').innerHTML='Entradas usam a data de postagem do objeto; baixas usam a data da entrega. A escala corta no percentil 90 para o pico de postagem não achatar o resto (o valor exato aparece ao passar o mouse).  O estoque em dias divide o estoque aberto pela média diária de baixas dos últimos 14 dias — se a unidade não baixa, não há como estimar.';
 }
 function renderAddr(){
+  drillReset('renderAddr');
   if(!$('addrBars')) return;
   const PAT=/AUSENTE|MUDOU|NAO EXISTE|RECUSAD|DESCONHECID|PROCURAD|ENDERECO INSUFICIENTE|NAO INFORMADO/;
   const objs=[]; const sits=new Map(); const cid=new Map(); let devol=0;
@@ -4521,12 +4645,13 @@ function renderAddr(){
     '<div class="int-kpi ruim"><small>Viraram devolução</small><b>'+nf(devol)+'</b><span>'+pc(devol,objs.length||1)+' dos casos</span></div>'+
     '<div class="int-kpi neutro"><small>Cidades afetadas</small><b>'+nf(cid.size)+'</b><span>onde a tentativa falhou</span></div>'+
     '<div class="int-kpi"><small>Vencidos entre eles</small><b>'+nf(objs.filter(o=>o.late).length)+'</b><span>atraso com causa de endereço</span></div>';
-  vincularCards('addrKpis',[objs,objs.filter(o=>o.devRem||/DISTRIBUIDO AO REMETENTE/.test(semAcento(o.fimSit||'').toUpperCase())),objs,objs.filter(o=>o.late)]);
-  $('addrBars').innerHTML='<div class="ges-fluxo-title" style="margin-top:2px">Motivos registrados</div>'+intBars(sits,objs.length||1,6,'#c0392b')+
-    '<div class="mini" style="margin:2px 0 0">Um mesmo objeto pode ter mais de um motivo; por isso a soma passa de 100%.</div>'+
-    '<div class="ges-fluxo-title" style="margin-top:12px">Cidades com mais falhas</div>'+intBars(cid,objs.length||1,6,'#d98a00');
+  vincularCards('addrKpis',[objs,objs.filter(o=>o.devRem||/DISTRIBUIDO AO REMETENTE/.test(semAcento(o.fimSit||'').toUpperCase())),{lista:objs.filter(o=>o.evs.some(e=>PAT.test(semAcento(e.sit||'').toUpperCase())&&cidKey(e.cid))),qtd:cid.size,unidade:'cidades'},objs.filter(o=>o.late)]);
+  $('addrBars').innerHTML='<div class="ges-fluxo-title" style="margin-top:2px">Motivos registrados</div>'+intBars(sits,objs.length||1,6,'#c0392b',k=>objs.filter(o=>o.evs.some(e=>PAT.test(semAcento(e.sit||'').toUpperCase())&&e.sit===k)),'renderAddr','Motivo de falha','eventos')+
+    '<div class="mini" style="margin:2px 0 0">As barras contam ocorrências registradas; um objeto pode ter várias falhas. O detalhamento reúne os objetos únicos envolvidos.</div>'+
+    '<div class="ges-fluxo-title" style="margin-top:12px">Cidades com mais falhas</div>'+intBars(cid,objs.length||1,6,'#d98a00',k=>objs.filter(o=>o.evs.some(e=>PAT.test(semAcento(e.sit||'').toUpperCase())&&cidKey(e.cid)===k)),'renderAddr','Cidade com falhas','eventos');
 }
 function renderLoop(){
+  drillReset('renderLoop');
   if(!$('loopBars')) return;
   const loops=[]; const porUni=new Map(); let extra=0; const gaps=[];
   for(const o of VIEW){
@@ -4542,19 +4667,21 @@ function renderLoop(){
     '<div class="int-kpi"><small>Passagens extras</small><b>'+nf(extra)+'</b><span>retrabalho acumulado</span></div>'+
     '<div class="int-kpi neutro"><small>Tempo total mediano</small><b>'+(med==null?'—':gNum(med,0))+'</b><span>dias do 1º ao último evento</span></div>'+
     '<div class="int-kpi bom"><small>Vencidos no grupo</small><b>'+nf(loops.filter(o=>o.late).length)+'</b><span>'+pc(loops.filter(o=>o.late).length,loops.length||1)+' dos reincidentes</span></div>';
-  vincularCards('loopKpis',[loops,loops,loops.filter(o=>o.first&&o.last),loops.filter(o=>o.late)]);
+  vincularCards('loopKpis',[loops,{lista:loops,qtd:extra,unidade:'passagens extras'},loops.filter(o=>o.first&&o.last),loops.filter(o=>o.late)]);
   const nome=k=>{ for(const o of VIEW){ for(const e of (o.evs||[])){ if(uniKey(e.uni)===k) return e.uni; } } return k; };
   const m=new Map(); porUni.forEach((v,k)=>m.set(nome(k),v));
-  $('loopBars').innerHTML='<div class="ges-fluxo-title" style="margin-top:2px">Unidades que recebem o mesmo objeto mais de uma vez</div>'+intBars(m,loops.length||1,6,'#8a4fb5');
+  $('loopBars').innerHTML='<div class="ges-fluxo-title" style="margin-top:2px">Unidades que recebem o mesmo objeto mais de uma vez</div>'+intBars(m,loops.length||1,6,'#8a4fb5',k=>loops.filter(o=>{const seq=[];o.evs.forEach(e=>{if(e.uni&&(!seq.length||!uniEq(seq[seq.length-1],e.uni)))seq.push(e.uni);});return seq.filter(u=>uniKey(u)===uniKey(k)).length>1;}),'renderLoop','Reincidência na unidade');
 }
 function renderGeo(){
+  drillReset('renderGeo');
   if(!$('geoBars')) return;
   const m=new Map(); let tot=0;
   VIEW.filter(o=>!o.fim&&o.late).forEach(o=>{ const e=(o.evs||[])[o.evs.length-1]||{}; const c=cidKey(e.cid)||'—'; m.set(c,(m.get(c)||0)+1); tot++; });
-  $('geoBars').innerHTML='<div class="ges-fluxo-title">Cidade da unidade onde está parado</div>'+intBars(m,tot,8,'#0b5aa5')+
+  $('geoBars').innerHTML='<div class="ges-fluxo-title">Cidade da unidade onde está parado</div>'+intBars(m,tot,8,'#0b5aa5',k=>VIEW.filter(o=>!o.fim&&o.late&&(cidKey(o.evs[o.evs.length-1]?.cid)||'—')===k),'renderGeo','Última cidade registrada')+
     '<div class="mini" style="margin-top:6px;line-height:1.45">'+nf(tot)+' vencidos sem baixa no recorte; mostrando as 8 cidades com mais. Nomes agrupados ignorando caixa e acento — CASTANHAL e Castanhal viram uma linha só.</div>';
 }
 function renderRotas(){
+  drillReset('renderRotas');
   if(!$('rotaBars')) return;
   const m=new Map(); let tot=0, soma=0, fora=0;
   for(const o of VIEW){
@@ -4581,11 +4708,11 @@ function renderRotas(){
     '<div class="int-kpi '+(fora>tot*0.3?'ruim':'')+'"><small>Chegaram fora do prazo</small><b>'+pc(fora,tot||1)+'</b><span>'+nf(fora)+' de '+nf(tot)+' viagens</span></div>'+
     '<div class="int-kpi ruim"><small>Rota mais lenta</small><b>'+(top.length?gNum(top[0].med,1)+' d':'—')+'</b><span title="'+(top.length?esc(top[0].k):'')+'">'+(top.length?esc(top[0].k):'sem dados')+'</span></div>';
   const viagens=o=>(o.exps||[]).filter(e=>e.arr&&e.t&&e.to&&(e.arr-e.t)/INT_DIA>=0&&(e.arr-e.t)/INT_DIA<=120); const chave=e=>(e.f||'?')+' → '+e.to; const keys=new Set(val.map(r=>r.k));
-  vincularCards('rotaKpis',[VIEW.filter(o=>viagens(o).some(e=>keys.has(chave(e)))),VIEW.filter(o=>viagens(o).length),VIEW.filter(o=>viagens(o).some(e=>o.dmeE&&e.arr>o.dmeE)),VIEW.filter(o=>top.length&&viagens(o).some(e=>chave(e)===top[0].k))]);
+  vincularCards('rotaKpis',[{lista:VIEW.filter(o=>viagens(o).some(e=>keys.has(chave(e)))),qtd:val.length,unidade:'rotas'},VIEW.filter(o=>viagens(o).length),{lista:VIEW.filter(o=>viagens(o).some(e=>o.dmeE&&e.arr>o.dmeE)),qtd:fora,unidade:'viagens fora do prazo'},VIEW.filter(o=>top.length&&viagens(o).some(e=>chave(e)===top[0].k))]);
   if(!top.length){ $('rotaBars').innerHTML='<div class="mini">Sem expedições com chegada registrada no recorte.</div>'; $('notaRota').innerHTML=''; return; }
   const max=Math.max(1,...top.map(r=>r.med));
   $('rotaBars').innerHTML='<div class="ges-fluxo-title" style="margin-top:2px">Trecho (expedição → primeira leitura no destino)</div>'+top.map(r=>
-    '<div class="int-bar"><div class="nm" title="'+esc(r.k)+'">'+esc(r.k)+'</div>'+
+    '<div class="int-bar"'+drill('renderRotas',()=>VIEW.filter(o=>viagens(o).some(e=>chave(e)===r.k)),'Rota · '+r.k,r.n,'viagens')+'><div class="nm" title="'+esc(r.k)+'">'+esc(r.k)+'</div>'+
     '<div class="tk"><i style="width:'+Math.max(3,r.med/max*100).toFixed(1)+'%;background:linear-gradient(90deg,#e3a07f,#c0392b)"></i></div>'+
     '<div class="vl">'+gNum(r.med,1)+' d<small>('+nf(r.n)+' viagens)</small></div></div>').join('');
   $('notaRota').innerHTML='Mede o trecho, não o prazo total: da expedição do CTCE/TECA até a primeira leitura na unidade de destino. '+
@@ -4593,6 +4720,7 @@ function renderRotas(){
     'Só entram rotas com '+min+'+ viagens; leitura apenas de unitizador pode antecipar a chegada e encurtar o tempo.';
 }
 function renderDQ(){
+  drillReset('renderDQ');
   if(!$('dqGrid')) return;
   let semUni=0, semDme=0, unit=0, pos=0, um=0, incoer=0;
   for(const o of VIEW){
@@ -4608,10 +4736,12 @@ function renderDQ(){
   $('dqGrid').innerHTML=item(semUni,'eventos sem unidade informada',1)+item(semDme,'objetos sem data máxima de entrega',1)+
     item(unit,'objetos com último registro só de unitizador',1)+item(pos,'entregues com evento depois da baixa',1)+
     item(um,'objetos com um único evento',0)+item(incoer,'objetos com evento fora de ordem',1);
+  vincularCards('dqGrid',[{lista:VIEW.filter(o=>o.evs.some(e=>!e.uni)),qtd:semUni,unidade:'eventos sem unidade'},VIEW.filter(o=>!o.dmeE),VIEW.filter(o=>/UNITIZADOR/.test(semAcento(o.evs[o.n-1]?.sit||'').toUpperCase())),VIEW.filter(o=>o.fim&&o.evs.some(e=>e.t>o.fimT+60000&&!/UNITIZADOR/.test(semAcento(e.sit||'').toUpperCase()))),VIEW.filter(o=>o.n===1),VIEW.filter(o=>o.evs.some((e,i)=>i>0&&e.t<o.evs[i-1].t))]);
   const tot=VIEW.length||1;
   $('dqGrid').insertAdjacentHTML('beforeend','<div class="mini" style="grid-column:1/-1;line-height:1.45;margin-top:2px">Base do recorte: <b>'+nf(VIEW.length)+'</b> objetos. Os quatro primeiros itens são os que mais distorcem leitura; os dois últimos são indício de extração incompleta.</div>');
 }
 function renderBench(){
+  drillReset('renderBench');
   if(!$('benchBody')) return;
   const porTipo=new Map();
   VIEW.forEach(o=>{ if(!o.ent || !o.dmeE) return; const t=intTipo(o.uni); let d=porTipo.get(t); if(!d){d={un:new Set(),ent:0,ok:0,rates:new Map()};porTipo.set(t,d);} d.ent++; if(!o.late) d.ok++; const k=o.uni||'—'; const r=d.rates.get(k)||{e:0,o:0}; r.e++; if(!o.late) r.o++; d.rates.set(k,r); });
@@ -4621,9 +4751,9 @@ function renderBench(){
   const rows=ordem.filter(t=>porTipo.has(t)).map(t=>{
     const d=porTipo.get(t);
     const p25=q(d.arr,.25), p50=q(d.arr,.5), p75=q(d.arr,.75);
-    return '<tr><td><b>'+t+'</b></td><td class="n">'+nf(d.un.size)+'</td><td class="n">'+nf(d.ent)+'</td>'+
-      '<td class="n">'+pc(d.ok,d.ent)+'</td><td class="n">'+(p25==null?'—':gNum(p25,0)+'%')+'</td>'+
-      '<td class="n">'+(p50==null?'—':gNum(p50,0)+'%')+'</td><td class="n"><b>'+(p75==null?'—':gNum(p75,0)+'%')+'</b></td></tr>';
+    const lista=()=>VIEW.filter(o=>o.ent&&o.dmeE&&intTipo(o.uni)===t);const eleg=()=>lista().filter(o=>(d.rates.get(o.uni||'—')?.e||0)>=3);return '<tr'+drill('renderBench',lista,'Benchmark · '+t)+'><td><b>'+t+'</b></td><td class="n"'+drill('renderBench',lista,t+' · unidades',d.un.size,'unidades')+'>'+nf(d.un.size)+'</td><td class="n"'+drill('renderBench',lista,t+' · entregas com DME')+'>'+nf(d.ent)+'</td>'+
+      '<td class="n"'+drill('renderBench',()=>lista().filter(o=>!o.late),t+' · entregas no prazo')+'>'+pc(d.ok,d.ent)+'</td><td class="n"'+drill('renderBench',eleg,t+' · amostra dos quartis')+'>'+(p25==null?'—':gNum(p25,0)+'%')+'</td>'+
+      '<td class="n"'+drill('renderBench',eleg,t+' · amostra dos quartis')+'>'+(p50==null?'—':gNum(p50,0)+'%')+'</td><td class="n"'+drill('renderBench',eleg,t+' · amostra dos quartis')+'><b>'+(p75==null?'—':gNum(p75,0)+'%')+'</b></td></tr>';
   });
   $('benchBody').innerHTML=rows.join('') || '<tr><td colspan="7"><div class="ges-vazio">Sem entregas suficientes para comparar.</div></td></tr>';
   if($('notaBench')) $('notaBench').innerHTML='Quartis calculados só entre unidades com 3 ou mais entregas no recorte; “—” quando não há base. p75 é a meta relativa do tipo.';
@@ -4675,12 +4805,13 @@ function renderIntel(){
       return;
     }
     renderTimeline(); renderRisk(); renderFlow(); renderAddr(); renderLoop(); renderGeo(); renderRotas(); renderDQ(); renderBench();
-    if($('tagIntel')) $('tagIntel').textContent=nf(VIEW.length)+' objetos · '+nf(VIEW.reduce((s,o)=>s+(o.evs||[]).length,0))+' eventos';
+    if($('tagIntel')){drillReset('tagIntel');const n=VIEW.reduce((s,o)=>s+(o.evs||[]).length,0);$('tagIntel').innerHTML='<span'+drill('tagIntel',VIEW,'Objetos da inteligência operacional')+'>'+nf(VIEW.length)+' objetos</span> · <span'+drill('tagIntel',VIEW,'Eventos da inteligência operacional',n,'eventos')+'>'+nf(n)+' eventos</span>';}
   }catch(err){ console.error('intel',err); }
 }
 
 function renderVazio(porFiltro){
   const semBase=!OBJ.length;
+  document.querySelectorAll('[data-drill]').forEach(e=>{if(!drillItem(e.getAttribute('data-drill'))){e.removeAttribute('data-drill');e.removeAttribute('tabindex');e.removeAttribute('role');e.removeAttribute('aria-label');}});
   COHORT=[];COHORT_IDS=new Set();LINHAS_EXP_UNIDADE=[];
   if($('tagTabExp')) $('tagTabExp').textContent='0 objetos';
   if($('textoUnidade')) $('textoUnidade').value=textoRelatorioUnidade();
@@ -4705,16 +4836,18 @@ function renderVazio(porFiltro){
     'perfilStats','listaParado','listaAtraso','listaSitVenc','notaPerfil','perfilRodape','notaSit',
     'notaTempo','notaResp','notaTop',
     'sinteseBullets','sintesePrejudicadas','sinteseSemBaixa','sinteseEtapas','sinteseAtrasoAberto',
-    'devCard'
+    'devCard','listaEtapasOperacionais','evoScope'
   ];
   camposLimpar.forEach(id=>{ const el=$(id); if(el) el.innerHTML=''; });
   // Mantem os quatro pequenos KPIs da sintese, todos zerados.
   if($('sinteseKpis')) $('sinteseKpis').innerHTML=[
     ['Objetos monitorados','0'],['Perdas de prazo','0'],['Sem baixa final','0'],['Entregas no prazo','0,0%']
   ].map(x=>'<div class="sintese-kpi"><small>'+x[0]+'</small><b>'+x[1]+'</b><span>Sem dados na seleção</span></div>').join('');
+  vincularCards('sinteseKpis',[[],[],[],[]]);
   if($('qualidadeKpis')) $('qualidadeKpis').innerHTML=[
     ['Passagens separadas pelo CTCE','0'],['Baixas com eventos simultâneos','0'],['Retornos ao CTCE confirmados','0'],['Estornos de baixa aplicados','0']
   ].map(x=>'<div class="qualidade-kpi"><small>'+x[0]+'</small><b>'+x[1]+'</b><span>Sem dados carregados</span></div>').join('');
+  vincularCards('qualidadeKpis',[[],[],[],{lista:[],qtd:0,unidade:'estornos'}]);
   if($('qualidadeNota')) $('qualidadeNota').textContent=msg;
   if($('sinteseAcao')) $('sinteseAcao').textContent=msg;
   if($('sinteseTag')) $('sinteseTag').textContent='0 perdas · 0 sem baixa';
@@ -4746,11 +4879,15 @@ function renderVazio(porFiltro){
     if($(id)) $(id).innerHTML='<tr><td colspan="'+(id==='tbodyEvt'?8:10)+'" style="text-align:center;padding:22px;color:#6b7d94">'+msg+'</td></tr>';
   });
   if($('btnLimparDetalhe')) $('btnLimparDetalhe').hidden=true;
+  if($('btnVoltarLista')) $('btnVoltarLista').hidden=true;
+  if($('drillStatus')) $('drillStatus').hidden=true;
   if($('pagerInfo')) $('pagerInfo').textContent='0 registros';
   if($('pgPrev')) $('pgPrev').disabled=true;
   if($('pgNext')) $('pgNext').disabled=true;
   if($('tagTotal')) $('tagTotal').textContent='0 registros';
   if($('tagFases')) $('tagFases').textContent='0 objetos';
+  if($('tagEtapasOperacionais')) $('tagEtapasOperacionais').textContent='0 perdas';
+  if($('notaEtapasOperacionais')) $('notaEtapasOperacionais').textContent=msg;
   if($('tagPerfil')) $('tagPerfil').textContent='0 objetos';
   if($('navFora')) $('navFora').textContent='0';
   if($('objChip')) $('objChip').className='objchip';
@@ -4767,6 +4904,7 @@ function renderVazio(porFiltro){
 }
 
 function contarPrazos(){
+  drillReset('contarPrazos');
   const hj=hojeISO(), am=amanhaISO(), z=zeroHoje();
   let h=0, ma=0, v=0;
   for(const o of VIEW){
@@ -4778,8 +4916,12 @@ function contarPrazos(){
   if($('pcHoje')) $('pcHoje').textContent=nf(h);
   if($('pcAmanha')) $('pcAmanha').textContent=nf(ma);
   if($('pcVenc')) $('pcVenc').textContent=nf(v);
+  drillElement($('pcHoje'),'contarPrazos',()=>VIEW.filter(o=>!o.fim&&o.dmeE&&diaISO(o.dmeE)===hj),'Vencem hoje');
+  drillElement($('pcAmanha'),'contarPrazos',()=>VIEW.filter(o=>!o.fim&&o.dmeE&&diaISO(o.dmeE)===am),'Vencem amanhã');
+  drillElement($('pcVenc'),'contarPrazos',()=>VIEW.filter(o=>!o.fim&&o.dmeE&&o.dmeE<z),'Vencidos sem baixa');
 }
 function renderSinteseAtrasoAberto(arr){
+  drillReset('renderSinteseAtrasoAberto');
   const el=$('sinteseAtrasoAberto');
   if(!el) return;
   const hoje=zeroHoje();
@@ -4795,6 +4937,7 @@ function renderSinteseAtrasoAberto(arr){
     const f=faixas.find(f=>dias>=f.min && dias<=f.max);
     if(f) f.qtd++;
   }
+  drillElement($('sinteseAtrasoTotal'),'renderSinteseAtrasoAberto',abertos,'Vencidos sem baixa pelo relógio');
   if($('sinteseAtrasoTotal')) $('sinteseAtrasoTotal').textContent=nf(abertos.length)+' vencidos';
   if(!abertos.length){
     el.innerHTML='<div class="sintese-atraso-empty">Nenhum objeto vencido sem baixa definitiva nesta seleção.</div>';
@@ -4802,7 +4945,7 @@ function renderSinteseAtrasoAberto(arr){
   }
   const maior=Math.max(1,...faixas.map(f=>f.qtd));
   el.innerHTML=faixas.map(f=>
-    '<div class="sintese-atraso-linha" title="'+esc(f.nome)+': '+nf(f.qtd)+' objetos, '+pc(f.qtd,abertos.length)+' dos vencidos ainda em aberto">'+
+    '<div class="sintese-atraso-linha"'+drill('renderSinteseAtrasoAberto',()=>abertos.filter(o=>{const d=Math.max(1,Math.ceil((hoje-o.dmeE)/86400000));return d>=f.min&&d<=f.max;}),'Vencidos sem baixa · '+f.nome)+' title="'+esc(f.nome)+': '+nf(f.qtd)+' objetos, '+pc(f.qtd,abertos.length)+' dos vencidos ainda em aberto">'+
       '<span class="sintese-atraso-nome">'+esc(f.nome)+'</span>'+
       '<span class="sintese-atraso-trilho"><span class="sintese-atraso-preen" style="display:block;width:'+(f.qtd?(f.qtd/maior*100).toFixed(1):'0')+'%"></span></span>'+
       '<span class="sintese-atraso-val">'+nf(f.qtd)+' <small>'+pc(f.qtd,abertos.length)+'</small></span>'+
@@ -4811,6 +4954,7 @@ function renderSinteseAtrasoAberto(arr){
 }
 
 function renderSintese(arr){
+  drillReset('renderSintese');
   const root=$('secSintese'); if(!root) return;
   const R=resumo(arr), pend=arr.filter(o=>!o.fim), entregues=arr.filter(o=>o.ent);
   const dentro=entregues.filter(o=>o.dmeE && !o.late).length, fora=entregues.filter(o=>o.late).length;
@@ -4836,8 +4980,9 @@ function renderSintese(arr){
     ['Sem baixa final',nf(R.pend),nf(venc)+' já vencidos'],
     ['Entregas no prazo',pc(dentro,entregues.length),nf(dentro)+' de '+nf(entregues.length)+' entregas']
   ];
-  $('sinteseTag').textContent=nf(R.late)+' perdas · '+nf(R.pend)+' sem baixa';
+  $('sinteseTag').innerHTML='<span'+drill('renderSintese',arr.filter(o=>o.late),'Perdas históricas')+'>'+nf(R.late)+' perdas</span> · <span'+drill('renderSintese',pend,'Sem baixa final')+'>'+nf(R.pend)+' sem baixa</span>';
   $('sinteseKpis').innerHTML=kpis.map(x=>'<div class="sintese-kpi"><small>'+x[0]+'</small><b>'+x[1]+'</b><span>'+x[2]+'</span></div>').join('');
+  vincularCards('sinteseKpis',[arr,arr.filter(o=>o.late),pend,entregues.filter(o=>o.dmeE&&!o.late)]);
   const repassagens=arr.filter(o=>o.ctceBlocos>1).length;
   const conflitos=arr.filter(o=>o.conflitoBaixa).length;
   const retornos=arr.filter(o=>o.retornoCTCEConfirmado).length;
@@ -4848,6 +4993,7 @@ function renderSintese(arr){
     ['Retornos ao CTCE confirmados',retornos,'Nova leitura no tratamento após registro de insucesso/retirada'],
     ['Estornos de baixa aplicados',estornos,'Baixas canceladas não encerram o contrato; prevalece a última baixa válida']
   ].map(x=>'<div class="qualidade-kpi"><small>'+esc(x[0])+'</small><b>'+nf(x[1])+'</b><span>'+esc(x[2])+'</span></div>').join('');
+  vincularCards('qualidadeKpis',[arr.filter(o=>o.ctceBlocos>1),arr.filter(o=>o.conflitoBaixa),arr.filter(o=>o.retornoCTCEConfirmado),{lista:arr.filter(o=>o.baixasCanceladas>0),qtd:estornos,unidade:'estornos'}]);
   if($('qualidadeNota')) $('qualidadeNota').textContent='Baixas estornadas (EST tipo 11) são canceladas na sequência cronológica; uma nova baixa posterior prevalece. Os tempos do CTCE consideram somente intervalos entre leituras consecutivas no mesmo centro. Intervalos sem leitura são desconhecidos. Eventos simultâneos não estabelecem ordem operacional por segundos.';
 
   const bullets=[];
@@ -4856,12 +5002,19 @@ function renderSintese(arr){
   if(unis[0]) bullets.push('A unidade com maior volume de vencidos ainda em aberto é '+unis[0].nome+', com '+nf(unis[0].n)+' objetos.');
   bullets.push('Entre os objetos ainda sem baixa, há '+nf(venc)+' já vencidos, '+nf(hoje)+' vencendo hoje e '+nf(amanha)+' vencendo amanhã.');
   const serv=Object.entries(R.cat).sort((a,b)=>b[1]-a[1])[0]; if(serv) bullets.push('A categoria mais frequente no recorte é '+serv[0]+', com '+nf(serv[1])+' objetos.');
-  $('sinteseBullets').innerHTML=bullets.map(x=>'<li>'+esc(x)+'</li>').join('');
+  const num=(lista,titulo,n)=>'<span'+drill('renderSintese',lista,titulo)+'><b>'+nf(n)+'</b></span>';
+  const itens=[];
+  if(fasesTempo.length)itens.push(esc(bullets[0]));
+  itens.push('A etapa com maior concentração de perdas é '+esc(etapasNome)+', com '+num(etapaTop?porEtapa[etapaTop.k]:[],'Perdas · '+etapasNome,etapaTop?etapaTop.n:0)+' objetos no recorte.');
+  if(unis[0])itens.push('A unidade com maior volume de vencidos ainda em aberto é '+esc(unis[0].nome)+', com '+num(arr.filter(o=>o.late&&!o.fim&&o.respConfirmada&&o.phu===unis[0].nome),'Vencidos em aberto · '+unis[0].nome,unis[0].n)+' objetos.');
+  itens.push('Entre os objetos ainda sem baixa, há '+num(pend.filter(o=>o.dmeE&&o.dmeE<zeroHoje()),'Já vencidos sem baixa',venc)+' já vencidos, '+num(pend.filter(o=>o.dmeE&&diaISO(o.dmeE)===hojeISO()),'Vencendo hoje',hoje)+' vencendo hoje e '+num(pend.filter(o=>o.dmeE&&diaISO(o.dmeE)===amanhaISO()),'Vencendo amanhã',amanha)+' vencendo amanhã.');
+  if(serv)itens.push('A categoria mais frequente no recorte é '+esc(serv[0])+', com '+num(arr.filter(o=>o.cat===serv[0]),'Categoria · '+serv[0],serv[1])+' objetos.');
+  $('sinteseBullets').innerHTML=itens.map(x=>'<li>'+x+'</li>').join('');
   $('sinteseAcao').textContent='Pauta sugerida: 1) validar gargalos do fluxo; 2) priorizar unidades com vencidos ainda em aberto; 3) tratar objetos já vencidos sem baixa; 4) acompanhar separadamente perdas históricas e contratos encerrados.';
   const rankHtml=(it,total,mode)=>it.length?it.map((x,i)=>{
     const nome=mode==='late'?x.nome:x[0], n=mode==='late'?x.n:x[1];
     const sub=mode==='late'?'prazo vencido · tempo mediano na etapa '+horas(mediana(x.dur)):'objetos ainda sem baixa final';
-    return '<div class="sintese-rank-row"><span class="sintese-rank-n">'+(i+1)+'</span><div><div class="sintese-rank-name">'+esc(nome)+'</div><div class="sintese-rank-sub">'+sub+'</div></div><div class="sintese-rank-val">'+nf(n)+'<small>'+pc(n,total)+'</small></div></div>';
+    return '<div class="sintese-rank-row"'+drill('renderSintese',mode==='late'?()=>arr.filter(o=>o.late&&!o.fim&&o.respConfirmada&&o.phu===nome):()=>pend.filter(o=>drillPendKey(o)===nome),(mode==='late'?'Vencidos em aberto · ':'Sem baixa · ')+nome)+'><span class="sintese-rank-n">'+(i+1)+'</span><div><div class="sintese-rank-name">'+esc(nome)+'</div><div class="sintese-rank-sub">'+sub+'</div></div><div class="sintese-rank-val">'+nf(n)+'<small>'+pc(n,total)+'</small></div></div>';
   }).join(''):'<div class="mini">Nenhuma unidade no recorte atual.</div>';
   $('sintesePrejudicadas').innerHTML=rankHtml(unis,pend.filter(o=>o.late).length||1,'late');
   $('sinteseSemBaixa').innerHTML=rankHtml(topPend,pend.length||1,'pend');
@@ -4881,7 +5034,7 @@ function renderSintese(arr){
   const totalEtapas=perdasEtapa.length;
   renderSinteseAtrasoAberto(arr);
   $('sinteseEtapas').innerHTML=itensEtapas.length?itensEtapas.map(([nome,qtd])=>
-    '<div class="sintese-etapa-row"><span class="sintese-etapa-name" title="'+esc(nome)+'">'+esc(nome)+'</span>'+
+    '<div class="sintese-etapa-row"'+drill('renderSintese',()=>perdasEtapa.filter(o=>(o.proc||'Etapa não identificada')===nome),'Perdas · '+nome)+'><span class="sintese-etapa-name" title="'+esc(nome)+'">'+esc(nome)+'</span>'+
     '<span class="sintese-etapa-track"><i class="sintese-etapa-fill" style="display:block;width:'+((qtd/maxEtapa)*100).toFixed(1)+'%"></i></span>'+
     '<span class="sintese-etapa-value">'+nf(qtd)+' · '+pc(qtd,totalEtapas)+'</span></div>'
   ).join(''):'<div class="mini">Nenhuma perda de prazo no recorte atual.</div>';
@@ -4939,7 +5092,7 @@ function ondeEsta(o){
   return 'Na origem ou em trânsito';
 }
 function caixaVenc(el, titulo, sub, lista){
-  if(!el) return;
+  if(!el) return;const scope='caixa-'+el.id;drillReset(scope);
   const por=new Map();
   lista.forEach(o=>{ const k=ondeEsta(o); por.set(k,(por.get(k)||0)+1); });
   const et=Array.from(por.entries()).sort((a,b)=>b[1]-a[1]);
@@ -4947,15 +5100,16 @@ function caixaVenc(el, titulo, sub, lista){
   const uni=new Map();
   lista.forEach(o=>{ const r=respDe(o); const k=r.enc?('EM TRÂNSITO PARA '+(r.para||'DESTINO NÃO IDENTIFICADO')):(r.confirmada?r.u:'SEM RECEBIMENTO COMPROVADO'); uni.set(k,(uni.get(k)||0)+1); });
   const top=Array.from(uni.entries()).sort((a,b)=>b[1]-a[1]).slice(0,5);
-  el.innerHTML='<div class="vb-tt">'+esc(titulo)+'</div>'+
-    '<div class="vb-num">'+nf(lista.length)+'</div>'+
+  el.innerHTML='<div class="vb-tt"'+drill(scope,lista,titulo)+'>'+esc(titulo)+'</div>'+
+    '<div class="vb-num"'+drill(scope,lista,titulo)+'>'+nf(lista.length)+'</div>'+
     '<div class="vb-sub">'+esc(sub)+'</div>'+
-    (et.length? et.map(x=>'<div class="vb-lin"><span class="nm">'+esc(x[0])+'</span><span class="qt">'+nf(x[1])+'</span>'+
+    (et.length? et.map(x=>'<div class="vb-lin"'+drill(scope,()=>lista.filter(o=>ondeEsta(o)===x[0]),titulo+' · '+x[0])+'><span class="nm">'+esc(x[0])+'</span><span class="qt">'+nf(x[1])+'</span>'+
        '<div class="vb-bar"><span style="width:'+(x[1]/max*100).toFixed(0)+'%"></span></div></div>').join('')
      : '<div class="mini">Nenhum objeto sem baixa com prazo ate esse dia.</div>')+
-    (top.length? '<div class="vb-uni"><b>Unidades:</b> '+top.map(u=>esc(u[0])+' ('+u[1]+')').join(' · ')+'</div>' : '');
+    (top.length? '<div class="vb-uni"><b>Unidades:</b> '+top.map(u=>'<span'+drill(scope,()=>lista.filter(o=>drillPendKey(o)===u[0]),titulo+' · '+u[0])+'>'+esc(u[0])+' ('+u[1]+')</span>').join(' · ')+'</div>' : '');
 }
 function renderVenc(arr){
+  drillReset('renderVenc');
   const agora=dataAnalise();
   const hoje=hojeISO(), ama=amanhaISO(), iniHoje=zeroHoje();
   const pend=arr.filter(o=>!o.fim);
@@ -4969,7 +5123,7 @@ function renderVenc(arr){
     pend.forEach(o=>{ if(o.dmeE && diaISO(o.dmeE)>ama){ const k=diaISO(o.dmeE); m2.set(k,(m2.get(k)||0)+1); } });
     const prox=Array.from(m2.entries()).sort((x,y)=>x[0]<y[0]?-1:1)[0];
     $('vencAma').innerHTML+='<div class="vb-uni">'+(prox
-      ? 'Não há data máxima de entrega em '+brDia(ama)+' nesta base. O próximo grupo vence em '+brDia(prox[0])+', com <b>'+nf(prox[1])+'</b> objetos sem baixa.'
+      ? 'Não há data máxima de entrega em '+brDia(ama)+' nesta base. O próximo grupo vence em '+brDia(prox[0])+', com <b'+drill('renderVenc',()=>pend.filter(o=>o.dmeE&&diaISO(o.dmeE)===prox[0]),'Próximo vencimento · '+brDia(prox[0]))+'>'+nf(prox[1])+'</b> objetos sem baixa.'
       : 'Não há data máxima de entrega em '+brDia(ama)+' nesta base.')+'</div>';
   }
   caixaVenc($('vencAtraso'),'Já venceu e continua sem baixa','prazo estourado e nenhuma baixa final registrada',atr);
@@ -4979,9 +5133,10 @@ function renderVenc(arr){
   $('notaVenc').innerHTML='<b>Relógio do computador:</b> '+relogio+' · <b>base com eventos até</b> '+dh(REF)+'. '+
     (difDias>0? 'A base está '+difDias+(difDias===1?' dia':' dias')+' atrás do relógio: o que venceu nesse intervalo já entra como vencido. ':'')+
     'Contagem feita só com objetos sem baixa final'+(filtroAtivo()?' e dentro do filtro atual':'')+'.';
-  if($('tagVenc')) $('tagVenc').textContent=nf(pend.length)+' sem baixa';
+  if($('tagVenc')){$('tagVenc').textContent=nf(pend.length)+' sem baixa';drillElement($('tagVenc'),'renderVenc',pend,'Sem baixa final');}
 }
 function renderTopPend(arr){
+  drillReset('renderTopPend');
   const el=$('topPend'); if(!el) return;
   const pend=arr.filter(o=>!o.fim);
   const m=new Map();
@@ -4989,7 +5144,7 @@ function renderTopPend(arr){
   const it=Array.from(m.entries()).sort((a,b)=>b[1]-a[1]).slice(0,12);
   if(!it.length){ el.innerHTML='<div class="mini">Nenhum objeto sem baixa na seleção atual.</div>'; return; }
   const max=it[0][1]||1;
-  el.innerHTML=it.map((x,i)=>'<button class="t12" data-uni="'+esc(x[0])+'">'+
+  el.innerHTML=it.map((x,i)=>'<button class="t12"'+drill('renderTopPend',()=>pend.filter(o=>drillPendKey(o)===x[0]),'Sem baixa · '+x[0])+' data-uni="'+esc(x[0])+'">'+
     '<span class="t12-pos">'+(i+1)+'</span><span class="t12-nome" title="'+esc(x[0])+'">'+esc(x[0])+'</span>'+
     '<span class="t12-num">'+nf(x[1])+'</span>'+
     '<span class="t12-pc">'+pc(x[1],pend.length)+' dos '+nf(pend.length)+' sem baixa</span>'+
@@ -5180,15 +5335,17 @@ function porUnidadePerda(arr){
 }
 
 function renderTabelaExpedicao(){
+  drillReset('renderTabelaExpedicao');
   const q=String(BUSCA_EXP_UNIDADE||'').trim().toUpperCase();
   // A pesquisa só é executada a partir de 2 caracteres e procura pelo início do código.
   const encontradas=q.length>=2?LINHAS_EXP_UNIDADE.filter(x=>x.codigo.startsWith(q)):LINHAS_EXP_UNIDADE;
   const limite=(window.matchMedia&&matchMedia('(max-width:760px)').matches)?60:200;
   const vis=encontradas.slice(0,limite);
   if($('tagTabExp')) $('tagTabExp').textContent=nf(encontradas.length)+' objetos'+(q.length>=2?' encontrados':'')+(encontradas.length>vis.length?(' · exibindo '+nf(vis.length)):'');
+  drillElement($('tagTabExp'),'renderTabelaExpedicao',encontradas.map(x=>x.o),'Objetos da tabela de expedição');
   $('tabExp').querySelector('tbody').innerHTML = vis.length? vis.map(x=>{
     const o=x.o, r=x.r, cor=COHORT_COR[r.k]||'#7a8b9a', chegada=dataChegadaEvidenciada(x.e), tipoChegada=x.e.arr?'CMT confirmado':(x.e.arrOp?'Evidência operacional · sem CMT':(x.e.ambigua?'Horário ambíguo':'Sem evidência'));
-    return '<tr data-objexp="'+esc(o.obj)+'" style="cursor:pointer">'+
+    return '<tr'+drill('renderTabelaExpedicao',[o],'Expedição · '+o.obj,null,'objetos',o.obj)+' data-objexp="'+esc(o.obj)+'" style="cursor:pointer">'+
       '<td class="mono" data-l="Objeto">'+esc(o.obj)+'</td>'+
       '<td class="hide-m" data-l="Expedição">'+dh(x.e.t)+'</td>'+
       '<td class="hide-m" data-l="Chegada na unidade">'+(chegada?dh(chegada):'—')+'</td>'+
@@ -5201,6 +5358,7 @@ function renderTabelaExpedicao(){
 }
 
 function renderUnidade(arr){
+  drillReset('renderUnidade');
   if(!$('uniKpis')) return;
   $('uniKpis').style.display=''; $('uniFluxo').style.display='';
   if($('uniResp')) $('uniResp').style.display='';
@@ -5245,15 +5403,16 @@ function renderUnidade(arr){
   vincularCards('uniKpis',[c,chegouCMT,chegouSemCMT,ambigua,semEvidencia].map(l=>l.map(x=>x.o)));
   const barra=(itens,titulo)=>{
     const s=itens.reduce((a,b)=>a+b.v,0)||1;
-    return '<h4>'+titulo+'</h4><div class="uni-flow-bar">'+
-      itens.filter(x=>x.v>0).map(x=>'<span style="width:'+(x.v/s*100).toFixed(2)+'%;background:'+x.c+'" title="'+esc(x.l)+': '+nf(x.v)+'"></span>').join('')+
-      '</div><div class="uni-flow-leg">'+itens.map(x=>'<span><i style="background:'+x.c+'"></i>'+esc(x.l)+' <b>'+nf(x.v)+'</b> ('+pct(x.v,s)+')</span>').join('')+'</div>';
+    const key=x=>drill('renderUnidade',()=>x.lista.map(z=>z.o),titulo+' · '+x.l);
+    return '<h4'+drill('renderUnidade',()=>itens.flatMap(x=>x.lista.map(z=>z.o)),titulo)+'>'+titulo+'</h4><div class="uni-flow-bar">'+
+      itens.filter(x=>x.v>0).map(x=>'<span'+key(x)+' style="width:'+(x.v/s*100).toFixed(2)+'%;background:'+x.c+'" title="'+esc(x.l)+': '+nf(x.v)+'"></span>').join('')+
+      '</div><div class="uni-flow-leg">'+itens.map(x=>'<span'+key(x)+'><i style="background:'+x.c+'"></i>'+esc(x.l)+' <b>'+nf(x.v)+'</b> ('+pct(x.v,s)+')</span>').join('')+'</div>';
   };
   $('uniFluxo').innerHTML =
-    barra([{l:'Chegada evidenciada até o prazo',v:A.length,c:'#1a9e5c'},{l:'Chegada evidenciada após o prazo',v:nAt,c:'#c0392b'},{l:'Chegada sem prazo disponível',v:semPrazo,c:'#d98a00'},{l:'Horário ambíguo',v:ambigua.length,c:'#8b6bb1'},{l:'Sem evidência de chegada',v:nSem,c:'#b9c6d2'}],'Chegada operacional ('+nf(tot)+' expedidos)')+
+    barra([{l:'Chegada evidenciada até o prazo',v:A.length,lista:A,c:'#1a9e5c'},{l:'Chegada evidenciada após o prazo',v:nAt,lista:chegou.filter(x=>x.o.dmeE&&dataChegada(x)>x.o.dmeE),c:'#c0392b'},{l:'Chegada sem prazo disponível',v:semPrazo,lista:chegou.filter(x=>!x.o.dmeE),c:'#d98a00'},{l:'Horário ambíguo',v:ambigua.length,lista:ambigua,c:'#8b6bb1'},{l:'Sem evidência de chegada',v:nSem,lista:semEvidencia,c:'#b9c6d2'}],'Chegada operacional ('+nf(tot)+' expedidos)')+
     '<div style="height:12px"></div>'+
-    barra([{l:'Entregue no prazo',v:aOK.length,c:'#1a9e5c'},{l:'Entregue fora do prazo',v:aFora.length,c:'#d98a00'},{l:'Devolvido ao remetente',v:aDev.length,c:'#0b5aa5'},{l:'Outras baixas finais',v:aOutras.length,c:'#159b91'},{l:'Sem baixa',v:aAberto.length,c:'#7a8b9a'}],'Tratamento/resultado dos objetos que chegaram até o prazo ('+nf(A.length)+' objetos)')+
-    (nAt?('<div class="mini" style="margin-top:10px">Dos '+nf(nAt)+' que chegaram depois do prazo: '+nf(chegou.filter(x=>x.o.dmeE && dataChegada(x)>x.o.dmeE && x.o.ent).length)+' já foram entregues e '+nf(chegou.filter(x=>x.o.dmeE && dataChegada(x)>x.o.dmeE && !x.o.fim).length)+' seguem sem baixa.'+(atrEnt!=null?(' Atraso mediano da entrega fora do prazo: '+d1(atrEnt)+' dia.'):'')+'</div>'):'');
+    barra([{l:'Entregue no prazo',v:aOK.length,lista:aOK,c:'#1a9e5c'},{l:'Entregue fora do prazo',v:aFora.length,lista:aFora,c:'#d98a00'},{l:'Devolvido ao remetente',v:aDev.length,lista:aDev,c:'#0b5aa5'},{l:'Outras baixas finais',v:aOutras.length,lista:aOutras,c:'#159b91'},{l:'Sem baixa',v:aAberto.length,lista:aAberto,c:'#7a8b9a'}],'Tratamento/resultado dos objetos que chegaram até o prazo ('+nf(A.length)+' objetos)')+
+    (nAt?('<div class="mini" style="margin-top:10px">Dos <span'+drill('renderUnidade',()=>chegou.filter(x=>x.o.dmeE&&dataChegada(x)>x.o.dmeE).map(x=>x.o),'Chegaram após o prazo')+'>'+nf(nAt)+'</span> que chegaram depois do prazo: <span'+drill('renderUnidade',()=>chegou.filter(x=>x.o.dmeE&&dataChegada(x)>x.o.dmeE&&x.o.ent).map(x=>x.o),'Chegaram após o prazo e entregues')+'>'+nf(chegou.filter(x=>x.o.dmeE && dataChegada(x)>x.o.dmeE && x.o.ent).length)+'</span> já foram entregues e <span'+drill('renderUnidade',()=>chegou.filter(x=>x.o.dmeE&&dataChegada(x)>x.o.dmeE&&!x.o.fim).map(x=>x.o),'Chegaram após o prazo sem baixa')+'>'+nf(chegou.filter(x=>x.o.dmeE && dataChegada(x)>x.o.dmeE && !x.o.fim).length)+'</span> seguem sem baixa.'+(atrEnt!=null?(' Atraso mediano da entrega fora do prazo: '+d1(atrEnt)+' dia.'):'')+'</div>'):'');
 
   /* tabela */
   LINHAS_EXP_UNIDADE=c.map(x=>({o:x.o,e:x.e,r:resultadoExp(x.o,x.e),codigo:String(x.o.obj||'').toUpperCase()})).sort((a,b)=>a.r.ord-b.r.ord || b.e.t-a.e.t);
@@ -5272,7 +5431,7 @@ function renderUnidade(arr){
   }
   const listaResp=[...gResp.entries()].sort((a,b)=>b[1].n-a[1].n);
   const totResp=semB.length||1;
-  if($('tagResp')) $('tagResp').textContent=nf(semB.length)+' sem baixa · '+nf(semB.length-nTransito)+' parados em unidade · '+nf(nTransito)+' em trânsito';
+  if($('tagResp')) $('tagResp').innerHTML='<span'+drill('renderUnidade',semB,'Sem baixa no recorte')+'>'+nf(semB.length)+' sem baixa</span> · <span'+drill('renderUnidade',()=>semB.filter(o=>!respDe(o).enc),'Sem baixa · parados em unidade')+'>'+nf(semB.length-nTransito)+' parados em unidade</span> · <span'+drill('renderUnidade',()=>semB.filter(o=>respDe(o).enc),'Sem baixa · em trânsito')+'>'+nf(nTransito)+' em trânsito</span>';
   if($('uniRespResumo')){
     const alvo=FOCO||'';
     const rr=semB.map(o=>({o:o,r:respDe(o)}));
@@ -5282,30 +5441,31 @@ function renderUnidade(arr){
     const encOutros=alvo?rr.filter(x=>x.r.enc && !uniEq(x.r.para,alvo)).length:0;
     const vencCom=alvo?rr.filter(x=>uniEq(x.r.u,alvo) && !x.r.enc && x.o.late).length:0;
     const vencFora=alvo?rr.filter(x=>!uniEq(x.r.u,alvo) && !x.r.enc && x.o.late).length:0;
+    const com=rr.filter(x=>uniEq(x.r.u,alvo)&&!x.r.enc).map(x=>x.o), outros=rr.filter(x=>!uniEq(x.r.u,alvo)&&!x.r.enc).map(x=>x.o), saiu=rr.filter(x=>x.r.enc&&!uniEq(x.r.para,alvo)).map(x=>x.o), vai=rr.filter(x=>x.r.enc&&uniEq(x.r.para,alvo)&&!uniEq(x.r.u,alvo)).map(x=>x.o);
     $('uniRespResumo').innerHTML = alvo
-      ? '<div class="rr prop"><span>Com a unidade (sem baixa)</span><b>'+nf(comUni)+'</b><i>'+pct(comUni,totResp)+' · '+nf(vencCom)+' vencidos</i></div>'+
-        '<div class="rr fora"><span>Ja em outra unidade</span><b>'+nf(fora)+'</b><i>'+pct(fora,totResp)+' · '+nf(vencFora)+' vencidos</i></div>'+
-        '<div class="rr fora"><span>Ja saiu para outra unidade</span><b>'+nf(encOutros)+'</b><i>'+pct(encOutros,totResp)+' · nao somam a unidade</i></div>'+
-        '<div class="rr trans"><span>Em transito para a unidade</span><b>'+nf(transito)+'</b><i>'+pct(transito,totResp)+' · ainda sem leitura</i></div>'
-      : '<div class="rr prop"><span>Sem baixa no recorte</span><b>'+nf(semB.length)+'</b><i>escolha a unidade em foco para separar</i></div>';
+      ? '<div class="rr prop"'+drill('renderUnidade',com,'Com a unidade · sem baixa')+'><span>Com a unidade (sem baixa)</span><b>'+nf(comUni)+'</b><i>'+pct(comUni,totResp)+' · <span'+drill('renderUnidade',()=>com.filter(o=>o.late),'Vencidos com a unidade')+'>'+nf(vencCom)+' vencidos</span></i></div>'+
+        '<div class="rr fora"'+drill('renderUnidade',outros,'Já em outra unidade')+'><span>Ja em outra unidade</span><b>'+nf(fora)+'</b><i>'+pct(fora,totResp)+' · <span'+drill('renderUnidade',()=>outros.filter(o=>o.late),'Vencidos em outras unidades')+'>'+nf(vencFora)+' vencidos</span></i></div>'+
+        '<div class="rr fora"'+drill('renderUnidade',saiu,'Encaminhados a outras unidades')+'><span>Ja saiu para outra unidade</span><b>'+nf(encOutros)+'</b><i>'+pct(encOutros,totResp)+' · nao somam a unidade</i></div>'+
+        '<div class="rr trans"'+drill('renderUnidade',vai,'Em trânsito para unidade')+'><span>Em transito para a unidade</span><b>'+nf(transito)+'</b><i>'+pct(transito,totResp)+' · ainda sem leitura</i></div>'
+      : '<div class="rr prop"'+drill('renderUnidade',semB,'Sem baixa no recorte')+'><span>Sem baixa no recorte</span><b>'+nf(semB.length)+'</b><i>escolha a unidade em foco para separar</i></div>';
   }
   if($('uniRespRank')){
     const maxR=listaResp.length?listaResp[0][1].n:1;
     $('uniRespRank').innerHTML = listaResp.length? listaResp.slice(0,8).map(([k,g])=>{
       const on=FOCO && uniEq(k,FOCO);
-      return '<div class="barra click'+(on?' on':'')+'" data-resp="'+esc(k)+'" title="Clique para ver os objetos sem baixa parados nesta unidade">'+
+      return '<div class="barra click'+(on?' on':'')+'"'+drill('renderUnidade',()=>semB.filter(o=>{const r=respDe(o);return !r.enc&&(r.u||'SEM UNIDADE')===k;}),'Sem baixa · '+k)+' data-resp="'+esc(k)+'" title="Clique para ver os objetos sem baixa parados nesta unidade">'+
         '<div class="nome">'+esc(k)+'</div>'+
         '<div class="trilho"><div class="fill" style="width:'+Math.max(3,g.n/maxR*100).toFixed(1)+'%;background:linear-gradient(90deg,#f0b8ae,#c0392b)"></div></div>'+
-        '<div class="qtd"><b>'+nf(g.n)+'</b> <span class="mini">('+pc(g.n,totResp)+' · '+nf(g.venc)+' venc.)</span></div></div>';
+        '<div class="qtd"><b>'+nf(g.n)+'</b> <span class="mini">('+pc(g.n,totResp)+' · <span'+drill('renderUnidade',()=>semB.filter(o=>{const r=respDe(o);return o.late&&!r.enc&&(r.u||'SEM UNIDADE')===k;}),'Vencidos sem baixa · '+k)+'>'+nf(g.venc)+' venc.</span>)</span></div></div>';
     }).join('') : '<div class="mini">Nenhum objeto sem baixa neste recorte.</div>';
   }
 
   /* ranking */
   const u=porUnidadePerda(VIEW), totL=VIEW.filter(o=>o.late).length||1, max=u.length?u[0].n:1;
-  $('tagUniHist').textContent=nf(VIEW.filter(o=>o.late).length)+' perdas';
+  $('tagUniHist').textContent=nf(VIEW.filter(o=>o.late).length)+' perdas';drillElement($('tagUniHist'),'renderUnidade',arr.filter(o=>o.late),'Perdas históricas do recorte');
   $('uniRank').innerHTML = u.length? u.slice(0,12).map(d=>{
     const on=FOCO && uniEq(d.nome,FOCO);
-    return '<div class="barra click'+(on?' on':'')+'" data-unihist="'+esc(d.nome)+'" title="Clique para ver os objetos desta unidade">'+
+    return '<div class="barra click'+(on?' on':'')+'"'+drill('renderUnidade',()=>arr.filter(o=>o.late&&o.respConfirmada&&o.phu===d.nome),'Perdas históricas · '+d.nome)+' data-unihist="'+esc(d.nome)+'" title="Clique para ver os objetos desta unidade">'+
       '<div class="nome">'+esc(d.nome)+'</div>'+
       '<div class="trilho"><div class="fill" style="width:'+Math.max(3,d.n/max*100).toFixed(1)+'%;background:linear-gradient(90deg,#8fb8d8,#0b5aa5)"></div></div>'+
       '<div class="qtd"><b>'+nf(d.n)+'</b> <span class="mini">('+pc(d.n,totL)+')</span></div></div>';
@@ -5340,7 +5500,7 @@ function initUnidade(){
   $('btnExpTabela').addEventListener('click',()=>{
     if(!COHORT.length){ alert('Nenhum objeto na expedição desta unidade no período.'); return; }
     // Filtro so da tabela: os cartoes e quadros continuam com o total do recorte.
-    TABONLY={tipo:'exp'}; F.expOnly=false; setModo('obj'); renderTabela(); irPara('secTab');
+    abrirCardObjetos(COHORT.map(x=>x.o),'Expedições do recorte da unidade');
   });
   $('btnExpXlsx').addEventListener('click',()=>baixarPlanilhaExpedicao());
   const buscaCod=$('buscaObjetoUnidade');
@@ -5359,9 +5519,7 @@ function initUnidade(){
     setModo('obj'); renderTabela(); irPara('secTab');
   });
   $('tabExp').addEventListener('click',e=>{
-    const tr=e.target.closest('tr[data-objexp]'); if(!tr) return;
-    OBJF=tr.getAttribute('data-objexp'); F.expOnly=false;
-    aplicarInterno(); setModo('evt'); render(); irPara('secTab');
+    const tr=e.target.closest('tr[data-objexp]');if(!tr)return;const x=LINHAS_EXP_UNIDADE.find(z=>z.codigo===tr.dataset.objexp);if(x){abrirCardObjetos([x.o],'Expedição · '+x.o.obj);verHistoricoLocal(x.o.obj);}
   });
   $('btnRelUni').addEventListener('click',()=>{ atualizarRelatorioUnidade(true); });
   const bc=$('btnCopiarUni'); if(bc) bc.addEventListener('click',copiarRelatorioUnidade);
@@ -5588,7 +5746,7 @@ function clicarCard(id){
   };
   if(m[id]) m[id]();
 }
-function setModo(m){ MODO=m; pagina=1; if(m==='evt') montarEventosVisiveis(); document.querySelectorAll('#modo button').forEach(b=>b.classList.toggle('on',b.dataset.modo===m)); renderTabela(); }
+function setModo(m){ MODO=m; if(m==='obj')DET_OBJ=''; pagina=1; if(m==='evt') montarEventosVisiveis(); document.querySelectorAll('#modo button').forEach(b=>b.classList.toggle('on',b.dataset.modo===m)); renderTabela(); }
 
 /* ============================================================
    EXPORTACAO
@@ -5717,6 +5875,16 @@ async function gerarXlsx(abas){
     {nome:'xl/styles.xml',dados:enc.encode(st)}];
   abas.forEach((a,i)=>arqs.push({nome:'xl/worksheets/sheet'+(i+1)+'.xml',dados:enc.encode(xmlAba(a))}));
   return zipar(arqs);
+}
+async function exportarDetalhamento(){
+  const base=TABONLY?.tipo==='card'?TABONLY.lista:(VIEW_TABELA||VIEW);
+  const lista=DET_OBJ?base.filter(o=>o.obj===DET_OBJ):base;
+  if(!lista.length){alert('Nenhum objeto neste detalhamento.');return;}
+  const ctx=TABONLY?.tipo==='card'?TABONLY.titulo:'Recorte do painel';
+  const abas=[{nome:'Seleção',colunas:['Indicador','Valor'],linhas:[['Origem da seleção',ctx],['Objetos únicos exportados',lista.length],['Objetos únicos da seleção',base.length],['Objeto em histórico',DET_OBJ||'Todos'],['Quantidade do indicador',TABONLY?.qtd??base.length],['Unidade do indicador',TABONLY?.unidade||'objetos'],['Período',periodoRelatorio(VIEW)],['Filtros gerais',filtroAtivo()||'nenhum'],['Referência',dh(REF)]]},
+    {nome:'Objetos',colunas:['Objeto','Serviço','Postagem','Prazo máximo','Situação','Última unidade','Etapa no vencimento','Fora do prazo','Baixa final','Atraso (dias)','Eventos'],linhas:lista.map(o=>[o.obj,o.cat,dh(o.post),dh(o.dmeE),o.sit,o.uni,o.opStage||'',o.late?'Sim':'Não',o.fim?dh(o.fimT):'Sem baixa',o.late?n2(o.atraso):'',o.n])},
+    {nome:'Histórico de eventos',colunas:['Objeto','Data e hora','Código','Descrição','Unidade','Cidade','UF','Situação','Destino'],linhas:lista.flatMap(o=>o.evs.map(e=>[o.obj,dh(e.t),e.cod,e.des,e.uni,e.cid,e.uf,e.sit,e.dst]))}];
+  try{baixar(await gerarXlsx(abas),'Detalhamento_Prazo_SEPA_'+dataArquivo()+'.xlsx');}catch(e){console.error(e);alert('Não foi possível exportar este detalhamento.');}
 }
 async function exportarExcel(){
   if(!VIEW.length){ alert('Nao ha objetos na selecao atual para exportar.'); return; }
@@ -6464,9 +6632,11 @@ async function init(){
   $('grafTransferencias').addEventListener('click',e=>{const r=e.target.closest('[data-transf-from]');if(!r)return;TABONLY={tipo:'transf',from:r.dataset.transfFrom,to:r.dataset.transfTo};setModo('obj');renderTabela();irPara('secTab');});
   $('grafSankey').addEventListener('click',e=>{const r=e.target.closest('[data-sankey-from]');if(!r)return;TABONLY={tipo:r.dataset.sankeyKind==='postagem'?'sankeyPost':'sankey',from:r.dataset.sankeyFrom,to:r.dataset.sankeyTo};setModo('obj');renderTabela();irPara('secTab');});
   $('btnXlsxCTCE').addEventListener('click',exportarCTCE);
-  $('btnLimparDetalhe').addEventListener('click',()=>{TABONLY=null;setModo('obj');});
+  $('btnLimparDetalhe').addEventListener('click',limparDetalhamento);
+  $('btnVoltarLista').addEventListener('click',()=>setModo('obj'));
+  initDrill();
   $('tabPerdasCTCE').addEventListener('click',e=>{const r=e.target.closest('tr[data-ctce]'); if(!r||!CTCE_DADOS) return; const g=CTCE_DADOS.rows.find(x=>x.centro===r.dataset.ctce); if(!g) return; const sub=e.target.closest('[data-sub]'); const lista=sub?[...g.reexpObjs.values()]:[...g.objs.values()]; if(!lista.length) return; abrirCardObjetos(lista,(sub?'Reexpedição sem avanço · ':'Venceram no tratamento · ')+g.centro);});
-  $('tabReexpCTCE').addEventListener('click',e=>{const r=e.target.closest('tr[data-ctce-obj]'); if(!r) return; OBJF=r.dataset.ctceObj; MODO='evt'; aplicar().then(()=>{setModo('evt');irPara('secTab');});});
+  $('tabReexpCTCE').addEventListener('click',e=>{const r=e.target.closest('tr[data-ctce-obj]'); if(!r) return; const o=VIEW.find(x=>x.obj===r.dataset.ctceObj);if(o){abrirCardObjetos([o],'Ocorrência CTCE · '+o.obj);verHistoricoLocal(o.obj);}});
   $('grafPermanencia').addEventListener('click',e=>{const r=e.target.closest('[data-permuni]');if(!r)return;TABONLY={tipo:'permuni',uni:r.dataset.permuni};setModo('obj');renderTabela();irPara('secTab');});
 
   // funil clicavel
@@ -6506,7 +6676,7 @@ async function init(){
   $('modo').addEventListener('click',e=>{ const b=e.target.closest('button[data-modo]'); if(!b) return; setModo(b.dataset.modo); });
   $('tbodyObj').addEventListener('click',e=>{
     const tr=e.target.closest('tr[data-obj]'); if(!tr) return;
-    OBJF=tr.dataset.obj; MODO='evt'; aplicar().then(()=>{setModo('evt');irPara('secTab');});
+    verHistoricoLocal(tr.dataset.obj);
   });
   $('objChipX').addEventListener('click',()=>{ limparFiltros(); setModo('obj'); });
   $('topPend').addEventListener('click',e=>{ const b=e.target.closest('.t12'); if(!b) return;
@@ -6541,7 +6711,7 @@ async function init(){
   drop.addEventListener('dragleave',()=>drop.classList.remove('hover'));
   drop.addEventListener('drop',e=>{ e.preventDefault(); drop.classList.remove('hover'); if(e.dataTransfer.files&&e.dataTransfer.files.length){ PASTA=null; $('atuPastaNome').textContent=e.dataTransfer.files.length+' arquivo(s) arrastado(s)'; processarArquivos(Array.from(e.dataTransfer.files),'arquivo'); } });
   $('btnExportar').addEventListener('click',exportarExcel);
-  $('btnExportarCompleto').addEventListener('click',exportarExcel);
+  $('btnExportarCompleto').addEventListener('click',exportarDetalhamento);
   if($('prazoChips')) $('prazoChips').addEventListener('click',e=>{
     const b=e.target.closest('.pchip'); if(!b) return;
     const v=b.dataset.prazo;
