@@ -4,7 +4,7 @@
 <head>
 <meta charset="utf-8"/>
 <meta content="width=device-width, initial-scale=1" name="viewport"/>
-<title>Painel de Prazo V13 — onde o objeto perde o prazo | SE/PARÁ</title>
+<title>Painel de Prazo V13.1 — onde o objeto perde o prazo | SE/PARÁ</title>
 <style>
 
 
@@ -1095,7 +1095,7 @@ tbody tr.clic{cursor:pointer}
 .perda-row{position:relative;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:5px 8px;border-radius:7px;font-size:12.2px;color:#2f4a63;cursor:pointer;line-height:1.25}
 .perda-row::before{content:'';position:absolute;left:0;top:0;bottom:0;width:var(--w,0%);background:linear-gradient(90deg,#cfe3f6,#eaf4fd);border-radius:7px}
 .perda-row>*{position:relative}
-.perda-row:hover{outline:1px solid #bcd9f0}
+.perda-row:hover{background-color:#f0f7fd}
 .perda-row .n{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .perda-row .q{font-weight:800;color:var(--navy);font-variant-numeric:tabular-nums}
 .perda-row .p{width:48px;text-align:right;color:#6b7d94;font-size:11.5px;font-variant-numeric:tabular-nums}
@@ -1463,7 +1463,7 @@ body.recorte-on #secIntel{scroll-margin-top:172px}
 .tab-ctce tr.ctce-click:hover td{background:#f0f7fd}
 .tab-ctce td[data-sub]:hover{text-decoration:underline}
 .ctce-kpis .perda-card[role="button"]{cursor:pointer;transition:background .15s,border-color .15s}
-.ctce-kpis .perda-card[role="button"]:hover,.ctce-kpis .perda-card[role="button"]:focus-visible{background:#f0f7fd;border-color:#0b5aa5;outline:2px solid #0b5aa5;outline-offset:2px}
+.ctce-kpis .perda-card[role="button"]:hover{background-color:#f0f7fd}.ctce-kpis .perda-card[role="button"]:focus-visible{background:#f0f7fd;outline:2px solid #0b5aa5;outline-offset:2px}
 .ctce-export{display:flex;flex-wrap:wrap;align-items:center;gap:9px;margin:10px 0}
 .ctce-export .mini{flex:1;min-width:200px}
 @media print{.ctce-export{display:none}}
@@ -1473,12 +1473,20 @@ body.recorte-on #secIntel{scroll-margin-top:172px}
 .versao-painel{display:inline-block;vertical-align:middle;font-size:10px;line-height:1.2;padding:3px 6px;border:1px solid #ffe16b;color:#ffe16b;border-radius:5px;letter-spacing:.35px;margin-left:4px}
 [data-drill]{cursor:pointer;touch-action:manipulation}
 .drill-number{cursor:pointer;color:inherit;text-decoration:underline dotted;text-decoration-thickness:1px;text-underline-offset:3px}
-.drill-number:hover{color:#075287;text-decoration:underline}
+.drill-number:hover{color:#0878b8}
 .rr[data-drill] b,.sintese-kpi[data-drill] b,.qualidade-kpi[data-drill] b,.int-kpi[data-drill] b,.dq[data-drill] b,.vb-num[data-drill],.int-bar[data-drill] .vl,.sintese-rank-row[data-drill] .sintese-rank-val,.sintese-etapa-row[data-drill] .sintese-etapa-value,.sintese-atraso-linha[data-drill] .sintese-atraso-val,.vb-lin[data-drill] .qt,td[data-drill],#tabTempo tr[data-drill] td.tbnum{text-decoration:underline dotted;text-decoration-thickness:1px;text-underline-offset:3px}
 [data-drill]:focus-visible{outline:2px solid #0b5aa5!important;outline-offset:2px}.evo .b.sp{background:#9aabb9}.evo .bw:has(.b.sp) .n{color:#718292}
-[data-drill]:hover{outline:1px solid #77acd1;outline-offset:-1px}
+/* V13.1 — feedback de cor, sem contorno no hover do mouse. */
+[data-drill]:hover:not(:focus-visible){outline:none!important}
+:is(span,b,strong,small,a,button,td,th,h4)[data-drill]:hover{color:#0878b8}
+:is(div,tr,section,article,li)[data-drill]:hover{background-color:#eff7fc}
+.card.clicavel[data-drill]:hover{transform:none;box-shadow:var(--shadow);background-color:#eff7fc}
+.topbar [data-drill]:hover{color:#ffe16b}
+.rail [data-drill]:hover{color:#ffdf6b}
+.uni-flow-bar span[data-drill]:hover{filter:brightness(1.14)}
+.evo .bw[data-drill]:hover{background-color:transparent;filter:brightness(1.12)}
 [data-drill]:focus-visible{outline:2px solid #0b5aa5!important;outline-offset:2px}
-td[data-drill]:hover,th[data-drill]:hover{background:#eaf4fc;text-decoration:underline}
+td[data-drill]:hover,th[data-drill]:hover{background-color:#eaf4fc}
 svg [data-drill]:hover{outline:none;filter:brightness(1.12);opacity:.95}
 svg [data-drill]:focus-visible{outline:none;stroke:#e4a00a;stroke-width:3px}
 .drill-hint{margin:8px 0 12px;padding:9px 12px;background:#edf6fc;border:1px solid #d5e9f6;border-radius:9px;color:#174a72;font-size:12px}
@@ -1486,7 +1494,7 @@ svg [data-drill]:focus-visible{outline:none;stroke:#e4a00a;stroke-width:3px}
 .drill-table-num{padding:0 3px;display:inline-block;border-radius:4px}
 [data-drill] .drill-table-num{cursor:pointer}
 .tl-pick{fill:transparent;stroke:transparent;stroke-width:1;pointer-events:all}
-.tl-pick:hover,.tl-pick:focus-visible{fill:#0b5aa510;stroke:#0b5aa5}
+.tl-pick:hover{fill:#0b5aa510;stroke:transparent}.tl-pick:focus-visible{fill:#0b5aa510;stroke:#0b5aa5}
 </style>
 </head>
 <body>
@@ -1495,7 +1503,7 @@ svg [data-drill]:focus-visible{outline:none;stroke:#e4a00a;stroke-width:3px}
 <button aria-label="Abrir filtros e menu" class="rail-toggle" id="railToggle">☰</button>
 <div class="tb-mark wm"><img alt="Correios" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0NDUuMyA5MS4yIiByb2xlPSJpbWciIGFyaWEtbGFiZWw9IlPDrW1ib2xvIGUgYXNzaW5hdHVyYSB2aXN1YWwgZG9zIENvcnJlaW9zIGVtIGJyYW5jbyI+CjxwYXRoIGZpbGw9IiNmZmZmZmYiIGQ9Ik0zMS43LDkxLjJoLTRjLTMuMiwwLTYuMS0xLjUtOC0zLjlMMC43LDYyLjlDMC4zLDYyLjMsMCw2MS42LDAsNjAuOGMwLTAuOCwwLjMtMS41LDAuNy0yLjFsMTkuMS0yNC40ICBjMS45LTIuNCw0LjctMy45LDgtMy45SDcwbC0yNCwzMC4xTDI4LjUsODIuNkwzMS43LDkxLjJ6Ii8+CjxwYXRoIGZpbGw9IiNmZmZmZmYiIGQ9Ik00Ni4zLDYwLjhsLTAuMi0wLjNMMjguNSw4Mi42Yy0wLjcsMC45LTEuMywyLjEtMS4zLDQuMWMwLDIsMS45LDQuNSw1LjcsNC41SDcwTDQ2LjMsNjAuOHoiLz4KPHBhdGggZmlsbD0iI2ZmZmZmZiIgZD0iTTk2LjMsOC42TDkzLjEsMGg0YzMuMiwwLDYuMSwxLjUsOCwzLjlsMTkuMSwyNC40YzAuNCwwLjYsMC43LDEuMywwLjcsMi4xYzAsMC44LTAuMywxLjUtMC43LDIuMUwxMDUsNTYuOSAgYy0xLjksMi40LTQuNywzLjktOCwzLjlINTQuOGwyNC0zMC4xTDk2LjMsOC42eiIvPgo8cGF0aCBmaWxsPSIjZmZmZmZmIiBkPSJNNzguNiwzMC40bDAuMiwwLjNMOTYuMyw4LjZjMC43LTAuOSwxLjMtMi4xLDEuMy00LjFjMC0yLTEuOS00LjUtNS43LTQuNUg1NC44TDc4LjYsMzAuNHoiLz4KPHBhdGggZmlsbD0iI2ZmZmZmZiIgZD0iTTk3LjMsOC4yYzAuNy0wLjksMS4xLTEuOSwxLjEtMy4xYzAtMi44LTIuMy01LjEtNS4xLTUuMUg5MkM5NC44LDAsOTcsMi4zLDk3LDUuMWMwLDEuMi0wLjQsMi4zLTEuMSwzLjEgIEw3OC42LDMwLjRMNTQuOSw2MC43TDk3LjMsOC4yeiIvPgo8cGF0aCBmaWxsPSIjZmZmZmZmIiBkPSJNMjcuNiw4M2MtMC43LDAuOS0xLjEsMS45LTEuMSwzLjFjMCwyLjgsMi4zLDUuMSw1LjEsNS4xaDEuM2MtMi44LDAtNS4xLTIuMy01LjEtNS4xYzAtMS4yLDAuNC0yLjMsMS4xLTMuMSAgbDE3LjQtMjIuMkw3MCwzMC41TDI3LjYsODN6Ii8+CjxwYXRoIGZpbGw9IiNmZmZmZmYiIGQ9Ik0yODMuMiw0Mi44Yy0yLjQsMC00LjMsMC4zLTYuMywwLjljLTMuMiwxLTUuNiwyLjctNy40LDUuMWMtMy4xLDQtMyw4LjgtMyw4Ljh2MzMuNGg4LjljMC42LDAsMS0wLjUsMS0xVjU4LjMgIGMwLTAuNiwwLjEtMi44LDEuMy0zLjljMS0wLjksMi4zLTEuMywzLjYtMS41YzEuNC0wLjIsMi44LTAuMSwzLjUsMGMwLDAsMC4xLDAsMC4yLDBjMC43LDAsMS4yLTAuNCwxLjUtMC45bDQuNi03LjkgIEMyODguNyw0My4yLDI4Ni4xLDQyLjcsMjgzLjIsNDIuOCIvPgo8cGF0aCBmaWxsPSIjZmZmZmZmIiBkPSJNMjU3LDQyLjhjLTIuNCwwLTQuNCwwLjMtNi4zLDAuOWMtMy4yLDEtNS42LDIuNy03LjQsNS4xYy0zLjEsNC0zLDguOC0zLDguOHYzMy40aDguOWMwLjYsMCwxLTAuNSwxLTFWNTguMyAgYzAtMC42LDAuMS0yLjgsMS4zLTMuOWMxLTAuOSwyLjMtMS4zLDMuNi0xLjVjMS40LTAuMiwyLjgtMC4xLDMuNSwwYzAsMCwwLjEsMCwwLjIsMGMwLjYsMCwxLjItMC40LDEuNS0wLjlMMjY1LDQ0ICBDMjYyLjQsNDMuMiwyNTkuOSw0Mi43LDI1Nyw0Mi44Ii8+CjxwYXRoIGZpbGw9IiNmZmZmZmYiIGQ9Ik0xNzkuMiw3OC43Yy0wLjMtMC40LTAuOS0wLjctMS41LTAuN2MtMC4zLDAtMC43LDAuMS0wLjksMC4zbDAsMGMtMywxLjgtNi42LDIuOS0xMC40LDIuOSAgYy0xMS4yLDAtMjAuMy05LjEtMjAuMy0yMC40YzAtMTEuMiw5LjEtMjAuMywyMC4zLTIwLjNjMy44LDAsNy40LDEsMTAuNCwyLjljMC4zLDAuMiwwLjYsMC4zLDEsMC4zYzAuNiwwLDEuMS0wLjMsMS41LTAuN2w1LjEtNi42ICBjLTUtMy43LTExLjItNS45LTE4LTUuOWMtMTYuOCwwLTMwLjQsMTMuNi0zMC40LDMwLjRjMCwxNi44LDEzLjYsMzAuNCwzMC40LDMwLjRjNi43LDAsMTIuOS0yLjIsMTgtNS45TDE3OS4yLDc4Ljd6Ii8+CjxwYXRoIGZpbGw9IiNmZmZmZmYiIGQ9Ik0zMTQuMyw1MS43TDMxNC4zLDUxLjdjNi42LDAsMTIuMiw0LjMsMTQuMiwxMC4yaC0yOC4zQzMwMi4yLDU2LDMwNy44LDUxLjcsMzE0LjMsNTEuNyBNMzE0LjMsNDIuMSAgYy0xMy41LDAtMjQuNSwxMS0yNC41LDI0LjVjMCwxMy40LDExLDI0LjQsMjQuNSwyNC41YzAuMiwwLDAuNywwLDAuNywwYzUuMywwLDkuNi0wLjcsMTUuMy00LjRsMC45LTAuNmMwLDAtNS02LjUtNS4xLTYuNiAgYy0wLjMtMC40LTAuOS0wLjctMS40LTAuN2MtMC4zLDAtMC42LDAuMS0wLjksMC4yYy0xLjMsMC43LTUuMiwyLjQtOS41LDIuNGMtNi41LDAtMTItNC4xLTE0LjEtOS45aDMzLjZsMy45LDBjMC42LDAsMS0wLjUsMS0xICBsMC4xLTIuOGMwLTAuNCwwLTAuNywwLTEuMUMzMzguOSw1My4xLDMyNy45LDQyLjEsMzE0LjMsNDIuMXoiLz4KPHBhdGggZmlsbD0iI2ZmZmZmZiIgZD0iTTM0NS42LDkxLjJjLTAuNiwwLTEtMC40LTEtMVY0NC43YzAtMC41LDAuNC0xLDEtMWg3LjljMC42LDAsMSwwLjUsMSwxdjQ1LjVjMCwwLjYtMC41LDEtMSwxSDM0NS42eiIvPgo8cGF0aCBmaWxsPSIjZmZmZmZmIiBkPSJNMjEwLjcsNTEuNUwyMTAuNyw1MS41Yy04LjIsMC0xNC44LDYuNi0xNC44LDE0LjhzNi42LDE0LjgsMTQuOCwxNC44YzguMiwwLDE0LjgtNi42LDE0LjgtMTQuOCAgUzIxOC45LDUxLjUsMjEwLjcsNTEuNSBNMjEwLjcsOTEuMmMtMTMuNywwLTI0LjgtMTEuMS0yNC44LTI0LjhjMC0xMy43LDExLjEtMjQuOCwyNC44LTI0LjhjMTMuNywwLDI0LjgsMTEuMSwyNC44LDI0LjggIEMyMzUuNSw4MCwyMjQuNCw5MS4yLDIxMC43LDkxLjJ6Ii8+CjxwYXRoIGZpbGw9IiNmZmZmZmYiIGQ9Ik0zODQuMSw1MS45TDM4NC4xLDUxLjljLTguMSwwLTE0LjcsNi42LTE0LjcsMTQuN2MwLDguMSw2LjYsMTQuNiwxNC43LDE0LjZjOC4xLDAsMTQuNy02LjYsMTQuNy0xNC42ICBDMzk4LjgsNTguNSwzOTIuMiw1MS45LDM4NC4xLDUxLjkgTTM4NC4xLDkxLjFjLTEzLjYsMC0yNC42LTExLTI0LjYtMjQuNmMwLTEzLjYsMTEtMjQuNiwyNC42LTI0LjZjMTMuNiwwLDI0LjYsMTEsMjQuNiwyNC42ICBDNDA4LjcsODAuMSwzOTcuNyw5MS4xLDM4NC4xLDkxLjF6Ii8+CjxwYXRoIGZpbGw9IiNmZmZmZmYiIGQ9Ik00MzYuNiw2Mi44Yy0xLjctMC44LTMuOS0xLjMtNi4zLTEuOWMtMy41LTAuOS02LjgtMS4xLTgtM2MtMS4xLTEuOC0wLjUtMy44LDEtNC45YzMuNS0yLjQsOC4yLTEuNCwxMC44LTAuMiAgYzAuNSwwLjIsMi40LDEuMywyLjQsMS4zYzAuMywwLjIsMC42LDAuMywwLjksMC4zYzAuNiwwLDEuMS0wLjMsMS41LTAuOGMwLDAsNS02LjQsNS02LjRsLTAuOC0wLjdjLTAuNS0wLjQtMS4yLTAuOC0xLjktMS4yICBjLTEuNS0wLjgtNi0zLjQtMTIuNS0zLjRjLTAuMiwwLTAuNCwwLTAuNiwwYy0xNC4zLDAuMy0xNi4zLDEwLjQtMTYuMywxNGMwLDUuNCwyLjgsOS4zLDcsMTEuN2MzLjQsMS45LDkuNywzLDEyLjksNCAgYzEuNywwLjUsMi45LDEuNywzLjQsMi44YzAuMiwwLjUsMC4zLDEsMC4zLDEuNmMwLjEsMS45LTAuOSw0LTMuNyw0LjljLTMuMSwwLjktNy45LDAuNS0xMi4zLTIuOWMtMC4xLTAuMS0wLjYtMC41LTAuOC0wLjYgIGMtMC4yLTAuMS0wLjQtMC4xLTAuNy0wLjFjLTAuNiwwLTEuMSwwLjMtMS41LDAuOGMtMC4xLDAuMS00LjksNi4zLTQuOSw2LjNzMS43LDEuNCwyLjMsMS44YzIuOCwyLjEsNy44LDQuOSwxNC4zLDQuOWgwLjIgIGMxMy44LDAsMTctOS44LDE3LTE1LjJDNDQ1LjMsNzAuNSw0NDIsNjUuMiw0MzYuNiw2Mi44Ii8+Cjwvc3ZnPgo="/></div>
 <div class="tb-text">
-<div class="tb-title" id="tituloPainel">Painel de Prazo — onde o objeto perde o prazo <span class="versao-painel" title="Versão 13 · Detalhamento integral">V13</span></div>
+<div class="tb-title" id="tituloPainel">Painel de Prazo — onde o objeto perde o prazo <span class="versao-painel" title="Versão 13.1 · Detalhamento integral">V13.1</span></div>
 <div class="tb-sub" id="subTitulo">CTCE BELÉM · Superintendência Estadual do Pará</div>
 </div>
 </div>
@@ -5831,7 +5839,7 @@ function salvarPainelAtualizado(){
     'window.__PUBLICACAO__='+jsonSeguro(publicacao)+';',
     'window.__SOMENTE_CONSULTA__=true;'
   ].join('\n');
-  baixar(new Blob(['<!DOCTYPE html>\n',copia.outerHTML],{type:'text/html;charset=utf-8'}),'Painel_de_Prazo_V13_Resultado_Atual.html');
+  baixar(new Blob(['<!DOCTYPE html>\n',copia.outerHTML],{type:'text/html;charset=utf-8'}),'Painel_de_Prazo_V13_1_Resultado_Atual.html');
 }
 function xmlEsc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
 const CRC_TAB=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=(c&1)?(0xEDB88320^(c>>>1)):(c>>>1);t[n]=c>>>0;}return t;})();
