@@ -2087,6 +2087,15 @@ svg [data-drill]:focus-visible{outline:none;stroke:#e4a00a;stroke-width:3px}
 </section>
 </main>
 </div>
+<style>
+#atuMsg,#atuResumo{color:#4a5f78;line-height:1.45;overflow-wrap:anywhere}
+#atuMsg[data-estado="sucesso"],#atuResumo[data-estado="sucesso"]{color:#167447}
+#atuMsg[data-estado="erro"],#atuResumo[data-estado="erro"]{color:#b42318;font-weight:600}
+#atuToast{position:fixed;right:20px;bottom:20px;z-index:49;width:min(500px,calc(100vw - 40px));max-height:calc(100vh - 40px);overflow:auto;padding:14px 16px;background:#fff;border:1px solid #bbdfc8;border-left:5px solid #167447;border-radius:12px;box-shadow:0 10px 30px rgba(8,20,35,.20);color:#167447;font-size:13px;line-height:1.45}
+#atuToast[hidden]{display:none!important}
+.atu-toast-cab{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:6px}
+#atuToastFechar{border:0;background:transparent;color:#167447;font-size:22px;line-height:1;cursor:pointer;padding:2px 6px}
+</style>
 <div class="modal" id="modalAtualizar">
 <div class="box wide" style="max-height:calc(100dvh - 28px);overflow-y:auto">
 <h3>Atualizar dados</h3>
@@ -2106,10 +2115,14 @@ svg [data-drill]:focus-visible{outline:none;stroke:#e4a00a;stroke-width:3px}
 <p class="mini" style="line-height:1.5">A pasta abre em outra aba. Entre com sua conta corporativa; o Microsoft 365 verifica as permissões. Baixe a planilha, volte aqui e use “Escolher 1 arquivo”. A atualização continua individual e não publica dados no GitHub. O endereço não concede acesso à pasta.</p>
 <p class="mini" id="atuPastaNome" style="margin:0 0 8px">Nenhuma seleção realizada.</p>
 <div class="drop" id="atuDrop">ou arraste aqui um ou mais arquivos <b>.xlsx</b><br/><span class="mini">Colunas: Objeto, Situação, Cód Evento, Descrição Evento, Data do Evento, Data Máxima Entrega, Unidade, Cidade, UF</span></div>
-<div id="atuMsg" style="margin-top:14px;font-size:12.5px;color:#4a5f78"></div>
-<div id="atuResumo" style="margin-bottom:6px"></div>
+<div id="atuMsg" role="status" aria-live="polite" style="margin-top:14px;font-size:12.5px"></div>
+<div id="atuResumo" role="status" aria-live="polite" style="margin-bottom:6px"></div>
 <div class="row"><button class="btn-out" id="btnAtuRastrear" type="button">⌕ Rastrear objetos</button><button class="btn-out" id="btnAtuCanc">Cancelar</button></div>
 </div>
+</div>
+<div id="atuToast" hidden>
+  <div class="atu-toast-cab"><strong>✓ Atualização concluída</strong><button id="atuToastFechar" type="button" aria-label="Fechar notificação">×</button></div>
+  <div id="atuToastResumo" role="status" aria-live="polite"></div>
 </div>
 <div class="modal" id="modalLimpar">
 <div class="box">
@@ -6534,9 +6547,46 @@ function consolidarIncremental(base, lote){
 }
 
 let IMPORTANDO=false, APLICANDO_RASTREIO=false;
+let ATU_FECHAR_TIMER=null, ATU_AVISO_TIMER=null;
+function estadoAtualizacao(id,texto,estado='neutro'){
+  const el=$(id); if(!el) return;
+  el.dataset.estado=estado;
+  el.textContent=texto;
+}
+function cancelarFechamentoAtualizacao(){
+  if(ATU_FECHAR_TIMER!==null){clearTimeout(ATU_FECHAR_TIMER);ATU_FECHAR_TIMER=null;}
+}
+function ocultarAvisoAtualizacao(){
+  if(ATU_AVISO_TIMER!==null){clearTimeout(ATU_AVISO_TIMER);ATU_AVISO_TIMER=null;}
+  if($('atuToast')) $('atuToast').hidden=true;
+}
+function fecharModalAtualizar(){
+  cancelarFechamentoAtualizacao();
+  if($('modalAtualizar')) $('modalAtualizar').classList.remove('on');
+}
+function exibirAvisoAtualizacao(resumo){
+  ocultarAvisoAtualizacao();
+  const aviso=$('atuToast'); if(!aviso) return;
+  aviso.hidden=false;
+  $('atuToastResumo').textContent=resumo;
+  ATU_AVISO_TIMER=setTimeout(ocultarAvisoAtualizacao,15000);
+}
+function agendarFechamentoAtualizacao(resumo){
+  cancelarFechamentoAtualizacao();
+  ATU_FECHAR_TIMER=setTimeout(()=>{
+    ATU_FECHAR_TIMER=null;
+    if(IMPORTANDO || !$('modalAtualizar')?.classList.contains('on')) return;
+    fecharModalAtualizar();
+    exibirAvisoAtualizacao(resumo);
+  },5000);
+}
 async function processarArquivos(files, origem){
   const msg=$('atuMsg');
   if(IMPORTANDO || APLICANDO_RASTREIO || LIMPANDO_DADOS){ if(msg) msg.textContent='Uma atualização já está em andamento. Aguarde a conclusão.'; return; }
+  cancelarFechamentoAtualizacao();
+  ocultarAvisoAtualizacao();
+  estadoAtualizacao('atuMsg','');
+  estadoAtualizacao('atuResumo','');
   const substituir=$('atuSubstituir').checked;
   IMPORTANDO=true;
   ['btnAtuUm','btnAtuVarios','btnAtuPasta','btnAtuCanc','atuAcrescentar','atuSubstituir','btnAtuRastrear'].forEach(id=>{ const el=$(id); if(el) el.disabled=true; });
@@ -6566,7 +6616,7 @@ async function processarArquivos(files, origem){
     await new Promise(resolve=>setTimeout(resolve,20));
     const antes=OBJ.length, eventosAntes=DADOS.length;
     if(substituir && eventosAntes && !confirm('Substituir a base completa? Os '+nf(antes)+' objetos atuais deixarão de compor a base, exceto os presentes nos arquivos selecionados.')) {
-      if(msg) msg.textContent='Substituição cancelada. O histórico permanece intacto.'; return;
+      estadoAtualizacao('atuMsg','Substituição cancelada. O histórico permanece intacto.'); return;
     }
     const consolidado=substituir ? unido : consolidarIncremental({linhas:DADOS,dic:DIC},unido);
     const salvo=await aplicarNovosDados(consolidado, substituir?nome:'Base consolidada · '+nome);
@@ -6583,39 +6633,58 @@ async function processarArquivos(files, origem){
     if(semPrazo) resumo+=' Atenção: '+nf(semPrazo)+' evento(s) sem data maxima de entrega, nao foram classificados como vencidos por falta de prazo.';
     if(falhas.length) resumo+=' Nao usei: '+falhas.join('; ')+'.';
     if(!salvo) resumo+=' ATENÇÃO: o navegador bloqueou ou esgotou seu armazenamento local. Os dados estão em uso nesta sessão. A última base salva foi preservada; salve uma cópia ou reimporte os lotes pendentes antes de fechar.';
-    if(msg) msg.textContent='';
-    const st=$('atuResumo'); if(st) st.textContent=resumo;
-    // Mantém o resumo visível para conferência; o usuário fecha quando quiser.
-    if(salvo) $('btnAtuCanc').textContent='Fechar';
-  }catch(err){ if(msg) msg.textContent='Nao consegui ler: '+err.message; }
+    estadoAtualizacao('atuMsg','');
+    estadoAtualizacao('atuResumo',resumo,salvo?'sucesso':'erro');
+    $('atuResumo')?.scrollIntoView?.({block:'nearest'});
+    if(salvo){
+      $('btnAtuCanc').textContent='Fechar';
+      agendarFechamentoAtualizacao(resumo);
+    }
+  }catch(err){
+    cancelarFechamentoAtualizacao();
+    estadoAtualizacao('atuResumo','');
+    estadoAtualizacao('atuMsg','Não consegui concluir a atualização: '+err.message,'erro');
+    $('atuMsg')?.scrollIntoView?.({block:'nearest'});
+  }
   finally{
     IMPORTANDO=false;
     ['btnAtuUm','btnAtuVarios','btnAtuPasta','btnAtuCanc','atuAcrescentar','atuSubstituir','btnAtuRastrear'].forEach(id=>{ const el=$(id); if(el) el.disabled=false; });
   }
 }
 window.__proc=processarArquivos;
-function abrirModalAtualizar(){ if(SOMENTE_CONSULTA) return; $('atuAcrescentar').checked=true; $('atuBaseAtual').textContent='Base atual: '+nf(OBJ.length)+' objeto(s) · '+nf(DADOS.length)+' evento(s).'; $('btnAtuCanc').textContent='Fechar'; $('modalAtualizar').classList.add('on'); $('atuMsg').textContent=''; $('atuResumo').textContent=''; }
+function abrirModalAtualizar(){
+  if(SOMENTE_CONSULTA || IMPORTANDO) return;
+  cancelarFechamentoAtualizacao(); ocultarAvisoAtualizacao();
+  $('atuAcrescentar').checked=true;
+  $('atuBaseAtual').textContent='Base atual: '+nf(OBJ.length)+' objeto(s) · '+nf(DADOS.length)+' evento(s).';
+  $('btnAtuCanc').textContent='Fechar';
+  $('modalAtualizar').classList.add('on');
+  estadoAtualizacao('atuMsg',''); estadoAtualizacao('atuResumo','');
+  const caixa=$('modalAtualizar').querySelector('.box'); if(caixa) caixa.scrollTop=0;
+}
 let PASTA=null;
 async function lerDaPasta(){
   const msg=$('atuMsg');
-  if(!PASTA){ msg.textContent='Escolha a pasta primeiro.'; return; }
+  if(!PASTA){ estadoAtualizacao('atuMsg','Escolha a pasta primeiro.','erro'); return; }
   try{
     const st=await PASTA.queryPermission({mode:'read'});
-    if(st!=='granted'){ const rq=await PASTA.requestPermission({mode:'read'}); if(rq!=='granted'){ msg.textContent='Permissao negada.'; return; } }
+    if(st!=='granted'){ const rq=await PASTA.requestPermission({mode:'read'}); if(rq!=='granted'){ estadoAtualizacao('atuMsg','Permissão negada.','erro'); return; } }
     const files=[];
     for await(const ent of PASTA.values()){ if(ent.kind==='file' && /\.xlsx$/i.test(ent.name) && !/^~\$/.test(ent.name)) files.push(await ent.getFile()); }
-    if(!files.length){ msg.textContent='Nenhuma planilha .xlsx na pasta.'; return; }
+    if(!files.length){ estadoAtualizacao('atuMsg','Nenhuma planilha .xlsx na pasta.','erro'); return; }
     if($('atuPastaNome')) $('atuPastaNome').textContent='Pasta: '+PASTA.name+' · '+files.length+(files.length===1?' planilha':' planilhas');
     await processarArquivos(files,'pasta');
-  }catch(err){ msg.textContent='Falha ao ler a pasta: '+err.message; }
+  }catch(err){ estadoAtualizacao('atuMsg','Falha ao ler a pasta: '+err.message,'erro'); }
 }
 async function escolherPasta(){
-  if(!window.showDirectoryPicker){ $('atuMsg').textContent='Este navegador nao permite escolher pasta. Use Chrome ou Edge, ou arraste o arquivo .xlsx.'; return; }
+  cancelarFechamentoAtualizacao();
+  estadoAtualizacao('atuMsg',''); estadoAtualizacao('atuResumo','');
+  if(!window.showDirectoryPicker){ estadoAtualizacao('atuMsg','Este navegador não permite escolher pasta. Use Chrome ou Edge, ou arraste o arquivo .xlsx.','erro'); return; }
   try{
     PASTA=await window.showDirectoryPicker({mode:'read'});
     $('atuPastaNome').textContent='Pasta: '+PASTA.name;
     await lerDaPasta();
-  }catch(e){}
+  }catch(e){if(e.name!=='AbortError') estadoAtualizacao('atuMsg','Não foi possível selecionar a pasta: '+e.message,'erro');}
 }
 
 /* ============================================================
@@ -6663,8 +6732,8 @@ async function limparTudo(){
   marcarBaseLimpa(true);
   PASTA=null;
   if($('atuPastaNome')) $('atuPastaNome').textContent='Nenhuma seleção realizada.';
-  if($('atuMsg')) $('atuMsg').textContent='';
-  if($('atuResumo')) $('atuResumo').textContent='';
+  cancelarFechamentoAtualizacao(); ocultarAvisoAtualizacao();
+  estadoAtualizacao('atuMsg',''); estadoAtualizacao('atuResumo','');
   renderVazio(false);
   if($('stamp')) $('stamp').textContent='Dados limpos · carregue uma nova planilha';
   await new Promise(resolve=>requestAnimationFrame(()=>resolve()));
@@ -6743,7 +6812,7 @@ async function init(){
   document.querySelectorAll('[data-cover-action="atualizar"]').forEach(b=>b.addEventListener('click',abrirModalAtualizar));
   $('railToggle').addEventListener('click',()=>{ if($('rail').classList.contains('open')) fecharRail(); else { $('rail').classList.add('open'); $('railVeil').classList.add('on'); } });
   $('railVeil').addEventListener('click',fecharRail);
-  document.addEventListener('keydown',e=>{ if(e.key==='Escape'){ fecharRail(); $('modalAtualizar').classList.remove('on'); } });
+  document.addEventListener('keydown',e=>{ if(e.key==='Escape'){ fecharRail(); fecharModalAtualizar(); } });
 
   // rolagem interna -> destaca menu
   let trav=false;
@@ -6838,9 +6907,12 @@ async function init(){
   // acoes
   $('btnAtualizar')?.addEventListener('click',abrirModalAtualizar);
   $('btnSalvarPainel')?.addEventListener('click',salvarPainelAtualizado);
-  $('btnAtuCanc').addEventListener('click',()=>$('modalAtualizar').classList.remove('on'));
+  $('btnAtuCanc').addEventListener('click',fecharModalAtualizar);
+  $('atuToastFechar')?.addEventListener('click',ocultarAvisoAtualizacao);
   $('btnAtuPasta').addEventListener('click',escolherPasta);
   function selecionarPlanilhas(multiplas){
+    if(IMPORTANDO) return;
+    cancelarFechamentoAtualizacao();
     const inp=document.createElement('input'); inp.type='file'; inp.accept='.xlsx'; inp.multiple=multiplas;
     inp.addEventListener('change',()=>{
       if(!inp.files||!inp.files.length) return;
@@ -7637,7 +7709,7 @@ function ligarBotoesPNG(){
   }
 
   function abrirRastreamento(){
-    var modal = el('modalAtualizar'); if (modal) modal.classList.remove('on');
+    fecharModalAtualizar();
     if (typeof irPara === 'function') irPara('secRastreamento');
     ligarFonte();
   }
