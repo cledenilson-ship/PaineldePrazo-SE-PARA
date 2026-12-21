@@ -1422,7 +1422,7 @@ body.recorte-on #secIntel{scroll-margin-top:172px}
 .rs-servico.rs-ok{background:#eefaf3;border-color:#bfe8d3;color:#1c6b47}
 .rs-servico.rs-erro{background:#fdf0ef;border-color:#f4c7c3;color:#8f2a22}
 .rs-trilho{height:10px;background:#e7eef6;border-radius:99px;overflow:hidden;margin:10px 0 8px}
-#rsBarra{height:100%;width:0;background:linear-gradient(90deg,var(--azul),var(--verde));transition:width .35s ease}
+#rsBarra,#rsAutoBarra{height:100%;width:0;background:linear-gradient(90deg,var(--azul),var(--verde));transition:width .35s ease}
 .rs-contagem{display:flex;justify-content:space-between;font-size:12px;color:var(--mut)}
 #rsLog{max-height:210px;overflow:auto;font:12px/1.55 Consolas,monospace;background:#0d2233;color:#d7e6f2;border-radius:11px;padding:10px;margin-top:10px}
 .rs-log-linha{padding:1px 0;border-bottom:1px dashed rgba(255,255,255,.07)}
@@ -2063,6 +2063,8 @@ svg [data-drill]:focus-visible{outline:none;stroke:#e4a00a;stroke-width:3px}
   <h3>Atualização automática</h3>
   <p>O motor consulta todos os objetos da base consolidada nos horários marcados, inclusive os já entregues. A consulta não depende dos filtros. O painel incorpora os novos eventos e as correções disponíveis.</p>
   <div class="rs-mini" id="rsListaConsolidada" aria-live="polite">Aguardando sincronização da lista de objetos.</div>
+  <div class="rs-trilho"><div id="rsAutoBarra"></div></div>
+  <div class="rs-contagem" style="margin-bottom:10px"><span id="rsAutoEtapa" aria-live="polite">Aguardando o próximo horário</span><span id="rsAutoPct">0%</span></div>
   <label class="rs-opcao"><input type="checkbox" id="rsAutoAtivo"><span><b>Incorporar sozinho ao abrir o painel</b><span>Sem clique: ao abrir, e de tempos em tempos, o painel puxa a última atualização publicada pelo motor.</span></span></label>
   <div class="rs-horarios">
     <label>1º horário<input type="time" id="rsHora1" value="05:30"></label>
@@ -7718,6 +7720,7 @@ function ligarBotoesPNG(){
     if(SOMENTE_CONSULTA) return;
     if (estado.timer) { clearInterval(estado.timer); estado.timer = null; }
     estado.linhas = []; estado.execucao = null;
+    txt('rsResumo', ''); txt('rsContagem', '');
     var area = el('rsLog'); if (area) area.innerHTML = '';
     var ba = el('rsAplicar'); if (ba) { ba.disabled = true; ba.textContent = 'Aplicar ao painel'; }
     bloquear(true);
@@ -7900,8 +7903,17 @@ function ligarBotoesPNG(){
     const r=await incorporar(estado.linhas,'manual');
     if(r.erro){if(b)b.disabled=false;return;}
     estado.linhas=[];
-    progresso(100,'Base atualizada');
-    if(b)b.textContent='Aplicado ao painel';
+    zerarRastreioManual();
+    if(b){b.textContent='Aplicado ao painel';b.disabled=true;}
+  }
+
+  /* Depois de aplicar: campo de códigos vazio, arquivo esquecido e barra zerada. */
+  function zerarRastreioManual(){
+    var campo=el('rsLista'); if(campo) campo.value='';
+    var arq=el('rsArquivo'); if(arq) arq.value='';
+    progresso(0,'Aguardando');
+    txt('rsContagem','');
+    ligarFonte();
   }
 
   /* ---------- atualização automática ---------- */
@@ -8003,9 +8015,9 @@ function ligarBotoesPNG(){
   async function verificarAuto(manual){
     if(SOMENTE_CONSULTA) return;
     enviarBasePendente();
-    if(IMPORTANDO || APLICANDO_RASTREIO || LIMPANDO_DADOS || !DADOS.length) return;
-    if (verificandoAuto) return;
-    if (!estadoAuto.ativo && !manual) { definirEstadoAuto('Atualização automática desligada neste navegador.', 'off'); return; }
+    if(IMPORTANDO || APLICANDO_RASTREIO || LIMPANDO_DADOS || !DADOS.length) return 'ocupado';
+    if (verificandoAuto) return 'ocupado';
+    if (!estadoAuto.ativo && !manual) { definirEstadoAuto('Atualização automática desligada neste navegador.', 'off'); return 'desligada'; }
     verificandoAuto = true;
     if (manual) definirEstadoAuto('Consultando o motor…');
     try {
@@ -8014,12 +8026,13 @@ function ligarBotoesPNG(){
         atualizarChipAuto(meta);
         definirEstadoAuto('O motor ainda não publicou atualização automática.', 'off');
         if (manual) log('Ainda não existe atualização publicada. Rode o ciclo uma vez (ATUALIZAR_AGORA.bat) ou aguarde o próximo horário com o motor aberto.', 'aviso');
-        return;
+        return 'sem-publicacao';
       }
       if (!manual && estadoAuto.ultimo && meta.gerado_em === estadoAuto.ultimo) {
         definirEstadoAuto('Em dia · última publicação ' + isoParaBr(meta.gerado_em), 'on');
         atualizarChipAuto(meta);
-        return;
+        cicloAplicado();
+        return 'em-dia';
       }
       var base = await chamar('/api/base');
       var r = await incorporar(base.linhas || [], 'automática');
@@ -8029,12 +8042,70 @@ function ligarBotoesPNG(){
       atualizarChipAuto(meta);
       definirEstadoAuto('Última atualização automática: ' + isoParaBr(base.gerado_em) + ' · ' + (base.eventos || 0).toLocaleString('pt-BR') + ' evento(s)' + (r.novos ? ' · +' + r.novos + ' novo(s) agora' : ' · nada novo'), 'on');
       log('Atualização automática de ' + isoParaBr(base.gerado_em) + ': ' + (r.novos || 0) + ' evento(s) novo(s) incorporado(s).', r.novos ? 'ok' : 'aviso');
+      cicloAplicado();
+      return 'aplicado';
     } catch (e) {
       atualizarChipAuto(null, e.noPainel ? 'Falha ao aplicar no painel' : 'Motor sem resposta');
       definirEstadoAuto('Sem resposta do motor agora. O painel segue com a base atual.', 'off');
       if (manual) log('Não consegui falar com o motor: ' + e.message, 'erro');
+      return 'falhou';
     } finally {
       verificandoAuto = false;
+    }
+  }
+
+  /* ---------- barra de andamento da atualização automática ---------- */
+  var cicloVisto = false, cicloAguardaAplicar = false, cicloZerar = null, cicloOcupado = false, cicloUltimaTentativa = 0;
+
+  function barraAuto(pct, etapa){
+    var b = el('rsAutoBarra');
+    if (b) b.style.width = Math.max(0, Math.min(100, pct)) + '%';
+    txt('rsAutoPct', Math.round(pct) + '%');
+    if (etapa) txt('rsAutoEtapa', etapa);
+  }
+
+  /* Chamada quando a atualização do motor já está dentro do painel: mostra 100% e zera. */
+  function cicloAplicado(){
+    if (!cicloAguardaAplicar) return;
+    cicloAguardaAplicar = false;
+    barraAuto(100, 'Aplicado ao painel');
+    clearTimeout(cicloZerar);
+    cicloZerar = setTimeout(function(){ barraAuto(0, 'Aguardando o próximo horário'); }, 4000);
+  }
+
+  async function acompanharCiclo(){
+    if (SOMENTE_CONSULTA || cicloOcupado) return;
+    cicloOcupado = true;
+    try {
+      var c = await chamar('/api/ciclo');
+      if (c && c.ativo) {
+        cicloVisto = true; cicloAguardaAplicar = false; clearTimeout(cicloZerar);
+        var rotulo = c.etapa || 'Atualizando';
+        if (c.total && c.etapa === 'Consultando') rotulo += ' · ' + nf(c.concluidos || 0) + ' de ' + nf(c.total);
+        barraAuto(c.percentual || 0, rotulo);
+        return;
+      }
+      if (cicloVisto) {
+        cicloVisto = false;
+        if (c && c.ok === false) {
+          barraAuto(0, 'Falhou: ' + (c.erro || 'veja a janela do motor'));
+          return;
+        }
+        cicloAguardaAplicar = true; cicloUltimaTentativa = 0;
+        clearTimeout(cicloZerar);
+        barraAuto(100, 'Concluída no motor');
+      }
+      if (cicloAguardaAplicar) {
+        if (estadoAuto.ativo) {
+          if (Date.now() - cicloUltimaTentativa > 30000) { cicloUltimaTentativa = Date.now(); await verificarAuto(false); }
+        } else {
+          definirEstadoAuto('Atualização concluída no motor. Clique em “Verificar agora” para aplicar ao painel.', 'on');
+        }
+      }
+    } catch (e) {
+      /* motor fechado ou sem resposta: a barra fica como está */
+    } finally {
+      cicloOcupado = false;
     }
   }
 
@@ -8047,6 +8118,8 @@ function ligarBotoesPNG(){
     var chip = el('chipAuto');
     if (chip) chip.addEventListener('click', function(){ if (typeof irPara === 'function') irPara('secRastreamento'); });
     setTimeout(function(){ verificarAuto(false); }, 3000);
+    setTimeout(acompanharCiclo, 1500);
+    setInterval(acompanharCiclo, 4000);
     setInterval(enviarBasePendente,15000);
     setInterval(function(){ verificarAuto(false); }, INTERVALO_AUTO_MS);
     /* Categorias de eventos novos são normalizadas na incorporação. */
