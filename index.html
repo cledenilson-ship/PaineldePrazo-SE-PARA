@@ -1423,6 +1423,8 @@ body.recorte-on #secIntel{scroll-margin-top:172px}
 .rs-servico.rs-erro{background:#fdf0ef;border-color:#f4c7c3;color:#8f2a22}
 .rs-trilho{height:10px;background:#e7eef6;border-radius:99px;overflow:hidden;margin:10px 0 8px}
 #rsBarra{height:100%;width:0;background:linear-gradient(90deg,var(--azul),var(--verde));transition:width .35s ease}
+#rsAutoBarra{height:100%;width:0;background:linear-gradient(90deg,var(--azul),var(--verde));transition:width .35s ease}
+.rs-trilho.rs-trilho-auto{margin:12px 0 8px}
 .rs-contagem{display:flex;justify-content:space-between;font-size:12px;color:var(--mut)}
 #rsLog{max-height:210px;overflow:auto;font:12px/1.55 Consolas,monospace;background:#0d2233;color:#d7e6f2;border-radius:11px;padding:10px;margin-top:10px}
 .rs-log-linha{padding:1px 0;border-bottom:1px dashed rgba(255,255,255,.07)}
@@ -2086,6 +2088,8 @@ svg [data-drill]:focus-visible{outline:none;stroke:#e4a00a;stroke-width:3px}
     <button class="btn-out sec" id="rsAutoVerificar" type="button">Verificar agora</button>
   </div>
   <div class="rs-chip-estado" id="rsAutoEstado">Verificando o serviço…</div>
+  <div class="rs-trilho rs-trilho-auto"><div id="rsAutoBarra"></div></div>
+  <div class="rs-contagem"><span id="rsAutoEtapa">Aguardando</span><span id="rsAutoPct">0%</span></div>
   <div class="rs-mini" style="margin-top:8px">Os horários acima valem para o painel. Quem dispara a consulta é o próprio motor: mantenha a janela dele aberta. Com o computador desligado, hibernando ou com a sessão encerrada, a atualização não roda.</div>
 </div>
 
@@ -7550,6 +7554,23 @@ function ligarBotoesPNG(){
     if (rotulo) txt('rsEtapa', rotulo);
   }
 
+  var ultimoPctAuto = -1;
+  function progressoAuto(pct, rotulo){
+    var valor = Math.max(0, Math.min(100, pct));
+    ultimoPctAuto = Math.round(valor);
+    var barra = el('rsAutoBarra');
+    if (barra) barra.style.width = valor + '%';
+    txt('rsAutoPct', Math.round(valor) + '%');
+    if (rotulo) txt('rsAutoEtapa', rotulo);
+  }
+  function respirarAuto(){ return new Promise(function(r){ setTimeout(r, 0); }); }
+  /* Depois de concluir, a barra volta a zero como no card "2. Andamento" */
+  var timerResetAuto = null;
+  function agendarResetAuto(){
+    clearTimeout(timerResetAuto);
+    timerResetAuto = setTimeout(function(){ progressoAuto(0, 'Aguardando'); }, 1500);
+  }
+
   function bloquear(ativo){
     ['rsIniciar', 'rsTestar'].forEach(function(id){ var b = el(id); if (b) b.disabled = ativo; });
     var a = el('rsAplicar'); if (a) a.disabled = ativo || !estado.linhas.length;
@@ -7903,33 +7924,43 @@ function ligarBotoesPNG(){
   async function verificarAuto(manual){
     enviarBasePendente();
     if (verificandoAuto) return;
-    if (!estadoAuto.ativo && !manual) { definirEstadoAuto('Atualização automática desligada neste navegador.', 'off'); return; }
+    if (!estadoAuto.ativo && !manual) { definirEstadoAuto('Atualização automática desligada neste navegador.', 'off'); progressoAuto(0, 'Desligada'); return; }
     verificandoAuto = true;
     if (manual) definirEstadoAuto('Consultando o motor…');
+    clearTimeout(timerResetAuto);
+    if (manual) progressoAuto(15, 'Consultando o motor…');
     try {
       var meta = await chamar('/api/base/meta');
       if (!meta || !meta.existe) {
         atualizarChipAuto(meta);
         definirEstadoAuto('O motor ainda não publicou atualização automática.', 'off');
+        progressoAuto(0, 'Sem publicação do motor');
         if (manual) log('Ainda não existe atualização publicada. Rode o ciclo uma vez (ATUALIZAR_AGORA.bat) ou aguarde o próximo horário com o motor aberto.', 'aviso');
         return;
       }
       if (!manual && estadoAuto.ultimo && meta.gerado_em === estadoAuto.ultimo) {
         definirEstadoAuto('Em dia · última publicação ' + isoParaBr(meta.gerado_em), 'on');
         atualizarChipAuto(meta);
+        progressoAuto(0, 'Aguardando');
         return;
       }
+      progressoAuto(45, 'Baixando a atualização publicada…');
       var base = await chamar('/api/base');
+      progressoAuto(70, 'Incorporando eventos novos…');
+      await respirarAuto();
       var r = incorporar(base.linhas || [], 'automática');
       if (r.erro) { var falhaPainel = new Error(r.erro); falhaPainel.noPainel = true; throw falhaPainel; }
       estadoAuto.ultimo = base.gerado_em || meta.gerado_em || '';
       guardarAuto();
       atualizarChipAuto(meta);
       definirEstadoAuto('Última atualização automática: ' + isoParaBr(base.gerado_em) + ' · ' + (base.eventos || 0).toLocaleString('pt-BR') + ' evento(s)' + (r.novos ? ' · +' + r.novos + ' novo(s) agora' : ' · nada novo'), 'on');
+      if (r.novos) { progressoAuto(100, 'Concluído · +' + r.novos + ' evento(s) novo(s)'); agendarResetAuto(); }
+      else progressoAuto(0, 'Aguardando');
       log('Atualização automática de ' + isoParaBr(base.gerado_em) + ': ' + (r.novos || 0) + ' evento(s) novo(s) incorporado(s).', r.novos ? 'ok' : 'aviso');
     } catch (e) {
       atualizarChipAuto(null, e.noPainel ? 'Falha ao aplicar no painel' : 'Motor sem resposta');
       definirEstadoAuto('Sem resposta do motor agora. O painel segue com a base atual.', 'off');
+      progressoAuto(0, e.noPainel ? 'Falha ao aplicar no painel' : 'Sem resposta do motor');
       if (manual) log('Não consegui falar com o motor: ' + e.message, 'erro');
     } finally {
       verificandoAuto = false;
