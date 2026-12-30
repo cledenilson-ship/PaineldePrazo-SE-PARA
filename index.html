@@ -1422,7 +1422,7 @@ body.recorte-on #secIntel{scroll-margin-top:172px}
 .rs-servico.rs-ok{background:#eefaf3;border-color:#bfe8d3;color:#1c6b47}
 .rs-servico.rs-erro{background:#fdf0ef;border-color:#f4c7c3;color:#8f2a22}
 .rs-trilho{height:10px;background:#e7eef6;border-radius:99px;overflow:hidden;margin:10px 0 8px}
-#rsBarra,#rsAutoBarra{height:100%;width:0;background:linear-gradient(90deg,var(--azul),var(--verde));transition:width .35s ease}
+#rsBarra{height:100%;width:0;background:linear-gradient(90deg,var(--azul),var(--verde));transition:width .35s ease}
 .rs-contagem{display:flex;justify-content:space-between;font-size:12px;color:var(--mut)}
 #rsLog{max-height:210px;overflow:auto;font:12px/1.55 Consolas,monospace;background:#0d2233;color:#d7e6f2;border-radius:11px;padding:10px;margin-top:10px}
 .rs-log-linha{padding:1px 0;border-bottom:1px dashed rgba(255,255,255,.07)}
@@ -1495,6 +1495,13 @@ svg [data-drill]:focus-visible{outline:none;stroke:#e4a00a;stroke-width:3px}
 [data-drill] .drill-table-num{cursor:pointer}
 .tl-pick{fill:transparent;stroke:transparent;stroke-width:1;pointer-events:all}
 .tl-pick:hover{fill:#0b5aa510;stroke:transparent}.tl-pick:focus-visible{fill:#0b5aa510;stroke:#0b5aa5}
+</style>
+<style>
+/* Tabela de reexpedições: abre recolhida (prévia) e expande por botão */
+.tw.tw-ctce.recolhida{position:relative;max-height:250px;overflow-y:hidden}
+.tw.tw-ctce.recolhida::after{content:"";position:absolute;left:0;right:0;bottom:0;height:56px;background:linear-gradient(rgba(255,255,255,0),#fff);pointer-events:none}
+.tab-expand{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:10px 0 0}
+@media print{.tw.tw-ctce.recolhida{max-height:none;overflow:visible}.tw.tw-ctce.recolhida::after,.tab-expand{display:none}}
 </style>
 </head>
 <body>
@@ -1936,12 +1943,13 @@ svg [data-drill]:focus-visible{outline:none;stroke:#e4a00a;stroke-width:3px}
 </table>
 </div>
 <div class="nota" id="notaPerdasCTCE"></div>
-<div class="tw tw-ctce">
+<div class="tw tw-ctce recolhida" id="wrapReexpCTCE">
 <table class="tab-fase tab-ctce" id="tabReexpCTCE">
 <thead><tr><th>Objeto</th><th>Centro expedidor</th><th>Unidade de destino</th><th class="tbnum">Expedições sem evidência de avanço</th><th>Última expedição</th><th>Situação identificada</th></tr></thead>
 <tbody></tbody>
 </table>
 </div>
+<div class="tab-expand" id="ctlReexpCTCE" hidden><button type="button" class="btn btn-report-alt" id="btnExpandReexp" aria-expanded="false" aria-controls="wrapReexpCTCE">▼ Expandir tabela</button><span class="mini" id="infoReexp" aria-live="polite"></span></div>
 </section>
 <section id="secEvo">
 <h2>Entregas por dia <span class="tag" id="tagEvo"></span></h2>
@@ -2061,10 +2069,7 @@ svg [data-drill]:focus-visible{outline:none;stroke:#e4a00a;stroke-width:3px}
 
 <div class="rs-card" id="rsCardAuto">
   <h3>Atualização automática</h3>
-  <p>O motor consulta todos os objetos da base consolidada nos horários marcados, inclusive os já entregues. A consulta não depende dos filtros. O painel incorpora os novos eventos e as correções disponíveis.</p>
-  <div class="rs-mini" id="rsListaConsolidada" aria-live="polite">Aguardando sincronização da lista de objetos.</div>
-  <div class="rs-trilho"><div id="rsAutoBarra"></div></div>
-  <div class="rs-contagem" style="margin-bottom:10px"><span id="rsAutoEtapa" aria-live="polite">Aguardando o próximo horário</span><span id="rsAutoPct">0%</span></div>
+  <p>O motor consulta os objetos da base atual nos horários marcados e deixa o resultado pronto. Quando o painel abre, ele pega o que ainda não está na base.</p>
   <label class="rs-opcao"><input type="checkbox" id="rsAutoAtivo"><span><b>Incorporar sozinho ao abrir o painel</b><span>Sem clique: ao abrir, e de tempos em tempos, o painel puxa a última atualização publicada pelo motor.</span></span></label>
   <div class="rs-horarios">
     <label>1º horário<input type="time" id="rsHora1" value="05:30"></label>
@@ -2089,25 +2094,11 @@ svg [data-drill]:focus-visible{outline:none;stroke:#e4a00a;stroke-width:3px}
 </section>
 </main>
 </div>
-<style>
-#atuMsg,#atuResumo{color:#4a5f78;line-height:1.45;overflow-wrap:anywhere}
-#atuMsg[data-estado="sucesso"],#atuResumo[data-estado="sucesso"]{color:#167447}
-#atuMsg[data-estado="erro"],#atuResumo[data-estado="erro"]{color:#b42318;font-weight:600}
-#atuToast{position:fixed;right:20px;bottom:20px;z-index:49;width:min(500px,calc(100vw - 40px));max-height:calc(100vh - 40px);overflow:auto;padding:14px 16px;background:#fff;border:1px solid #bbdfc8;border-left:5px solid #167447;border-radius:12px;box-shadow:0 10px 30px rgba(8,20,35,.20);color:#167447;font-size:13px;line-height:1.45}
-#atuToast[hidden]{display:none!important}
-.atu-toast-cab{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:6px}
-#atuToastFechar{border:0;background:transparent;color:#167447;font-size:22px;line-height:1;cursor:pointer;padding:2px 6px}
-</style>
 <div class="modal" id="modalAtualizar">
-<div class="box wide" style="max-height:calc(100dvh - 28px);overflow-y:auto">
+<div class="box wide">
 <h3>Atualizar dados</h3>
-<p>Escolha como atualizar a base e depois selecione um arquivo, vários arquivos ou uma pasta inteira.</p>
-<div style="border:1px solid #d7e3ed;border-radius:10px;padding:10px 12px;margin:10px 0;background:#f7fafc">
-  <label class="rs-opcao"><input type="radio" name="atuModo" id="atuAcrescentar" value="incremental" checked><span><b>Acrescentar / atualizar dados (recomendado)</b><span>Preserva todo o histórico, acrescenta objetos e eventos novos e evita duplicidades.</span></span></label>
-  <label class="rs-opcao"><input type="radio" name="atuModo" id="atuSubstituir" value="substituir"><span><b>Substituir base completa</b><span>Carrega somente os arquivos escolhidos. Exige confirmação antes de remover o histórico.</span></span></label>
-  <div class="mini" id="atuBaseAtual" aria-live="polite" style="padding-top:6px"></div>
-</div>
-<p class="mini" style="margin-top:-6px">O motor recebe a lista completa de objetos após aplicar os dados, independentemente dos filtros.</p>
+<p>Escolha <b>um arquivo</b>, <b>vários arquivos específicos</b> ou <b>uma pasta inteira</b>. Cada seleção substitui a base anterior após a leitura.</p>
+<p class="mini" style="margin-top:-6px">Se selecionar vários arquivos da mesma estrutura, os eventos são unidos sem contar repetição idêntica duas vezes. Para carregar somente um, use o primeiro botão.</p>
 <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:12px 0">
 <a class="btn-out" href="https://correiosbrasil-my.sharepoint.com/my?id=%2Fpersonal%2Fcledenilson%5Fcorreios%5Fcom%5Fbr%2FDocuments%2FPainel%20de%20Prazo%2FArquivo%20todos%20os%20eventos&amp;viewid=a946cd20%2D2f07%2D4465%2D9106%2D1370658ccea1" id="btnOneDrive" rel="noopener noreferrer" style="display:inline-flex;align-items:center;text-decoration:none" target="_blank">Abrir pasta compartilhada no OneDrive</a>
 <button class="btn btn-amarelo" id="btnAtuUm" type="button">📄 Escolher 1 arquivo</button>
@@ -2117,14 +2108,10 @@ svg [data-drill]:focus-visible{outline:none;stroke:#e4a00a;stroke-width:3px}
 <p class="mini" style="line-height:1.5">A pasta abre em outra aba. Entre com sua conta corporativa; o Microsoft 365 verifica as permissões. Baixe a planilha, volte aqui e use “Escolher 1 arquivo”. A atualização continua individual e não publica dados no GitHub. O endereço não concede acesso à pasta.</p>
 <p class="mini" id="atuPastaNome" style="margin:0 0 8px">Nenhuma seleção realizada.</p>
 <div class="drop" id="atuDrop">ou arraste aqui um ou mais arquivos <b>.xlsx</b><br/><span class="mini">Colunas: Objeto, Situação, Cód Evento, Descrição Evento, Data do Evento, Data Máxima Entrega, Unidade, Cidade, UF</span></div>
-<div id="atuMsg" role="status" aria-live="polite" style="margin-top:14px;font-size:12.5px"></div>
-<div id="atuResumo" role="status" aria-live="polite" style="margin-bottom:6px"></div>
+<div id="atuMsg" style="margin-top:14px;font-size:12.5px;color:#4a5f78"></div>
+<div id="atuResumo" style="margin-bottom:6px"></div>
 <div class="row"><button class="btn-out" id="btnAtuRastrear" type="button">⌕ Rastrear objetos</button><button class="btn-out" id="btnAtuCanc">Cancelar</button></div>
 </div>
-</div>
-<div id="atuToast" hidden>
-  <div class="atu-toast-cab"><strong>✓ Atualização concluída</strong><button id="atuToastFechar" type="button" aria-label="Fechar notificação">×</button></div>
-  <div id="atuToastResumo" role="status" aria-live="polite"></div>
 </div>
 <div class="modal" id="modalLimpar">
 <div class="box">
@@ -2341,6 +2328,7 @@ async function salvarBaseImportada(parsed,nome){
     apagarBaseLegada();
     return true;
   }catch(err){ console.warn('Armazenamento da base indisponivel:',err); }
+  apagarBaseLegada();
   return false;
 }
 async function carregarBaseImportada(){
@@ -3621,9 +3609,19 @@ function renderPerdasCTCE(arr){
   $('ctceExportInfo').textContent=nf(D.total)+' objetos · '+nf(D.reincidencias.length)+' linhas objeto/centro/destino · '+nf(D.totalReexp)+' ocorrências. Exportação completa.'+(D.reincidencias.length>200?' A segunda tabela exibe até 200 linhas.':'');
   tbody.innerHTML=D.rows.length?D.rows.map(g=>'<tr class="ctce-click"'+drill('renderPerdasCTCE',[...g.objs.values()],'Venceram no tratamento · '+g.centro)+' data-ctce="'+esc(g.centro)+'" title="Clique para listar os objetos no Detalhamento"><td><b>'+esc(g.centro)+'</b></td><td class="tbnum">'+nf(g.quantidade)+'</td><td class="tbnum">'+g.percentual.toFixed(1).replace('.',',')+'%</td><td class="tbnum">'+(g.medianaAtraso==null?'—':d1(g.medianaAtraso)+' d')+'</td><td class="tbnum"'+drill('renderPerdasCTCE',[...g.reexpObjs.values()],'Objetos sem avanço · '+g.centro)+' data-sub="reexp" title="Clique para listar só os objetos com reexpedição sem avanço">'+nf(g.reexpIds.size)+'</td><td class="tbnum"'+drill('renderPerdasCTCE',[...g.reexpObjs.values()],'Ocorrências sem avanço · '+g.centro,g.reexpSemAvanco,'ocorrências')+' data-sub="reexp">'+nf(g.reexpSemAvanco)+'</td><td class="tbnum"'+drill('renderPerdasCTCE',[...g.reexpObjs.values()].filter(o=>D.porObjeto.get(o.obj)===g.maxSemAvanco),'Máximo de ocorrências · '+g.centro,g.maxSemAvanco,'ocorrências por objeto')+' data-sub="reexp">'+nf(g.maxSemAvanco)+'</td></tr>').join(''):'<tr><td colspan="7">Nenhum objeto com prazo vencido durante o tratamento em centro identificado nesta seleção.</td></tr>';
   tb2.innerHTML=D.reincidencias.length?D.reincidencias.slice(0,200).map(x=>'<tr class="ctce-click"'+drill('renderPerdasCTCE',[porCodigo.get(x.obj)],'Ocorrência CTCE · '+x.obj,x.semAvanco,'ocorrências',x.obj)+' data-ctce-obj="'+esc(x.obj)+'" title="Clique para ver os eventos do objeto"><td><b>'+esc(x.obj)+'</b></td><td>'+esc(x.centro)+'</td><td>'+esc(x.dst)+'</td><td class="tbnum">'+nf(x.semAvanco)+'</td><td>'+dh(x.ultima)+'</td><td>'+esc(x.sit||'Sem baixa final')+'</td></tr>').join(''):'<tr><td colspan="6">Nenhuma reexpedição sem evidência intermediária de avanço identificada nesta seleção.</td></tr>';
-  $('notaPerdasCTCE').innerHTML='<b>Critério de leitura:</b> foram considerados objetos cujo prazo venceu enquanto o último evento cronológico até a data máxima estava classificado como TRATAMENTO e localizado em um centro de tratamento. O percentual é a participação de cada centro no total dessas perdas. A mediana representa os dias entre o vencimento e a baixa final ou o corte da extração. Neste indicador, cada expedição sem avanço é aquela sem evento operacional no destino antes da próxima saída equivalente ou, na última/única tentativa, até o fim do histórico. O total conta ocorrências, não objetos únicos; nem toda ocorrência é uma reexpedição literal. Isso identifica ausência de evidência de avanço, não prova que o veículo não saiu ou que a carga não viajou. '+(top?'Maior volume nesta seleção: <b>'+esc(top.centro)+'</b>, com '+nf(top.quantidade)+' objetos.':'');
+  atualizarExpandReexp(Math.min(D.reincidencias.length,200)); $('notaPerdasCTCE').innerHTML='<b>Critério de leitura:</b> foram considerados objetos cujo prazo venceu enquanto o último evento cronológico até a data máxima estava classificado como TRATAMENTO e localizado em um centro de tratamento. O percentual é a participação de cada centro no total dessas perdas. A mediana representa os dias entre o vencimento e a baixa final ou o corte da extração. Neste indicador, cada expedição sem avanço é aquela sem evento operacional no destino antes da próxima saída equivalente ou, na última/única tentativa, até o fim do histórico. O total conta ocorrências, não objetos únicos; nem toda ocorrência é uma reexpedição literal. Isso identifica ausência de evidência de avanço, não prova que o veículo não saiu ou que a carga não viajou. '+(top?'Maior volume nesta seleção: <b>'+esc(top.centro)+'</b>, com '+nf(top.quantidade)+' objetos.':'');
 }
 
+function atualizarExpandReexp(n){
+  const w=$('wrapReexpCTCE'), c=$('ctlReexpCTCE'), b=$('btnExpandReexp'); if(!w||!c||!b) return;
+  w.dataset.n=n;
+  if(n<=6){ w.classList.remove('recolhida'); c.hidden=true; return; }   // poucas linhas: não precisa recolher
+  c.hidden=false;
+  const rec=w.classList.contains('recolhida');
+  b.textContent=rec?'▼ Expandir tabela ('+nf(n)+' linhas)':'▲ Recolher tabela';
+  b.setAttribute('aria-expanded',rec?'false':'true');
+  $('infoReexp').textContent=rec?'Mostrando só a prévia das primeiras linhas.':'';
+}
 function abasCTCE(D,arr){
   const porCodigo=new Map(arr.map(o=>[o.obj,o]));
   const linhasObjetos=D.rows.flatMap(g=>[...g.objs.values()].map(o=>[
@@ -6405,7 +6403,7 @@ function matrizParaDados(linhas){
   if(invalidos) throw new Error(invalidos+' linha(s) com datas nao reconhecidas. Exemplos: '+amostras.join('; ')+'. Confira essas celulas; a base anterior foi preservada.');
   return {linhas:out, dic:{SIT,CAT,DES,UNI,CID,TIP,DST},prazosAusentes};
 }
-async function aplicarNovosDados(parsed, nome, restaurando=false, manterTela=false){
+async function aplicarNovosDados(parsed, nome, restaurando=false){
   ++VERSAO_RENDER;$('work').removeAttribute('aria-busy');$('processandoBusca').hidden=true;
   if(!parsed.linhas.length) throw new Error('A planilha nao tem linhas de evento validas.');
   // A referencia DADOS aponta para a base embutida original; nunca limpar o array de entrada antes de copiar.
@@ -6417,10 +6415,10 @@ async function aplicarNovosDados(parsed, nome, restaurando=false, manterTela=fal
   window.__DADOS__=DADOS;
   AUD.fonte=nome||'planilha carregada';
   montarBase(); preencherFiltros(); lerFiltros(); aplicarInterno();
-  OBJF=''; MODO='obj'; setModo('obj'); render(); if(!manterTela) irPara('prazoCover');
+  OBJF=''; MODO='obj'; setModo('obj'); render(); irPara('prazoCover');
   const salvo=restaurando || await salvarBaseImportada(parsed,AUD.fonte);
-  // Uma falha de gravação não deve invalidar a última base persistida.
-  if(salvo) marcarBaseLimpa(false);
+  // Se a importacao for grande demais para a memoria do navegador, nao restaurar base velha ao reabrir.
+  marcarBaseLimpa(!salvo);
   // base nova carregada: o motor passa a atualizar exatamente estes objetos
   if(!restaurando && window.__moduloRastreio) window.__moduloRastreio.baseCarregada();
   return salvo;
@@ -6444,7 +6442,7 @@ function mesclarParsed(lista){
       }else{
         const existente=linhas[anterior];
         if([2,5,6,8,9,10,12].some(pos=>existente[pos]!==row[pos]) || (existente[13] && row[13] && existente[13]!==row[13])){
-          throw new Error('Evento divergente dentro do arquivo para '+row[0]+' em '+row[4]+'. Confira data máxima, prazo por etapa e UF antes de atualizar a base.');
+          throw new Error('Evento divergente dentro do arquivo para '+row[0]+' em '+row[4]+'. Confira data máxima, prazo por etapa e UF antes de substituir a base.');
         }
         if(!existente[13] && row[13]) existente[13]=row[13];
       }
@@ -6476,7 +6474,7 @@ function mesclarParsed(lista){
       else{
         const existente=linhas[anterior];
         if([2,5,6,8,9,10,12].some(pos=>existente[pos]!==row[pos]) || (existente[13] && row[13] && existente[13]!==row[13])){
-          throw new Error('Evento divergente entre arquivos para '+row[0]+' em '+row[4]+'. Confira data maxima, prazo por etapa e UF antes de atualizar a base.');
+          throw new Error('Evento divergente entre arquivos para '+row[0]+' em '+row[4]+'. Confira data maxima, prazo por etapa e UF antes de substituir a base.');
         }
         if(!existente[13] && row[13]) existente[13]=row[13];
       }
@@ -6484,114 +6482,12 @@ function mesclarParsed(lista){
   }
   return {linhas,dic:D,total,repetidos:total-linhas.length};
 }
-
-// Mesclagem incremental: índices de dicionário são locais a cada arquivo.
-const CAMPOS_DIC_INC=['SIT','CAT','DES','UNI','CID','TIP','DST'];
-const POS_DIC_INC=[1,2,3,7,8,10,12];
-function consolidarIncremental(base, lote){
-  const dic={}, indices={};
-  for(const k of CAMPOS_DIC_INC){
-    dic[k]=(base.dic[k]||[]).slice();
-    indices[k]=new Map(dic[k].map((v,i)=>[v,i]));
-  }
-  const normal=v=>String(v??'').replace(/\s+/g,' ').trim();
-  const obj=r=>normal(r[0]).toUpperCase();
-  const chave=r=>JSON.stringify([obj(r),ts(r[4])||r[4],normal(dic.UNI[r[7]]).toUpperCase(),normal(r[11]).toUpperCase(),normal(dic.SIT[r[1]]).toUpperCase(),normal(dic.DES[r[3]]).toUpperCase()]);
-  const linhas=base.linhas.slice(), vistos=new Map(), antigos=new Set(), novosObjs=new Set(), atualizados=new Set();
-  for(let i=0;i<linhas.length;i++){ antigos.add(obj(linhas[i])); if(!vistos.has(chave(linhas[i]))) vistos.set(chave(linhas[i]),i); }
-  const remap={};
-  for(const k of CAMPOS_DIC_INC){
-    remap[k]=(lote.dic[k]||[]).map(v=>{
-      v=normal(v);
-      if(!indices[k].has(v)){indices[k].set(v,dic[k].length);dic[k].push(v);}
-      return indices[k].get(v);
-    });
-  }
-  const prazos=new Map(), corrigidos=new Set();
-  let novos=0,repetidos=0;
-  for(const original of lote.linhas){
-    const r=original.slice();
-    r[0]=obj(r);
-    for(let j=0;j<CAMPOS_DIC_INC.length;j++){const k=CAMPOS_DIC_INC[j], pos=POS_DIC_INC[j];r[pos]=remap[k][r[pos]]??-1;}
-    if(r[5]){
-      let p=prazos.get(r[0]); if(!p){p=new Set();prazos.set(r[0],p);} p.add(dbr(ts(r[5])));
-    }
-    const key=chave(r), idx=vistos.get(key);
-    if(idx===undefined){
-      vistos.set(key,linhas.length);linhas.push(r);novos++;
-      if(antigos.has(r[0])) atualizados.add(r[0]); else novosObjs.add(r[0]);
-    }else{
-      repetidos++;
-      const velho=linhas[idx], novo=velho.slice();
-      // Nunca apagar campos conhecidos quando a consulta nova os omite.
-      for(const pos of [2,8,10,12]){
-        const k=CAMPOS_DIC_INC[POS_DIC_INC.indexOf(pos)];
-        if(normal(dic[k][r[pos]])) novo[pos]=r[pos];
-      }
-      for(const pos of [5,6,9,13]) if(normal(r[pos])) novo[pos]=r[pos];
-      if(novo.some((v,i)=>v!==velho[i])){linhas[idx]=novo;corrigidos.add(idx);if(antigos.has(r[0])) atualizados.add(r[0]);}
-    }
-  }
-  // Data máxima é atributo do objeto. Uma data única e válida recebida no
-  // lote corrige também eventos anteriores (inclusive quando o prazo diminui).
-  // Datas conflitantes no próprio lote não são propagadas automaticamente.
-  let conflitos=0;
-  for(const p of prazos.values()) if(p.size>1) conflitos++;
-  for(let i=0;i<linhas.length;i++){
-    const r=linhas[i], p=prazos.get(obj(r));
-    if(p?.size!==1) continue;
-    const data=p.values().next().value;
-    if(!ts(data)||dbr(ts(r[5]))===data) continue;
-    const novo=r.slice();novo[5]=data;novo[6]=dbr(ts(r[4]))==='—'?'':(ts(r[4])>ts(data)+86399000?'F':'D');
-    linhas[i]=novo;corrigidos.add(i);if(antigos.has(obj(r))) atualizados.add(obj(r));
-  }
-  return {linhas,dic,novos,repetidos,corrigidos:corrigidos.size,conflitos,antes:antigos.size,novosObjetos:novosObjs.size,atualizados:atualizados.size,totalObjetos:antigos.size+novosObjs.size};
-}
-
-let IMPORTANDO=false, APLICANDO_RASTREIO=false;
-let ATU_FECHAR_TIMER=null, ATU_AVISO_TIMER=null;
-function estadoAtualizacao(id,texto,estado='neutro'){
-  const el=$(id); if(!el) return;
-  el.dataset.estado=estado;
-  el.textContent=texto;
-}
-function cancelarFechamentoAtualizacao(){
-  if(ATU_FECHAR_TIMER!==null){clearTimeout(ATU_FECHAR_TIMER);ATU_FECHAR_TIMER=null;}
-}
-function ocultarAvisoAtualizacao(){
-  if(ATU_AVISO_TIMER!==null){clearTimeout(ATU_AVISO_TIMER);ATU_AVISO_TIMER=null;}
-  if($('atuToast')) $('atuToast').hidden=true;
-}
-function fecharModalAtualizar(){
-  cancelarFechamentoAtualizacao();
-  if($('modalAtualizar')) $('modalAtualizar').classList.remove('on');
-}
-function exibirAvisoAtualizacao(resumo){
-  ocultarAvisoAtualizacao();
-  const aviso=$('atuToast'); if(!aviso) return;
-  aviso.hidden=false;
-  $('atuToastResumo').textContent=resumo;
-  ATU_AVISO_TIMER=setTimeout(ocultarAvisoAtualizacao,15000);
-}
-function agendarFechamentoAtualizacao(resumo){
-  cancelarFechamentoAtualizacao();
-  ATU_FECHAR_TIMER=setTimeout(()=>{
-    ATU_FECHAR_TIMER=null;
-    if(IMPORTANDO || !$('modalAtualizar')?.classList.contains('on')) return;
-    fecharModalAtualizar();
-    exibirAvisoAtualizacao(resumo);
-  },5000);
-}
+let IMPORTANDO=false;
 async function processarArquivos(files, origem){
   const msg=$('atuMsg');
-  if(IMPORTANDO || APLICANDO_RASTREIO || LIMPANDO_DADOS){ if(msg) msg.textContent='Uma atualização já está em andamento. Aguarde a conclusão.'; return; }
-  cancelarFechamentoAtualizacao();
-  ocultarAvisoAtualizacao();
-  estadoAtualizacao('atuMsg','');
-  estadoAtualizacao('atuResumo','');
-  const substituir=$('atuSubstituir').checked;
+  if(IMPORTANDO){ if(msg) msg.textContent='Uma importacao ja esta em andamento. Aguarde a conclusao antes de escolher outros arquivos.'; return; }
   IMPORTANDO=true;
-  ['btnAtuUm','btnAtuVarios','btnAtuPasta','btnAtuCanc','atuAcrescentar','atuSubstituir','btnAtuRastrear'].forEach(id=>{ const el=$(id); if(el) el.disabled=true; });
+  ['btnAtuUm','btnAtuVarios','btnAtuPasta','btnAtuCanc'].forEach(id=>{ const el=$(id); if(el) el.disabled=true; });
   try{
     if($('atuResumo')) $('atuResumo').textContent='';
     let alvos=(files||[]).filter(f=>/\.xlsx$/i.test(f.name) && !/^~\$/.test(f.name));
@@ -6607,7 +6503,7 @@ async function processarArquivos(files, origem){
         partes.push(parsed); lidos.push({nome:f.name,eventos:parsed.linhas.length,prazosAusentes:parsed.prazosAusentes||0});
       }catch(err){ falhas.push(f.name+' ('+err.message+')'); }
     }
-    if(falhas.length) throw new Error('Atualizacao cancelada: '+falhas.length+' de '+alvos.length+' planilha(s) falharam. A base anterior foi preservada. '+falhas.join('; '));
+    if(falhas.length) throw new Error('Atualizacao cancelada: '+falhas.length+' de '+alvos.length+' planilha(s) falharam. Nada foi substituido. '+falhas.join('; '));
     if(!partes.length) throw new Error('Nenhuma das planilhas tinha eventos validos.');
     if(msg) msg.textContent='Conferindo eventos repetidos e preparando a atualizacao…';
     await new Promise(resolve=>setTimeout(resolve,20));
@@ -6616,77 +6512,46 @@ async function processarArquivos(files, origem){
     const nome = lidos.length===1 ? lidos[0].nome : (lidos.length+' planilhas · '+nf(unido.linhas.length)+' eventos');
     if(msg) msg.textContent='Atualizando os indicadores e salvando a base no navegador…';
     await new Promise(resolve=>setTimeout(resolve,20));
-    const antes=OBJ.length, eventosAntes=DADOS.length;
-    if(substituir && eventosAntes && !confirm('Substituir a base completa? Os '+nf(antes)+' objetos atuais deixarão de compor a base, exceto os presentes nos arquivos selecionados.')) {
-      estadoAtualizacao('atuMsg','Substituição cancelada. O histórico permanece intacto.'); return;
-    }
-    const consolidado=substituir ? unido : consolidarIncremental({linhas:DADOS,dic:DIC},unido);
-    const salvo=await aplicarNovosDados(consolidado, substituir?nome:'Base consolidada · '+nome);
+    const salvo=await aplicarNovosDados(unido, nome);
     AUD.arquivos=lidos;
-    let resumo=substituir?
-      'Base substituída: '+nf(antes)+' → '+nf(OBJ.length)+' objetos · '+nf(DADOS.length)+' eventos.':
-      'Base consolidada: '+nf(antes)+' objetos anteriores + '+nf(consolidado.novosObjetos)+' novos = '+nf(OBJ.length)+' objetos. '+nf(consolidado.atualizados)+' objeto(s) atualizado(s). '+nf(consolidado.novos)+' evento(s) acrescentado(s) · '+nf(consolidado.corrigidos)+' registro(s) corrigido(s) · '+nf(eventosAntes)+' → '+nf(DADOS.length)+' eventos.';
-    const duplicados=(unido.repetidos||0)+(consolidado===unido?0:consolidado.repetidos);
-    if(duplicados) resumo+=' '+nf(duplicados)+' evento(s) repetido(s) não foram duplicados.';
-    if(consolidado.conflitos) resumo+=' Atenção: '+nf(consolidado.conflitos)+' objeto(s) com datas máximas divergentes no lote; prazo não propagado ao histórico.';
-    $('atuBaseAtual').textContent='Base atual: '+nf(OBJ.length)+' objeto(s) · '+nf(DADOS.length)+' evento(s).';
-    $('atuAcrescentar').checked=true;
+    let resumo='Pronto: '+nf(unido.linhas.length)+' eventos de '+lidos.length+(lidos.length===1?' planilha':' planilhas')+' ('+lidos.map(x=>x.nome+' · '+nf(x.eventos)).join(' + ')+').';
+    if(unido.repetidos) resumo+=' '+nf(unido.repetidos)+' linha(s) repetida(s), dentro ou entre arquivos, foram contadas uma vez só.';
     const semPrazo=lidos.reduce((s,x)=>s+(x.prazosAusentes||0),0);
     if(semPrazo) resumo+=' Atenção: '+nf(semPrazo)+' evento(s) sem data maxima de entrega, nao foram classificados como vencidos por falta de prazo.';
     if(falhas.length) resumo+=' Nao usei: '+falhas.join('; ')+'.';
-    if(!salvo) resumo+=' ATENÇÃO: o navegador bloqueou ou esgotou seu armazenamento local. Os dados estão em uso nesta sessão. A última base salva foi preservada; salve uma cópia ou reimporte os lotes pendentes antes de fechar.';
-    estadoAtualizacao('atuMsg','');
-    estadoAtualizacao('atuResumo',resumo,salvo?'sucesso':'erro');
-    $('atuResumo')?.scrollIntoView?.({block:'nearest'});
-    if(salvo){
-      $('btnAtuCanc').textContent='Fechar';
-      agendarFechamentoAtualizacao(resumo);
-    }
-  }catch(err){
-    cancelarFechamentoAtualizacao();
-    estadoAtualizacao('atuResumo','');
-    estadoAtualizacao('atuMsg','Não consegui concluir a atualização: '+err.message,'erro');
-    $('atuMsg')?.scrollIntoView?.({block:'nearest'});
-  }
+    if(!salvo) resumo+=' ATENÇÃO: o navegador bloqueou ou esgotou seu armazenamento local. Os dados estão em uso nesta sessão, mas será necessário importar novamente depois de fechar a página.';
+    if(msg) msg.textContent='';
+    const st=$('atuResumo'); if(st) st.textContent=resumo;
+    if(!falhas.length && salvo) setTimeout(()=>{ const mo=$('modalAtualizar'); if(mo) mo.classList.remove('on'); }, 1300);
+  }catch(err){ if(msg) msg.textContent='Nao consegui ler: '+err.message; }
   finally{
     IMPORTANDO=false;
-    ['btnAtuUm','btnAtuVarios','btnAtuPasta','btnAtuCanc','atuAcrescentar','atuSubstituir','btnAtuRastrear'].forEach(id=>{ const el=$(id); if(el) el.disabled=false; });
+    ['btnAtuUm','btnAtuVarios','btnAtuPasta','btnAtuCanc'].forEach(id=>{ const el=$(id); if(el) el.disabled=false; });
   }
 }
 window.__proc=processarArquivos;
-function abrirModalAtualizar(){
-  if(SOMENTE_CONSULTA || IMPORTANDO) return;
-  cancelarFechamentoAtualizacao(); ocultarAvisoAtualizacao();
-  $('atuAcrescentar').checked=true;
-  $('atuBaseAtual').textContent='Base atual: '+nf(OBJ.length)+' objeto(s) · '+nf(DADOS.length)+' evento(s).';
-  $('btnAtuCanc').textContent='Fechar';
-  $('modalAtualizar').classList.add('on');
-  estadoAtualizacao('atuMsg',''); estadoAtualizacao('atuResumo','');
-  const caixa=$('modalAtualizar').querySelector('.box'); if(caixa) caixa.scrollTop=0;
-}
+function abrirModalAtualizar(){ if(SOMENTE_CONSULTA) return; $('modalAtualizar').classList.add('on'); $('atuMsg').textContent=''; $('atuResumo').textContent=''; }
 let PASTA=null;
 async function lerDaPasta(){
   const msg=$('atuMsg');
-  if(!PASTA){ estadoAtualizacao('atuMsg','Escolha a pasta primeiro.','erro'); return; }
+  if(!PASTA){ msg.textContent='Escolha a pasta primeiro.'; return; }
   try{
     const st=await PASTA.queryPermission({mode:'read'});
-    if(st!=='granted'){ const rq=await PASTA.requestPermission({mode:'read'}); if(rq!=='granted'){ estadoAtualizacao('atuMsg','Permissão negada.','erro'); return; } }
+    if(st!=='granted'){ const rq=await PASTA.requestPermission({mode:'read'}); if(rq!=='granted'){ msg.textContent='Permissao negada.'; return; } }
     const files=[];
     for await(const ent of PASTA.values()){ if(ent.kind==='file' && /\.xlsx$/i.test(ent.name) && !/^~\$/.test(ent.name)) files.push(await ent.getFile()); }
-    if(!files.length){ estadoAtualizacao('atuMsg','Nenhuma planilha .xlsx na pasta.','erro'); return; }
+    if(!files.length){ msg.textContent='Nenhuma planilha .xlsx na pasta.'; return; }
     if($('atuPastaNome')) $('atuPastaNome').textContent='Pasta: '+PASTA.name+' · '+files.length+(files.length===1?' planilha':' planilhas');
     await processarArquivos(files,'pasta');
-  }catch(err){ estadoAtualizacao('atuMsg','Falha ao ler a pasta: '+err.message,'erro'); }
+  }catch(err){ msg.textContent='Falha ao ler a pasta: '+err.message; }
 }
 async function escolherPasta(){
-  cancelarFechamentoAtualizacao();
-  estadoAtualizacao('atuMsg',''); estadoAtualizacao('atuResumo','');
-  if(!window.showDirectoryPicker){ estadoAtualizacao('atuMsg','Este navegador não permite escolher pasta. Use Chrome ou Edge, ou arraste o arquivo .xlsx.','erro'); return; }
+  if(!window.showDirectoryPicker){ $('atuMsg').textContent='Este navegador nao permite escolher pasta. Use Chrome ou Edge, ou arraste o arquivo .xlsx.'; return; }
   try{
     PASTA=await window.showDirectoryPicker({mode:'read'});
     $('atuPastaNome').textContent='Pasta: '+PASTA.name;
     await lerDaPasta();
-  }catch(e){if(e.name!=='AbortError') estadoAtualizacao('atuMsg','Não foi possível selecionar a pasta: '+e.message,'erro');}
+  }catch(e){}
 }
 
 /* ============================================================
@@ -6711,7 +6576,7 @@ function preencherFiltros(){
 }
 let LIMPANDO_DADOS=false;
 async function limparTudo(){
-  if(SOMENTE_CONSULTA || LIMPANDO_DADOS || IMPORTANDO || APLICANDO_RASTREIO) return;
+  if(SOMENTE_CONSULTA || LIMPANDO_DADOS) return;
   LIMPANDO_DADOS=true;++VERSAO_RENDER;$('work').removeAttribute('aria-busy');$('processandoBusca').hidden=true;
   const confirmar=$('btnConfLimpar');
   if(confirmar){ confirmar.disabled=true; confirmar.textContent='Limpando…'; }
@@ -6734,12 +6599,12 @@ async function limparTudo(){
   marcarBaseLimpa(true);
   PASTA=null;
   if($('atuPastaNome')) $('atuPastaNome').textContent='Nenhuma seleção realizada.';
-  cancelarFechamentoAtualizacao(); ocultarAvisoAtualizacao();
-  estadoAtualizacao('atuMsg',''); estadoAtualizacao('atuResumo','');
+  if($('atuMsg')) $('atuMsg').textContent='';
+  if($('atuResumo')) $('atuResumo').textContent='';
   renderVazio(false);
   if($('stamp')) $('stamp').textContent='Dados limpos · carregue uma nova planilha';
   await new Promise(resolve=>requestAnimationFrame(()=>resolve()));
-  try{ await apagarBaseSalva(); if(window.__moduloRastreio) window.__moduloRastreio.baseCarregada(); }
+  try{ await apagarBaseSalva(); }
   finally{
     LIMPANDO_DADOS=false;
     if(confirmar){ confirmar.disabled=false; confirmar.textContent='Sim, limpar'; }
@@ -6775,21 +6640,15 @@ async function init(){
     // Preserva a referência da base embutida.
     montarBase(); preencherFiltros(); aplicarInterno(); render();
   }else{
-    // Restaura o acervo consolidado antes de permitir novas importações.
-    // Cópias compartilháveis continuam isoladas da base operacional.
-    const status=$('processandoBusca');
-    if(status){status.textContent='Restaurando a base consolidada salva neste navegador…';status.hidden=false;}
-    try{
-      const ultimo=estaBaseLimpa()?null:await carregarBaseImportada();
-      if(ultimo && ultimo.linhas.length){
-        DADOS.length=0;
-        for(const linha of ultimo.linhas) DADOS.push(linha);
-        Object.assign(DIC,ultimo.dic);
-        window.__DADOS__=DADOS;window.__DIC__=DIC;
-        AUD.fonte=ultimo.nome||'Base consolidada restaurada';
-      }
-      montarBase(); preencherFiltros(); aplicarInterno(); render();
-    }finally{if(status)status.hidden=true;}
+    // O index operacional publicado deve sempre iniciar sem base. Nao tenta
+    // restaurar automaticamente uma planilha antiga do IndexedDB/localStorage:
+    // bases grandes podem bloquear o navegador antes da primeira interacao.
+    // Os dados carregados nesta sessao continuam disponiveis para salvar o
+    // painel atualizado; o HTML salvo leva sua propria base embutida.
+    montarBase();
+    preencherFiltros();
+    aplicarInterno();
+    render();
   }
 
   // Atualiza vencimentos quando a virada do dia ocorre sem uma nova importacao.
@@ -6814,7 +6673,7 @@ async function init(){
   document.querySelectorAll('[data-cover-action="atualizar"]').forEach(b=>b.addEventListener('click',abrirModalAtualizar));
   $('railToggle').addEventListener('click',()=>{ if($('rail').classList.contains('open')) fecharRail(); else { $('rail').classList.add('open'); $('railVeil').classList.add('on'); } });
   $('railVeil').addEventListener('click',fecharRail);
-  document.addEventListener('keydown',e=>{ if(e.key==='Escape'){ fecharRail(); fecharModalAtualizar(); } });
+  document.addEventListener('keydown',e=>{ if(e.key==='Escape'){ fecharRail(); $('modalAtualizar').classList.remove('on'); } });
 
   // rolagem interna -> destaca menu
   let trav=false;
@@ -6853,6 +6712,7 @@ async function init(){
   $('btnLimparDetalhe').addEventListener('click',limparDetalhamento);
   $('btnVoltarLista').addEventListener('click',()=>setModo('obj'));
   initDrill();
+  $('btnExpandReexp').addEventListener('click',()=>{const w=$('wrapReexpCTCE'); w.classList.toggle('recolhida'); atualizarExpandReexp(Number(w.dataset.n)||0); if(w.classList.contains('recolhida')) $('btnExpandReexp').scrollIntoView({block:'nearest'});});
   $('tabPerdasCTCE').addEventListener('click',e=>{const r=e.target.closest('tr[data-ctce]'); if(!r||!CTCE_DADOS) return; const g=CTCE_DADOS.rows.find(x=>x.centro===r.dataset.ctce); if(!g) return; const sub=e.target.closest('[data-sub]'); const lista=sub?[...g.reexpObjs.values()]:[...g.objs.values()]; if(!lista.length) return; abrirCardObjetos(lista,(sub?'Reexpedição sem avanço · ':'Venceram no tratamento · ')+g.centro);});
   $('tabReexpCTCE').addEventListener('click',e=>{const r=e.target.closest('tr[data-ctce-obj]'); if(!r) return; const o=VIEW.find(x=>x.obj===r.dataset.ctceObj);if(o){abrirCardObjetos([o],'Ocorrência CTCE · '+o.obj);verHistoricoLocal(o.obj);}});
   $('grafPermanencia').addEventListener('click',e=>{const r=e.target.closest('[data-permuni]');if(!r)return;TABONLY={tipo:'permuni',uni:r.dataset.permuni};setModo('obj');renderTabela();irPara('secTab');});
@@ -6909,12 +6769,9 @@ async function init(){
   // acoes
   $('btnAtualizar')?.addEventListener('click',abrirModalAtualizar);
   $('btnSalvarPainel')?.addEventListener('click',salvarPainelAtualizado);
-  $('btnAtuCanc').addEventListener('click',fecharModalAtualizar);
-  $('atuToastFechar')?.addEventListener('click',ocultarAvisoAtualizacao);
+  $('btnAtuCanc').addEventListener('click',()=>$('modalAtualizar').classList.remove('on'));
   $('btnAtuPasta').addEventListener('click',escolherPasta);
   function selecionarPlanilhas(multiplas){
-    if(IMPORTANDO) return;
-    cancelarFechamentoAtualizacao();
     const inp=document.createElement('input'); inp.type='file'; inp.accept='.xlsx'; inp.multiple=multiplas;
     inp.addEventListener('change',()=>{
       if(!inp.files||!inp.files.length) return;
@@ -7601,7 +7458,7 @@ function ligarBotoesPNG(){
     if (guardadoAuto && typeof guardadoAuto === 'object') {
       estadoAuto.ativo = guardadoAuto.ativo !== false;
       if (guardadoAuto.horarios && guardadoAuto.horarios.length) estadoAuto.horarios = guardadoAuto.horarios.slice(0, 3);
-      /* Reaplicar o último retrato ao abrir é seguro: eventos são deduplicados. */
+      /* não restaura 'ultimo': o painel abre sem a base e precisa buscá-la de novo */
     }
   } catch (e) {}
 
@@ -7711,16 +7568,14 @@ function ligarBotoesPNG(){
   }
 
   function abrirRastreamento(){
-    fecharModalAtualizar();
+    var modal = el('modalAtualizar'); if (modal) modal.classList.remove('on');
     if (typeof irPara === 'function') irPara('secRastreamento');
     ligarFonte();
   }
 
   async function iniciar(){
-    if(SOMENTE_CONSULTA) return;
     if (estado.timer) { clearInterval(estado.timer); estado.timer = null; }
     estado.linhas = []; estado.execucao = null;
-    txt('rsResumo', ''); txt('rsContagem', '');
     var area = el('rsLog'); if (area) area.innerHTML = '';
     var ba = el('rsAplicar'); if (ba) { ba.disabled = true; ba.textContent = 'Aplicar ao painel'; }
     bloquear(true);
@@ -7738,7 +7593,7 @@ function ligarBotoesPNG(){
       bloquear(false); return;
     }
 
-    // A lista automática representa apenas a base efetivamente aplicada.
+    if (modo !== 'recorte') enviarLista(codigos);   // o ciclo automático passa a usar esta lista
     log('Enviando ' + codigos.length + ' objeto(s) para rastreamento…');
     progresso(2, 'Preparando');
 
@@ -7806,7 +7661,6 @@ function ligarBotoesPNG(){
   /* Troca, na base que já está carregada, a sigla do serviço pela categoria.
      É o reparo da base antiga: não precisa reimportar planilha nenhuma. */
   function corrigirCategorias(silencioso){
-    if(SOMENTE_CONSULTA || IMPORTANDO || APLICANDO_RASTREIO || LIMPANDO_DADOS) return {linhas:0,siglas:0,semMapa:[]};
     if (typeof DIC === 'undefined' || !DIC || !DIC.CAT || typeof DADOS === 'undefined' || !DADOS.length) {
       if (!silencioso) log('Não há base carregada para corrigir.', 'aviso');
       return { linhas: 0, siglas: 0, semMapa: [] };
@@ -7864,56 +7718,76 @@ function ligarBotoesPNG(){
   }
 
   /* ---------- incorporação (manual e automática) ---------- */
-  async function incorporar(linhas, rotulo){
-    var vazio={novos:0,repetidos:0,invalidos:0,corrigidos:0};
-    if(SOMENTE_CONSULTA || !linhas || !linhas.length) return vazio;
-    if(IMPORTANDO || APLICANDO_RASTREIO || LIMPANDO_DADOS) return {...vazio,erro:'Aguarde a atualização da base em andamento.'};
-    APLICANDO_RASTREIO=true;
-    try{
-      const lote={linhas:[],dic:{SIT:[],CAT:[],DES:[],UNI:[],CID:[],TIP:[],DST:[]}};
-      const mapas={};for(const k of CAMPOS_DIC_INC) mapas[k]=new Map();
-      const ix=(k,v)=>{v=String(v??'').trim();if(!mapas[k].has(v)){mapas[k].set(v,lote.dic[k].length);lote.dic[k].push(v);}return mapas[k].get(v);};
-      const permitidos=rotulo==='automática'?new Set(codigosDaBase(false)):null;
-      let invalidos=0;
-      for(const l of linhas){
-        const obj=String(l.obj||'').trim().toUpperCase(), evt=normalizarDataImportada(l.evt);
-        if(!obj||!ts(evt)){invalidos++;continue;}
-        // Uma publicação de ciclo antigo não pode ressuscitar objetos removidos.
-        if(permitidos&&!permitidos.has(obj)) continue;
-        const prazo=normalizarDataImportada(l.dmax);
-        lote.linhas.push([obj,ix('SIT',l.sit),ix('CAT',categoriaDaSigla(l.cat)||l.cat),ix('DES',l.des),evt,ts(prazo)?prazo:'',l.flag||'',ix('UNI',l.uni),ix('CID',l.cid),String(l.uf||'').trim().toUpperCase(),ix('TIP',l.tip),String(l.cod||'').trim(),ix('DST',l.dst),ufValida(l.ufDest)]);
-      }
-      const r=consolidarIncremental({linhas:DADOS,dic:DIC},lote);
-      if(r.novos||r.corrigidos){
-        estado.nome=nomeArquivoBase();
-        const salvo=await aplicarNovosDados(r,estado.nome,false,true);
-        if(!salvo) log('Base atualizada nesta sessão, mas o navegador não conseguiu salvá-la. Faça uma cópia de segurança antes de fechar.','aviso');
-      }else if(rotulo==='manual'){baseCarregada();}
-      log('Aplicado ('+rotulo+'): '+nf(r.novos)+' evento(s) novo(s), '+nf(r.corrigidos)+' corrigido(s), '+nf(r.repetidos)+' repetido(s) não duplicados. Base: '+nf(OBJ.length)+' objetos.','ok');
-      txt('rsResumo','+'+nf(r.novos)+' eventos · '+nf(r.corrigidos)+' corrigidos · '+nf(OBJ.length)+' objetos');
-      if(r.conflitos) log(r.conflitos+' objeto(s) com datas máximas divergentes; prazo não propagado.','aviso');
-      return {novos:r.novos,repetidos:r.repetidos,invalidos,corrigidos:r.corrigidos};
-    }catch(e){log('Erro ao incorporar na base: '+e.message,'erro');return {...vazio,erro:e.message};}
-    finally{APLICANDO_RASTREIO=false;}
+  function incorporar(linhas, rotulo){
+    var vazio = { novos: 0, repetidos: 0, invalidos: 0 };
+    if (!linhas || !linhas.length) return vazio;
+    var antesObj = OBJ.length, antesEvt = REG.length;
+    var vistos = {};
+    for (var i = 0; i < DADOS.length; i++) {
+      var r = DADOS[i];
+      vistos[[r[0], r[4], r[7], r[11], r[1], r[3]].join('|')] = 1;
+    }
+
+    var novos = 0, repetidos = 0, invalidos = 0;
+    for (var j = 0; j < linhas.length; j++) {
+      var l = linhas[j];
+      var evtTxt = isoParaBr(l.evt);
+      if (!ts(evtTxt)) { invalidos++; continue; }
+      var cat = categoriaDaSigla(l.cat) || String(l.cat == null ? '' : l.cat).trim();
+      var linha = [
+        String(l.obj || '').trim().toUpperCase(),
+        indiceNaLista(DIC.SIT, l.sit),
+        indiceNaLista(DIC.CAT, cat),
+        indiceNaLista(DIC.DES, l.des),
+        evtTxt,
+        l.dmax ? isoParaBr(l.dmax) : '',
+        l.flag || '',
+        indiceNaLista(DIC.UNI, l.uni),
+        indiceNaLista(DIC.CID, l.cid),
+        String(l.uf || '').trim().toUpperCase(),
+        indiceNaLista(DIC.TIP, l.tip),
+        String(l.cod || '').trim(),
+        indiceNaLista(DIC.DST, l.dst),
+        String(l.ufDest || '').trim().toUpperCase()
+      ];
+      var chave = [linha[0], linha[4], linha[7], linha[11], linha[1], linha[3]].join('|');
+      if (vistos[chave]) { repetidos++; continue; }
+      vistos[chave] = 1; DADOS.push(linha); novos++;
+    }
+
+    if (!novos) {
+      log('Nada novo na ' + rotulo + ': os ' + linhas.length + ' evento(s) recebidos já estavam na base.', 'aviso');
+      return { novos: 0, repetidos: repetidos, invalidos: invalidos };
+    }
+
+    try {
+      montarBase();
+      if (typeof preencherFiltros === 'function') preencherFiltros();
+      if (typeof aplicar === 'function') aplicar();
+      var depoisObj = OBJ.length, depoisEvt = REG.length;
+      log('Aplicado (' + rotulo + '): +' + novos + ' evento(s) novo(s), ' + repetidos + ' repetido(s) descartado(s)' + (invalidos ? ', ' + invalidos + ' sem data' : '') + '.', 'ok');
+      log('Base agora com ' + depoisEvt + ' evento(s) e ' + depoisObj + ' objeto(s) (antes: ' + antesEvt + ' e ' + antesObj + ').', 'ok');
+      txt('rsResumo', '+' + novos + ' evento(s) incorporados · base com ' + depoisObj + ' objeto(s)');
+      estado.nome = nomeArquivoBase();
+      if (typeof AUD !== 'undefined' && AUD) AUD.fonte = estado.nome;
+      if (typeof salvarBaseImportada === 'function') salvarBaseImportada({ linhas: DADOS, dic: DIC }, estado.nome);
+      window.__DADOS__ = DADOS; window.__DIC__ = DIC;
+      enviarLista(codigosDaBase(false));   // mantém a lista do ciclo automático atualizada
+    } catch (e) {
+      log('Erro ao incorporar na base: ' + e.message, 'erro');
+      return { novos: novos, repetidos: repetidos, invalidos: invalidos, erro: e.message };
+    }
+    return { novos: novos, repetidos: repetidos, invalidos: invalidos };
   }
 
-  async function aplicarNoPainel(){
-    if(!estado.linhas.length) return;
-    const b=el('rsAplicar');if(b)b.disabled=true;
-    const r=await incorporar(estado.linhas,'manual');
-    if(r.erro){if(b)b.disabled=false;return;}
-    estado.linhas=[];
-    zerarRastreioManual();
-    if(b){b.textContent='Aplicado ao painel';b.disabled=true;}
-  }
-
-  /* Depois de aplicar: campo de códigos vazio, arquivo esquecido e barra zerada. */
-  function zerarRastreioManual(){
-    var campo=el('rsLista'); if(campo) campo.value='';
-    var arq=el('rsArquivo'); if(arq) arq.value='';
-    progresso(0,'Aguardando');
-    txt('rsContagem','');
-    ligarFonte();
+  function aplicarNoPainel(){
+    if (!estado.linhas.length) return;
+    var lote = estado.linhas.slice();
+    estado.linhas = [];
+    var b = el('rsAplicar');
+    var r = incorporar(lote, 'manual');
+    progresso(100, 'Base atualizada');
+    if (b) { b.disabled = true; b.textContent = r.novos ? 'Aplicado ao painel' : 'Aplicar ao painel'; }
   }
 
   /* ---------- atualização automática ---------- */
@@ -7947,34 +7821,27 @@ function ligarBotoesPNG(){
     chip.title = tent.ok === false && tent.erro ? tent.erro : 'Última atualização automática do rastreamento';
   }
 
-  var listaPendente=null, sincronizando=false;
+  function enviarLista(codigos){
+    if (!codigos || !codigos.length) return;
+    chamar('/api/lista', { codigos: codigos }).catch(function(){ /* serviço fora do ar: segue o jogo */ });
+  }
+
+  var listaPendente = null;
+
   function baseCarregada(){
-    if(SOMENTE_CONSULTA) return;
-    listaPendente=codigosDaBase(false);
-    ligarFonte();
-    txt('rsListaConsolidada',nf(listaPendente.length)+' objeto(s) na base consolidada · sincronização pendente.');
+    var codigos = codigosDaBase(false);
+    if (!codigos.length) return;
+    listaPendente = codigos;
     enviarBasePendente();
   }
-  async function enviarBasePendente(){
-    if(sincronizando || listaPendente===null || SOMENTE_CONSULTA) return;
-    sincronizando=true;
-    const envio=listaPendente;
-    let sucesso=false;
-    try{
-      const r=await chamar('/api/lista',{codigos:envio,substituir:true});
-      if(r.salvos!==envio.length) throw new Error('Motor aceitou '+r.salvos+' de '+envio.length+' códigos.');
-      sucesso=true;
-      if(listaPendente===envio){
-        listaPendente=null;
-        txt('rsListaConsolidada',nf(envio.length)+' objeto(s) sincronizados com o motor · lista consolidada.');
-        log(nf(envio.length)+' objeto(s) da base consolidada entregues ao motor para atualização automática.','ok');
-      }
-    }catch(e){
-      txt('rsListaConsolidada','Sincronização pendente ('+nf(envio.length)+' objetos). Abra o motor; nova tentativa automática em breve.');
-    }finally{
-      sincronizando=false;
-      if(sucesso && listaPendente!==null) enviarBasePendente();
-    }
+
+  function enviarBasePendente(){
+    if (!listaPendente) return;
+    var envio = listaPendente;
+    chamar('/api/lista', { codigos: envio, substituir: true }).then(function(){
+      if (listaPendente === envio) listaPendente = null;
+      log(envio.length + ' objeto(s) da base entregues ao motor para a atualização automática.', 'ok');
+    }).catch(function(){ /* motor fechado: tenta de novo na próxima verificação */ });
   }
 
   function horariosDaTela(){
@@ -8013,11 +7880,9 @@ function ligarBotoesPNG(){
   var verificandoAuto = false;
 
   async function verificarAuto(manual){
-    if(SOMENTE_CONSULTA) return;
     enviarBasePendente();
-    if(IMPORTANDO || APLICANDO_RASTREIO || LIMPANDO_DADOS || !DADOS.length) return 'ocupado';
-    if (verificandoAuto) return 'ocupado';
-    if (!estadoAuto.ativo && !manual) { definirEstadoAuto('Atualização automática desligada neste navegador.', 'off'); return 'desligada'; }
+    if (verificandoAuto) return;
+    if (!estadoAuto.ativo && !manual) { definirEstadoAuto('Atualização automática desligada neste navegador.', 'off'); return; }
     verificandoAuto = true;
     if (manual) definirEstadoAuto('Consultando o motor…');
     try {
@@ -8026,86 +7891,27 @@ function ligarBotoesPNG(){
         atualizarChipAuto(meta);
         definirEstadoAuto('O motor ainda não publicou atualização automática.', 'off');
         if (manual) log('Ainda não existe atualização publicada. Rode o ciclo uma vez (ATUALIZAR_AGORA.bat) ou aguarde o próximo horário com o motor aberto.', 'aviso');
-        return 'sem-publicacao';
+        return;
       }
       if (!manual && estadoAuto.ultimo && meta.gerado_em === estadoAuto.ultimo) {
         definirEstadoAuto('Em dia · última publicação ' + isoParaBr(meta.gerado_em), 'on');
         atualizarChipAuto(meta);
-        cicloAplicado();
-        return 'em-dia';
+        return;
       }
       var base = await chamar('/api/base');
-      var r = await incorporar(base.linhas || [], 'automática');
+      var r = incorporar(base.linhas || [], 'automática');
       if (r.erro) { var falhaPainel = new Error(r.erro); falhaPainel.noPainel = true; throw falhaPainel; }
       estadoAuto.ultimo = base.gerado_em || meta.gerado_em || '';
       guardarAuto();
       atualizarChipAuto(meta);
       definirEstadoAuto('Última atualização automática: ' + isoParaBr(base.gerado_em) + ' · ' + (base.eventos || 0).toLocaleString('pt-BR') + ' evento(s)' + (r.novos ? ' · +' + r.novos + ' novo(s) agora' : ' · nada novo'), 'on');
       log('Atualização automática de ' + isoParaBr(base.gerado_em) + ': ' + (r.novos || 0) + ' evento(s) novo(s) incorporado(s).', r.novos ? 'ok' : 'aviso');
-      cicloAplicado();
-      return 'aplicado';
     } catch (e) {
       atualizarChipAuto(null, e.noPainel ? 'Falha ao aplicar no painel' : 'Motor sem resposta');
       definirEstadoAuto('Sem resposta do motor agora. O painel segue com a base atual.', 'off');
       if (manual) log('Não consegui falar com o motor: ' + e.message, 'erro');
-      return 'falhou';
     } finally {
       verificandoAuto = false;
-    }
-  }
-
-  /* ---------- barra de andamento da atualização automática ---------- */
-  var cicloVisto = false, cicloAguardaAplicar = false, cicloZerar = null, cicloOcupado = false, cicloUltimaTentativa = 0;
-
-  function barraAuto(pct, etapa){
-    var b = el('rsAutoBarra');
-    if (b) b.style.width = Math.max(0, Math.min(100, pct)) + '%';
-    txt('rsAutoPct', Math.round(pct) + '%');
-    if (etapa) txt('rsAutoEtapa', etapa);
-  }
-
-  /* Chamada quando a atualização do motor já está dentro do painel: mostra 100% e zera. */
-  function cicloAplicado(){
-    if (!cicloAguardaAplicar) return;
-    cicloAguardaAplicar = false;
-    barraAuto(100, 'Aplicado ao painel');
-    clearTimeout(cicloZerar);
-    cicloZerar = setTimeout(function(){ barraAuto(0, 'Aguardando o próximo horário'); }, 4000);
-  }
-
-  async function acompanharCiclo(){
-    if (SOMENTE_CONSULTA || cicloOcupado) return;
-    cicloOcupado = true;
-    try {
-      var c = await chamar('/api/ciclo');
-      if (c && c.ativo) {
-        cicloVisto = true; cicloAguardaAplicar = false; clearTimeout(cicloZerar);
-        var rotulo = c.etapa || 'Atualizando';
-        if (c.total && c.etapa === 'Consultando') rotulo += ' · ' + nf(c.concluidos || 0) + ' de ' + nf(c.total);
-        barraAuto(c.percentual || 0, rotulo);
-        return;
-      }
-      if (cicloVisto) {
-        cicloVisto = false;
-        if (c && c.ok === false) {
-          barraAuto(0, 'Falhou: ' + (c.erro || 'veja a janela do motor'));
-          return;
-        }
-        cicloAguardaAplicar = true; cicloUltimaTentativa = 0;
-        clearTimeout(cicloZerar);
-        barraAuto(100, 'Concluída no motor');
-      }
-      if (cicloAguardaAplicar) {
-        if (estadoAuto.ativo) {
-          if (Date.now() - cicloUltimaTentativa > 30000) { cicloUltimaTentativa = Date.now(); await verificarAuto(false); }
-        } else {
-          definirEstadoAuto('Atualização concluída no motor. Clique em “Verificar agora” para aplicar ao painel.', 'on');
-        }
-      }
-    } catch (e) {
-      /* motor fechado ou sem resposta: a barra fica como está */
-    } finally {
-      cicloOcupado = false;
     }
   }
 
@@ -8118,11 +7924,10 @@ function ligarBotoesPNG(){
     var chip = el('chipAuto');
     if (chip) chip.addEventListener('click', function(){ if (typeof irPara === 'function') irPara('secRastreamento'); });
     setTimeout(function(){ verificarAuto(false); }, 3000);
-    setTimeout(acompanharCiclo, 1500);
-    setInterval(acompanharCiclo, 4000);
-    setInterval(enviarBasePendente,15000);
     setInterval(function(){ verificarAuto(false); }, INTERVALO_AUTO_MS);
-    /* Categorias de eventos novos são normalizadas na incorporação. */
+    /* a base vem do navegador de forma assíncrona: tenta o reparo depois que ela chega */
+    setTimeout(function(){ corrigirCategorias(true); }, 1500);
+    setTimeout(function(){ corrigirCategorias(true); }, 6000);
   }
 
   function ligarFonte(){
@@ -8194,7 +7999,6 @@ function ligarBotoesPNG(){
   }
 
   function iniciarModulo(){
-    if(SOMENTE_CONSULTA) return;
     var url = el('rsUrl'); if (url) url.value = estado.url;
     var bIni = el('rsIniciar'); if (bIni) bIni.addEventListener('click', iniciar);
     var bApl = el('rsAplicar'); if (bApl) bApl.addEventListener('click', aplicarNoPainel);
@@ -8212,7 +8016,14 @@ function ligarBotoesPNG(){
     ligarFonte();
     testarConexao(true);
     ligarAuto();
-    if(!SOMENTE_CONSULTA && (DADOS.length || estaBaseLimpa())) baseCarregada();
+    /* a base é restaurada do navegador de forma assíncrona: recontar depois */
+    var tentativas = 0, listaEnviada = false;
+    (function recontar(){
+      ligarFonte();
+      var daBase = codigosDaBase(false);
+      if (!listaEnviada && daBase.length > 50) { listaEnviada = true; enviarLista(daBase); }
+      if (++tentativas < 6) setTimeout(recontar, 1500);
+    })();
   }
 
   window.__moduloRastreio = { baseCarregada: baseCarregada, iniciar: iniciarModulo, corrigirCategorias: corrigirCategorias, incorporar: incorporar, verificarAuto: verificarAuto, categoriaDaSigla: categoriaDaSigla };
