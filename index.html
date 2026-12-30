@@ -1461,6 +1461,15 @@ body.recorte-on #secIntel{scroll-margin-top:172px}
 .tab-ctce td:first-child{min-width:140px}
 .tab-ctce tr.ctce-click{cursor:pointer}
 .tab-ctce tr.ctce-click:hover td{background:#f0f7fd}
+/* Tabelas de CTCE: abrem recolhidas e só mostram as primeiras linhas */
+.tab-ctce.tab-recolhida tr.linha-extra{display:none}
+.reexp-barra{display:flex;flex-wrap:wrap;align-items:center;gap:9px;margin:12px 0 0}
+.reexp-barra .mini{flex:1;min-width:180px}
+.reexp-barra[hidden]{display:none}
+.ctce-mais{display:flex;flex-wrap:wrap;align-items:center;gap:9px;margin-left:auto}
+.ctce-mais[hidden]{display:none}
+@media print{.reexp-barra,.ctce-mais{display:none}}
+@media print{.tab-ctce.tab-recolhida tr.linha-extra{display:table-row}}
 .tab-ctce td[data-sub]:hover{text-decoration:underline}
 .ctce-kpis .perda-card[role="button"]{cursor:pointer;transition:background .15s,border-color .15s}
 .ctce-kpis .perda-card[role="button"]:hover{background-color:#f0f7fd}.ctce-kpis .perda-card[role="button"]:focus-visible{background:#f0f7fd;outline:2px solid #0b5aa5;outline-offset:2px}
@@ -1495,13 +1504,6 @@ svg [data-drill]:focus-visible{outline:none;stroke:#e4a00a;stroke-width:3px}
 [data-drill] .drill-table-num{cursor:pointer}
 .tl-pick{fill:transparent;stroke:transparent;stroke-width:1;pointer-events:all}
 .tl-pick:hover{fill:#0b5aa510;stroke:transparent}.tl-pick:focus-visible{fill:#0b5aa510;stroke:#0b5aa5}
-</style>
-<style>
-/* Tabela de reexpedições: abre recolhida (prévia) e expande por botão */
-.tw.tw-ctce.recolhida{position:relative;max-height:250px;overflow-y:hidden}
-.tw.tw-ctce.recolhida::after{content:"";position:absolute;left:0;right:0;bottom:0;height:56px;background:linear-gradient(rgba(255,255,255,0),#fff);pointer-events:none}
-.tab-expand{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:10px 0 0}
-@media print{.tw.tw-ctce.recolhida{max-height:none;overflow:visible}.tw.tw-ctce.recolhida::after,.tab-expand{display:none}}
 </style>
 </head>
 <body>
@@ -1935,21 +1937,24 @@ svg [data-drill]:focus-visible{outline:none;stroke:#e4a00a;stroke-width:3px}
 <h3 class="sub-h" id="navSubCTCE" style="margin-top:22px">Perdas no tratamento por centro de tratamento</h3>
 <p class="lead">Identifica em qual centro o objeto estava quando o prazo venceu, sem atribuir a perda ao CTCE apenas porque ele aparece em outra etapa do percurso. O indicador de expedições sem avanço considera o mesmo objeto, centro e destino, inclusive tentativas únicas ou finais sem leitura operacional posterior. Repetições exigem conferência do histórico. <b>Clique em um card ou em uma linha</b> para listar os objetos no Detalhamento; na tabela de reexpedições, o clique abre os eventos do objeto.</p>
 <div class="transf-grid" id="ctceResumo"></div>
-<div class="ctce-export"><button type="button" class="btn btn-report-alt" id="btnXlsxCTCE">⬇ Exportar CTCE e objetos (Excel)</button><span class="mini" id="ctceExportInfo" aria-live="polite">Inclui todas as linhas do recorte, não apenas as exibidas.</span></div>
+<div class="ctce-export"><button type="button" class="btn btn-report-alt" id="btnXlsxCTCE">⬇ Exportar CTCE e objetos (Excel)</button><span class="mini" id="ctceExportInfo" aria-live="polite">Inclui todas as linhas do recorte, não apenas as exibidas.</span><span class="ctce-mais" id="ctceMais" hidden><span class="mini" id="ctceMaisInfo" aria-live="polite"></span><button type="button" class="btn btn-report-alt btn-mini" id="btnCtceMais" aria-controls="tabPerdasCTCE" aria-expanded="false">▾ Expandir tabela</button></span></div>
 <div class="tw tw-ctce">
-<table class="tab-fase tab-ctce" id="tabPerdasCTCE">
+<table class="tab-fase tab-ctce tab-recolhida" id="tabPerdasCTCE">
 <thead><tr><th>Centro de tratamento</th><th class="tbnum">Objetos que venceram no tratamento</th><th class="tbnum">% das perdas no tratamento</th><th class="tbnum">Mediana de dias vencidos</th><th class="tbnum">Objetos com reexpedição sem avanço</th><th class="tbnum">Reexpedições sem avanço</th><th class="tbnum">Máx. expedições sem avanço do mesmo objeto</th></tr></thead>
 <tbody></tbody>
 </table>
 </div>
 <div class="nota" id="notaPerdasCTCE"></div>
-<div class="tw tw-ctce recolhida" id="wrapReexpCTCE">
-<table class="tab-fase tab-ctce" id="tabReexpCTCE">
+<div class="reexp-barra" id="reexpBarra" hidden>
+<span class="mini" id="reexpInfo" aria-live="polite"></span>
+<button type="button" class="btn btn-report-alt btn-mini" id="btnReexpMais" aria-controls="tabReexpCTCE" aria-expanded="false">▾ Expandir tabela</button>
+</div>
+<div class="tw tw-ctce">
+<table class="tab-fase tab-ctce tab-recolhida" id="tabReexpCTCE">
 <thead><tr><th>Objeto</th><th>Centro expedidor</th><th>Unidade de destino</th><th class="tbnum">Expedições sem evidência de avanço</th><th>Última expedição</th><th>Situação identificada</th></tr></thead>
 <tbody></tbody>
 </table>
 </div>
-<div class="tab-expand" id="ctlReexpCTCE" hidden><button type="button" class="btn btn-report-alt" id="btnExpandReexp" aria-expanded="false" aria-controls="wrapReexpCTCE">▼ Expandir tabela</button><span class="mini" id="infoReexp" aria-live="polite"></span></div>
 </section>
 <section id="secEvo">
 <h2>Entregas por dia <span class="tag" id="tagEvo"></span></h2>
@@ -3590,6 +3595,26 @@ function dadosPerdasCTCE(arr){
   reincidencias.forEach(x=>porObjeto.set(x.obj,(porObjeto.get(x.obj)||0)+x.semAvanco));
   return {rows,reincidencias,total,objetosReincidentes:porObjeto.size,totalReexp:reincidencias.reduce((s,x)=>s+x.semAvanco,0),max:[...porObjeto.values()].reduce((m,n)=>Math.max(m,n),0),porObjeto};
 }
+const TABELA_PREVIA=6;
+const TABELAS_CTCE=[
+  {tab:'tabPerdasCTCE',btn:'btnCtceMais',info:'ctceMaisInfo',caixa:'ctceMais',linha:'tbody tr[data-ctce]',nome:'centros de tratamento'},
+  {tab:'tabReexpCTCE',btn:'btnReexpMais',info:'reexpInfo',caixa:'reexpBarra',linha:'tbody tr[data-ctce-obj]',nome:'reexpedições sem evidência de avanço'}
+];
+function atualizarBotoesTabela(){
+  TABELAS_CTCE.forEach(c=>{
+    const tb=$(c.tab), btn=$(c.btn), info=$(c.info), caixa=$(c.caixa);
+    if(!tb||!btn||!caixa) return;
+    const exibidas=tb.querySelectorAll(c.linha).length;
+    const total=Number(tb.dataset.linhasTotal||exibidas);
+    const aberto=!tb.classList.contains('tab-recolhida');
+    const mostrando=aberto?exibidas:Math.min(exibidas,TABELA_PREVIA);
+    caixa.hidden=exibidas<=TABELA_PREVIA;
+    if(info) info.textContent=exibidas?('Mostrando '+nf(mostrando)+' de '+nf(exibidas)+' linha'+(exibidas===1?'':'s')+(total>exibidas?' · '+nf(total)+' no recorte':'')+'.'):'';
+    btn.textContent=(aberto?'▴ Recolher tabela':'▾ Expandir tabela')+(exibidas>TABELA_PREVIA?' ('+nf(exibidas)+' linhas)':'');
+    btn.setAttribute('aria-expanded',aberto?'true':'false');
+    btn.setAttribute('aria-label',(aberto?'Recolher':'Expandir')+' tabela de '+c.nome);
+  });
+}
 function renderPerdasCTCE(arr){
   drillReset('renderPerdasCTCE');
   const D=CTCE_DADOS=memoArr('ctce',dadosPerdasCTCE,arr), tbody=$('tabPerdasCTCE')?.querySelector('tbody'), tb2=$('tabReexpCTCE')?.querySelector('tbody');
@@ -3606,22 +3631,18 @@ function renderPerdasCTCE(arr){
   const porCodigo=new Map(todos.map(o=>[o.obj,o]));
   vincularCards('ctceResumo',[{lista:todos,titulo:'Venceram no tratamento'},{lista:comReexp,titulo:'Objetos com expedições sem evidência de avanço'},{lista:comReexp,titulo:'Expedições sem evidência de avanço',qtd:D.totalReexp,unidade:'ocorrências'}]);
   $('btnXlsxCTCE').disabled=!D.total;
-  $('ctceExportInfo').textContent=nf(D.total)+' objetos · '+nf(D.reincidencias.length)+' linhas objeto/centro/destino · '+nf(D.totalReexp)+' ocorrências. Exportação completa.'+(D.reincidencias.length>200?' A segunda tabela exibe até 200 linhas.':'');
-  tbody.innerHTML=D.rows.length?D.rows.map(g=>'<tr class="ctce-click"'+drill('renderPerdasCTCE',[...g.objs.values()],'Venceram no tratamento · '+g.centro)+' data-ctce="'+esc(g.centro)+'" title="Clique para listar os objetos no Detalhamento"><td><b>'+esc(g.centro)+'</b></td><td class="tbnum">'+nf(g.quantidade)+'</td><td class="tbnum">'+g.percentual.toFixed(1).replace('.',',')+'%</td><td class="tbnum">'+(g.medianaAtraso==null?'—':d1(g.medianaAtraso)+' d')+'</td><td class="tbnum"'+drill('renderPerdasCTCE',[...g.reexpObjs.values()],'Objetos sem avanço · '+g.centro)+' data-sub="reexp" title="Clique para listar só os objetos com reexpedição sem avanço">'+nf(g.reexpIds.size)+'</td><td class="tbnum"'+drill('renderPerdasCTCE',[...g.reexpObjs.values()],'Ocorrências sem avanço · '+g.centro,g.reexpSemAvanco,'ocorrências')+' data-sub="reexp">'+nf(g.reexpSemAvanco)+'</td><td class="tbnum"'+drill('renderPerdasCTCE',[...g.reexpObjs.values()].filter(o=>D.porObjeto.get(o.obj)===g.maxSemAvanco),'Máximo de ocorrências · '+g.centro,g.maxSemAvanco,'ocorrências por objeto')+' data-sub="reexp">'+nf(g.maxSemAvanco)+'</td></tr>').join(''):'<tr><td colspan="7">Nenhum objeto com prazo vencido durante o tratamento em centro identificado nesta seleção.</td></tr>';
-  tb2.innerHTML=D.reincidencias.length?D.reincidencias.slice(0,200).map(x=>'<tr class="ctce-click"'+drill('renderPerdasCTCE',[porCodigo.get(x.obj)],'Ocorrência CTCE · '+x.obj,x.semAvanco,'ocorrências',x.obj)+' data-ctce-obj="'+esc(x.obj)+'" title="Clique para ver os eventos do objeto"><td><b>'+esc(x.obj)+'</b></td><td>'+esc(x.centro)+'</td><td>'+esc(x.dst)+'</td><td class="tbnum">'+nf(x.semAvanco)+'</td><td>'+dh(x.ultima)+'</td><td>'+esc(x.sit||'Sem baixa final')+'</td></tr>').join(''):'<tr><td colspan="6">Nenhuma reexpedição sem evidência intermediária de avanço identificada nesta seleção.</td></tr>';
-  atualizarExpandReexp(Math.min(D.reincidencias.length,200)); $('notaPerdasCTCE').innerHTML='<b>Critério de leitura:</b> foram considerados objetos cujo prazo venceu enquanto o último evento cronológico até a data máxima estava classificado como TRATAMENTO e localizado em um centro de tratamento. O percentual é a participação de cada centro no total dessas perdas. A mediana representa os dias entre o vencimento e a baixa final ou o corte da extração. Neste indicador, cada expedição sem avanço é aquela sem evento operacional no destino antes da próxima saída equivalente ou, na última/única tentativa, até o fim do histórico. O total conta ocorrências, não objetos únicos; nem toda ocorrência é uma reexpedição literal. Isso identifica ausência de evidência de avanço, não prova que o veículo não saiu ou que a carga não viajou. '+(top?'Maior volume nesta seleção: <b>'+esc(top.centro)+'</b>, com '+nf(top.quantidade)+' objetos.':'');
+  $('ctceExportInfo').textContent=nf(D.total)+' objetos · '+nf(D.reincidencias.length)+' linhas objeto/centro/destino · '+nf(D.totalReexp)+' ocorrências. Exportação completa.'+(D.reincidencias.length>200?' A segunda tabela exibe até 200 linhas ao expandir.':'');
+  tbody.innerHTML=D.rows.length?D.rows.map((g,i)=>'<tr class="ctce-click'+(i>=TABELA_PREVIA?' linha-extra':'')+'"'+drill('renderPerdasCTCE',[...g.objs.values()],'Venceram no tratamento · '+g.centro)+' data-ctce="'+esc(g.centro)+'" title="Clique para listar os objetos no Detalhamento"><td><b>'+esc(g.centro)+'</b></td><td class="tbnum">'+nf(g.quantidade)+'</td><td class="tbnum">'+g.percentual.toFixed(1).replace('.',',')+'%</td><td class="tbnum">'+(g.medianaAtraso==null?'—':d1(g.medianaAtraso)+' d')+'</td><td class="tbnum"'+drill('renderPerdasCTCE',[...g.reexpObjs.values()],'Objetos sem avanço · '+g.centro)+' data-sub="reexp" title="Clique para listar só os objetos com reexpedição sem avanço">'+nf(g.reexpIds.size)+'</td><td class="tbnum"'+drill('renderPerdasCTCE',[...g.reexpObjs.values()],'Ocorrências sem avanço · '+g.centro,g.reexpSemAvanco,'ocorrências')+' data-sub="reexp">'+nf(g.reexpSemAvanco)+'</td><td class="tbnum"'+drill('renderPerdasCTCE',[...g.reexpObjs.values()].filter(o=>D.porObjeto.get(o.obj)===g.maxSemAvanco),'Máximo de ocorrências · '+g.centro,g.maxSemAvanco,'ocorrências por objeto')+' data-sub="reexp">'+nf(g.maxSemAvanco)+'</td></tr>').join(''):'<tr><td colspan="7">Nenhum objeto com prazo vencido durante o tratamento em centro identificado nesta seleção.</td></tr>';
+  const linhasReexp=D.reincidencias.slice(0,200);
+  $('tabPerdasCTCE').dataset.linhasTotal=D.rows.length;
+  $('tabPerdasCTCE').classList.add('tab-recolhida');
+  $('tabReexpCTCE').dataset.linhasTotal=D.reincidencias.length;
+  tb2.innerHTML=linhasReexp.length?linhasReexp.map((x,i)=>'<tr class="ctce-click'+(i>=TABELA_PREVIA?' linha-extra':'')+'"'+drill('renderPerdasCTCE',[porCodigo.get(x.obj)],'Ocorrência CTCE · '+x.obj,x.semAvanco,'ocorrências',x.obj)+' data-ctce-obj="'+esc(x.obj)+'" title="Clique para ver os eventos do objeto"><td><b>'+esc(x.obj)+'</b></td><td>'+esc(x.centro)+'</td><td>'+esc(x.dst)+'</td><td class="tbnum">'+nf(x.semAvanco)+'</td><td>'+dh(x.ultima)+'</td><td>'+esc(x.sit||'Sem baixa final')+'</td></tr>').join(''):'<tr><td colspan="6">Nenhuma reexpedição sem evidência intermediária de avanço identificada nesta seleção.</td></tr>';
+  $('tabReexpCTCE').classList.add('tab-recolhida');
+  atualizarBotoesTabela();
+  $('notaPerdasCTCE').innerHTML='<b>Critério de leitura:</b> foram considerados objetos cujo prazo venceu enquanto o último evento cronológico até a data máxima estava classificado como TRATAMENTO e localizado em um centro de tratamento. O percentual é a participação de cada centro no total dessas perdas. A mediana representa os dias entre o vencimento e a baixa final ou o corte da extração. Neste indicador, cada expedição sem avanço é aquela sem evento operacional no destino antes da próxima saída equivalente ou, na última/única tentativa, até o fim do histórico. O total conta ocorrências, não objetos únicos; nem toda ocorrência é uma reexpedição literal. Isso identifica ausência de evidência de avanço, não prova que o veículo não saiu ou que a carga não viajou. '+(top?'Maior volume nesta seleção: <b>'+esc(top.centro)+'</b>, com '+nf(top.quantidade)+' objetos.':'');
 }
 
-function atualizarExpandReexp(n){
-  const w=$('wrapReexpCTCE'), c=$('ctlReexpCTCE'), b=$('btnExpandReexp'); if(!w||!c||!b) return;
-  w.dataset.n=n;
-  if(n<=6){ w.classList.remove('recolhida'); c.hidden=true; return; }   // poucas linhas: não precisa recolher
-  c.hidden=false;
-  const rec=w.classList.contains('recolhida');
-  b.textContent=rec?'▼ Expandir tabela ('+nf(n)+' linhas)':'▲ Recolher tabela';
-  b.setAttribute('aria-expanded',rec?'false':'true');
-  $('infoReexp').textContent=rec?'Mostrando só a prévia das primeiras linhas.':'';
-}
 function abasCTCE(D,arr){
   const porCodigo=new Map(arr.map(o=>[o.obj,o]));
   const linhasObjetos=D.rows.flatMap(g=>[...g.objs.values()].map(o=>[
@@ -6709,10 +6730,10 @@ async function init(){
   $('grafTransferencias').addEventListener('click',e=>{const r=e.target.closest('[data-transf-from]');if(!r)return;TABONLY={tipo:'transf',from:r.dataset.transfFrom,to:r.dataset.transfTo};setModo('obj');renderTabela();irPara('secTab');});
   $('grafSankey').addEventListener('click',e=>{const r=e.target.closest('[data-sankey-from]');if(!r)return;TABONLY={tipo:r.dataset.sankeyKind==='postagem'?'sankeyPost':'sankey',from:r.dataset.sankeyFrom,to:r.dataset.sankeyTo};setModo('obj');renderTabela();irPara('secTab');});
   $('btnXlsxCTCE').addEventListener('click',exportarCTCE);
+  TABELAS_CTCE.forEach(c=>{ const b=$(c.btn); if(b) b.addEventListener('click',()=>{ const tb=$(c.tab); if(!tb) return; tb.classList.toggle('tab-recolhida'); atualizarBotoesTabela(); }); });
   $('btnLimparDetalhe').addEventListener('click',limparDetalhamento);
   $('btnVoltarLista').addEventListener('click',()=>setModo('obj'));
   initDrill();
-  $('btnExpandReexp').addEventListener('click',()=>{const w=$('wrapReexpCTCE'); w.classList.toggle('recolhida'); atualizarExpandReexp(Number(w.dataset.n)||0); if(w.classList.contains('recolhida')) $('btnExpandReexp').scrollIntoView({block:'nearest'});});
   $('tabPerdasCTCE').addEventListener('click',e=>{const r=e.target.closest('tr[data-ctce]'); if(!r||!CTCE_DADOS) return; const g=CTCE_DADOS.rows.find(x=>x.centro===r.dataset.ctce); if(!g) return; const sub=e.target.closest('[data-sub]'); const lista=sub?[...g.reexpObjs.values()]:[...g.objs.values()]; if(!lista.length) return; abrirCardObjetos(lista,(sub?'Reexpedição sem avanço · ':'Venceram no tratamento · ')+g.centro);});
   $('tabReexpCTCE').addEventListener('click',e=>{const r=e.target.closest('tr[data-ctce-obj]'); if(!r) return; const o=VIEW.find(x=>x.obj===r.dataset.ctceObj);if(o){abrirCardObjetos([o],'Ocorrência CTCE · '+o.obj);verHistoricoLocal(o.obj);}});
   $('grafPermanencia').addEventListener('click',e=>{const r=e.target.closest('[data-permuni]');if(!r)return;TABONLY={tipo:'permuni',uni:r.dataset.permuni};setModo('obj');renderTabela();irPara('secTab');});
